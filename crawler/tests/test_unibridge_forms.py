@@ -78,6 +78,24 @@ def test_schedule_values_and_explicit_closure(scraper, monkeypatch):
     assert all(e.event_date.year == 2026 for e in events)
 
 
+@pytest.mark.parametrize('text,expected', [
+    ('💰 참가비\n남 39,000원 / 여 29,000원\n👫 친구동반·추천인 할인\n남 35,000원 / 여 25,000원', (39000, 29000)),
+    ('참가비와 환불 규정을 확인해 주세요\n💰 참가비\n· 정가: 남 49,000원 / 여 35,000원\n· 얼리버드: 남 45,000원 / 여 32,000원', (49000, 35000)),
+    ('💰 참가비\n친구동반 할인\n남 35,000원 / 여 25,000원', (None, None)),
+    ('💰 참가비\n남 39,000원 / 여 29,000원\n남 49,000원 / 여 35,000원', (None, None)),
+    ('💰 참가비\n남 39,000원 / 여 미정', (None, None)),
+])
+def test_korean_form_price_does_not_apply_conditional_discount(scraper, monkeypatch, text, expected):
+    html = form(['12/2(수) 강남 [저녁 7시] 99~07'])
+    old = '[ Male / 남성 ] 정상가 : 39,000원 할인 35,000원 [ Female / 여성 ] 정상가 : 29,000원'
+    html = html.replace(json.dumps(old)[1:-1], json.dumps(text)[1:-1])
+    monkeypatch.setattr(scraper, '_active_form_urls', lambda: [FORM])
+    monkeypatch.setattr(module.httpx, 'get', lambda *a, **kw: response(FORM, html))
+    events = scraper.scrape()
+    assert len(events) == 1
+    assert (events[0].price_male, events[0].price_female) == expected
+
+
 @pytest.mark.parametrize('text', ['7시', '오후 25시', '오후 0시'])
 def test_unknown_time_not_invented(text):
     assert _parse_kor_hour(text) is None

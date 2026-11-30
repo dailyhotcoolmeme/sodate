@@ -64,6 +64,19 @@ def _year_for(yy: int) -> int:
     return 2000 + yy if yy <= 30 else 1900 + yy
 
 
+def _korean_regular_prices(text: str) -> tuple[Optional[int], Optional[int]]:
+    """공식 참가비 본문의 기본 남/여 한 쌍만 읽는다. 조건부 할인은 적용하지 않는다."""
+    block = text.split('💰', 1)[-1]
+    block = re.split(r'친구|할인|얼리버드|환불', block, maxsplit=1)[0]
+    pairs = {
+        (int(m.group(1).replace(',', '')), int(m.group(2).replace(',', '')))
+        for m in re.finditer(
+            r'(?:남성|남자|남)\s*[:：]?\s*([\d,]+)\s*원\s*/\s*'
+            r'(?:여성|여자|여)\s*[:：]?\s*([\d,]+)\s*원', block)
+    }
+    return next(iter(pairs)) if len(pairs) == 1 else (None, None)
+
+
 class UnibridgeSocialScraper(BaseScraper):
     # 폼 '참가비 안내' 문항에서 남/여 실제 참가비를 직접 파싱 → 정본으로 채운다.
     WRITES_PRICE = True
@@ -116,6 +129,8 @@ class UnibridgeSocialScraper(BaseScraper):
                     price_male = int(pm.group(1).replace(',', ''))
                 if pf:
                     price_female = int(pf.group(1).replace(',', ''))
+                if not pm and not pf:
+                    price_male, price_female = _korean_regular_prices(price_item[2])
 
             try:
                 options = schedule_item[4][0][1]
