@@ -1,6 +1,7 @@
 """이연시 (2yeonsi.com) 스크래퍼 — 광주 7:7 소개팅, Playwright"""
 import re
 import time
+import httpx
 from datetime import datetime
 from typing import Optional
 
@@ -41,6 +42,7 @@ class TwoYeonsiScraper(BaseScraper):
     # 신청자가 사이트에서 확인한다(오너 확정). 플래그가 없어 저장 단계에서
     # 가격이 통째로 벗겨지고 있었다(2026-07-28 오너 지적).
     WRITES_PRICE = True
+    PRESERVE_MISSING_PRICES = True
     # 나이의 정본도 이 페이지(기수별 년생)다 → None도 기록해 옛 값을 지운다.
     WRITES_AGE = True
     # 성별 모집 상태를 회차 블록에서 직접 밝힌다("✔️남 (모집마감)") → 좌석도 기록.
@@ -50,6 +52,54 @@ class TwoYeonsiScraper(BaseScraper):
 
     def __init__(self):
         super().__init__('twoyeonsi')
+
+    @staticmethod
+    def _excluded_session(label, block):
+        if re.search(r'퇴근\s*후.*(?:COFFEE|DINING)', label, re.I):
+            return True
+        # 제목 바로 다음 안내만 본다. 마지막 회차 뒤의 다른 사전모집 안내를 섞지 않는다.
+        return any('모집이 완료되면' in text and '날짜가 정해집니다' in text for text in block[:4])
+
+    @staticmethod
+    def _fee_sheet_prices(soup, label, event_date, now):
+        """공식 참가비 시트의 일반/특집 금액만 읽고 재참여·나이 할인은 적용하지 않는다."""
+        sheet = soup.select_one('[data-ys-fee="sheet"]')
+        if not sheet:
+            return None, None
+
+        def money(text):
+            m = re.fullmatch(r'(?:(\d+)만)?(?:(\d+)천)?원', text)
+            if not m or not any(m.groups()):
+                return None
+            return int(m.group(1) or 0)*10000 + int(m.group(2) or 0)*1000
+
+        def amount(selector):
+            node = sheet.select_one(selector)
+            return money(node.get_text('', strip=True)) if node else None
+
+        male = amount('.fee-price-item.male strong')
+        female = amount('.fee-price-item.female strong')
+        regular_female = amount('.fee-price-item.female .ys-fee-was')
+        promo = sheet.select_one('.ys-fee-promo')
+        if not promo:
+            return male, female
+        fix = sheet.select_one('.ys-fee-fix')
+        if fix and re.search(r'미니\s*육각형|돌싱|80\s*[-~]\s*90년생', label):
+            # 예외 문구와 현재 카드의 정가가 실제로 일치할 때만 적용한다.
+            text = fix.get_text(' ', strip=True)
+            pair = re.search(r'정가\s*[(（]\s*남\s*([\d만천]+원)\s*·\s*여\s*([\d만천]+원)', text)
+            if pair and male is not None and regular_female is not None and (male, regular_female) == (money(pair.group(1)), money(pair.group(2))):
+                return male, regular_female
+            return None, None
+        m = re.search(r'(\d{1,2})월\s*(\d{1,2})일까지\s*여성\s*특별가', promo.get_text(' ', strip=True))
+        if not m:
+            return None, None
+        try:
+            end = datetime(now.year, int(m.group(1)), int(m.group(2)), 23, 59, 59)
+        except ValueError:
+            return None, None
+        # 기간 밖의 가격을 원래대로 돌아간다고 추정하지 않는다.
+        return (male, female) if now <= event_date <= end else (None, None)
 
     # 성별 섹션 헤더: "✔️남 (모집마감) *️⃣~181" / "✔️여 (모집중)"
     # ⚠️ '✔️'는 ✔ + U+FE0F(이모지 변형 문자)라 체크마크에 \s*를 붙여 매칭하면 실패한다.
@@ -97,6 +147,8 @@ class TwoYeonsiScraper(BaseScraper):
 
     def scrape(self) -> list[EventModel]:
         events: list[EventModel] = []
+        self.partial_reason = None
+        self.excluded_source_urls = set()
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
@@ -131,11 +183,19 @@ class TwoYeonsiScraper(BaseScraper):
                 full_text = '\n'.join(lines)
                 price_male = self._parse_price(PRICE_MALE_RE, full_text)
                 price_female = self._parse_price(PRICE_FEMALE_RE, full_text)
+                fee_soup = BeautifulSoup(page.content(), 'html.parser')
+                if not fee_soup.select_one('[data-ys-fee="sheet"]'):
+                    # 일정 화면에는 숨겨진 참가비 시트가 없어 공식 홈의 정본을 함께 읽는다.
+                    fee_response = httpx.get(self.BASE_URL, timeout=20, follow_redirects=True)
+                    fee_response.raise_for_status()
+                    fee_soup = BeautifulSoup(fee_response.text, 'html.parser')
 
                 for i, line in enumerate(lines):
                     date_m = DATE_RE.search(line)
                     if not date_m:
                         continue
+                    block_end = next((j for j in range(i+1, len(lines)) if DATE_RE.search(lines[j])), len(lines))
+                    event_block_lines = lines[i:block_end]
 
                     mo, d = int(date_m.group(1)), int(date_m.group(2))
                     hour, minute = int(date_m.group(3)), int(date_m.group(4))
@@ -158,15 +218,25 @@ class TwoYeonsiScraper(BaseScraper):
                     except ValueError:
                         continue
 
+                    if self._excluded_session(line, event_block_lines):
+                        self.partial_reason = '친목 또는 날짜 미확정 회차 제외 — 기존 일정 정리 보류'
+                        self.excluded_source_urls.add(f'{self.LIST_URL}#evt={event_date:%Y%m%d%H%M}')
+                        continue
+
                     date_key = event_date.strftime('%Y%m%d%H%M')
                     if date_key in seen:
                         continue
                     seen.add(date_key)
+                    event_male, event_female = price_male, price_female
+                    if event_male is None or event_female is None:
+                        event_male, event_female = self._fee_sheet_prices(fee_soup, line, event_date, now)
 
                     # 회차/연령대 추출: 두 번째 괄호（ 낮 134기 95-02년생 ）
                     brackets = re.findall(r'[（(]([^）)]+)[）)]', line)
                     # 첫 번째는 요일(토/일 등), 두 번째가 회차 정보
                     subtitle = brackets[1].strip() if len(brackets) > 1 else (brackets[0].strip() if brackets else '')
+                    if '|' in line:
+                        subtitle = line.split('|', 2)[-1].strip()
 
                     # 나이대 라벨: 괄호 내용 또는 라인에서 직접
                     age_group_label = None
@@ -204,12 +274,6 @@ class TwoYeonsiScraper(BaseScraper):
                     # 이벤트별 참가자 현황 파싱 (해당 기수 컨텍스트 블록에서)
                     # 이연시 구조: 날짜 줄 다음에 남/여 각 7명의 생년+직업이 나열됨
                     # 다음 날짜 줄까지를 하나의 블록으로 간주
-                    block_end = len(lines)
-                    for j in range(i + 1, len(lines)):
-                        if DATE_RE.search(lines[j]):
-                            block_end = j
-                            break
-                    event_block_lines = lines[i:block_end]
                     participant_stats = self._parse_participant_stats(event_block_lines)
 
                     # 성별 잔여석 — 회차 블록의 성별 섹션 헤더가 정본이다.
@@ -233,8 +297,8 @@ class TwoYeonsiScraper(BaseScraper):
                             event_date=event_date,
                             location_region='광주',
                             location_detail='광주',
-                            price_male=price_male,
-                            price_female=price_female,
+                            price_male=event_male,
+                            price_female=event_female,
                             gender_ratio='7:7',
                             source_url=source_url,
                             thumbnail_urls=[],
