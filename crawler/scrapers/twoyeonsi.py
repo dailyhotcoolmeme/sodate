@@ -94,6 +94,9 @@ class TwoYeonsiScraper(BaseScraper):
         m = re.search(r'(\d{1,2})월\s*(\d{1,2})일까지\s*여성\s*특별가', promo.get_text(' ', strip=True))
         if not m:
             return None, None
+        if now.month != int(m.group(1)):
+            # 연도가 없는 월말 프로모션을 해가 바뀌었다고 다음 해 말까지 연장하지 않는다.
+            return None, None
         try:
             end = datetime(now.year, int(m.group(1)), int(m.group(2)), 23, 59, 59)
         except ValueError:

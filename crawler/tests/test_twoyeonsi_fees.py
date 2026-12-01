@@ -36,6 +36,10 @@ def test_conflicting_regular_fee_is_rejected():
     assert TwoYeonsiScraper._fee_sheet_prices(BeautifulSoup(html,'html.parser'),'미니 육각형',datetime(2026,12,5),datetime(2026,12,1)) == (None,None)
 
 
+def test_year_change_does_not_extend_expired_promotion():
+    assert TwoYeonsiScraper._fee_sheet_prices(BeautifulSoup(HTML,'html.parser'),'일반',datetime(2027,1,3),datetime(2027,1,1)) == (None,None)
+
+
 @pytest.mark.parametrize('label,block,expected', [
     ('12/2(수) 19:30|상무지구|퇴근 후 COFFEE', [], True),
     ('12/9(수) 19:00|동명동|퇴근 후 맛있는 저녁 DINING', [], True),
