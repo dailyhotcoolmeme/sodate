@@ -419,10 +419,11 @@ class BaseScraper(ABC):
                 )
                 # 해당 이벤트만 스킵하고 계속 진행
 
-        if getattr(self, 'partial_reason', None):
+        if getattr(self, 'partial_reason', None) or getattr(self, 'cleanup_skip_reason', None):
             # 확인된 회차는 위의 공통 저장·verified 보호·변경 필드 비교를 거쳤다.
             # 나머지는 과거/미래 여부와 무관하게 삭제·R2 정리하지 않는다.
-            self.logger.warning(f'[{self.company_slug}] 부분 수집 — 기존 일정 정리 전부 생략')
+            reason = getattr(self, 'partial_reason', None) or self.cleanup_skip_reason
+            self.logger.warning(f'[{self.company_slug}] 기존 일정 정리 전부 생략: {reason}')
             return {'new': new_count, 'updated': updated_count, 'deleted': 0, 'failed': failed_count}
 
         # 지난 일정 정리 — 앱에 안 보이는데 DB에만 쌓여 스테일 판정(아래)의 분모를 왜곡한다.

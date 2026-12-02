@@ -151,6 +151,7 @@ class TwoYeonsiScraper(BaseScraper):
     def scrape(self) -> list[EventModel]:
         events: list[EventModel] = []
         self.partial_reason = None
+        self.cleanup_skip_reason = None
         self.excluded_source_urls = set()
         try:
             with sync_playwright() as p:
@@ -222,7 +223,7 @@ class TwoYeonsiScraper(BaseScraper):
                         continue
 
                     if self._excluded_session(line, event_block_lines):
-                        self.partial_reason = '친목 또는 날짜 미확정 회차 제외 — 기존 일정 정리 보류'
+                        self.cleanup_skip_reason = '원본에서 확인한 친목/날짜 미확정 공고 제외'
                         self.excluded_source_urls.add(f'{self.LIST_URL}#evt={event_date:%Y%m%d%H%M}')
                         continue
 
@@ -325,6 +326,7 @@ class TwoYeonsiScraper(BaseScraper):
 
                 browser.close()
         except Exception as e:
+            self.partial_reason = '이연시 원본 조회 또는 파싱 실패'
             self.logger.error(f'이연시 크롤링 실패: {e}')
 
         filtered = []

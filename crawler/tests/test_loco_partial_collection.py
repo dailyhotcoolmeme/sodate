@@ -1,14 +1,16 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
+import pytest
 
 import watchdog
 from models.event import EventModel
 from tests.test_base import MockScraper
 
 
-def test_partial_save_writes_confirmed_event_without_deleting_unseen_or_verified():
+@pytest.mark.parametrize('guard', ['partial_reason', 'cleanup_skip_reason'])
+def test_partial_save_writes_confirmed_event_without_deleting_unseen_or_verified(guard):
     scraper = MockScraper()
-    scraper.partial_reason = '공식 시각 일부 미확인'
+    setattr(scraper, guard, '기존 행 보호')
     scraper.DELETE_STALE = True
     scraper._load_type_hashtags = MagicMock(return_value=[])
     protected = 'https://example.com/verified'
@@ -35,6 +37,16 @@ def test_partial_run_does_not_claim_complete_success():
     scraper.log_result = MagicMock()
     assert scraper.run()['status'] == 'partial'
     assert scraper.log_result.call_args.kwargs['error'] == scraper.partial_reason
+
+
+def test_intentional_exclusion_preserves_cleanup_without_false_partial_status():
+    scraper = MockScraper()
+    scraper.cleanup_skip_reason = '원본에서 확인한 비일정 공고 제외'
+    scraper.scrape = MagicMock(return_value=[object()])
+    scraper.save_events = MagicMock(return_value=dict(new=0, updated=22, deleted=0, failed=0))
+    scraper.log_result = MagicMock()
+    assert scraper.run()['status'] == 'success'
+    assert scraper.log_result.call_args.kwargs['error'] is None
 
 
 def test_partial_result_does_not_silence_long_running_watchdog_alert():
