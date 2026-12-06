@@ -4,6 +4,7 @@ import {
   Pressable,
   ScrollView,
   Switch,
+  Platform,
   Linking,
 } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -49,7 +50,8 @@ export default function Settings() {
             accessibilityLabel="다크모드"
             value={isDark}
             onValueChange={toggle}
-            trackColor={{ true: c.primary }}
+            thumbColor={Platform.OS === 'android' ? '#FFFFFF' : undefined}
+            trackColor={{ false: c.border, true: c.primary }}
           />
         </View>
         <Text

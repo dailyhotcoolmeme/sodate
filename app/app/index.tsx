@@ -290,8 +290,6 @@ export default function Home() {
             right: 16,
             borderRadius: 14,
             overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: noteColors.border,
             backgroundColor: noteColors.background,
           }}
         >
