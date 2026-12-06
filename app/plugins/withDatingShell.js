@@ -129,6 +129,16 @@ module.exports = function withDatingShell(config) {
     return mod
   })
   return withAndroidManifest(config, (mod) => {
+    // prebuild reuses native folders: remove stale removal markers left by slimming.
+    const advertisingPermissions = new Set([
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      'android.permission.ACCESS_ADSERVICES_TOPICS',
+    ])
+    mod.modResults.manifest['uses-permission'] = (mod.modResults.manifest['uses-permission'] || []).filter(
+      (entry) => !(advertisingPermissions.has(entry.$['android:name']) && entry.$['tools:node'] === 'remove'),
+    )
     const app = mod.modResults.manifest.application[0]
     app['meta-data'] = (app['meta-data'] || []).filter(
       (x) => !/^(com\.naver\.|firebase_|google_analytics_|expo\.modules\.notifications)/.test(x.$['android:name']),
