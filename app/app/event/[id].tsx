@@ -28,10 +28,6 @@ import { addRecentView } from '@/lib/recentViews'
 import DeadlineBadge from '@/components/DeadlineBadge'
 import HashtagChips from '@/components/HashtagChips'
 import ReviewSection from '@/components/ReviewSection'
-import ReportSheet from '@/components/ReportSheet'
-import { deleteReview } from '@/lib/reviews'
-import { getMyReviewIds } from '@/lib/reviewIdentity'
-import type { ReviewRow } from '@/lib/supabase'
 import AdBanner from '@/components/AdBanner'
 import { daysUntil } from '@/lib/dday'
 import PriceTierValue from '@/components/PriceTierValue'
@@ -346,10 +342,6 @@ export default function EventDetailScreen() {
   const { refreshing, onRefresh } = useRefreshIndicator(loading || reviewsLoading, refreshAll)
   const { favoriteIds, toggle: toggleFavorite } = useFavorites()
 
-  // 기존 내 후기의 삭제·신고 처리만 유지한다. 신규 작성·수정 화면은 제공하지 않는다.
-  const [myReviewIds, setMyReviewIds] = useState<string[]>([])
-  const [reportTarget, setReportTarget] = useState<string | null>(null)
-
   // 제휴 혜택 팝업 — 화면에 들어오면 한 번 뜬다(2026-09-02 오너 지시).
   // ⚠️ 조건을 event 로딩 완료 뒤로 두는 이유: 혜택 문구가 조회 결과에 들어 있어서,
   //    로딩 중에 띄우면 빈 팝업이 떴다가 글자가 나중에 채워진다. 스피너 위에 뜨는
@@ -376,29 +368,6 @@ export default function EventDetailScreen() {
   // 참석자 명단 이미지(파이낸스라운지 등 노션 기반 업체만 값이 있음) 접기/펼치기
   const [attendeeExpanded, setAttendeeExpanded] = useState(false)
   const [attendeeContentH, setAttendeeContentH] = useState(0)
-
-  const loadMyReviewIds = useCallback(() => {
-    getMyReviewIds().then(setMyReviewIds)
-  }, [])
-
-  useEffect(() => {
-    loadMyReviewIds()
-  }, [loadMyReviewIds])
-
-  const handleDelete = async (review: ReviewRow) => {
-    const result = await deleteReview(review.id)
-    if ('error' in result) {
-      Alert.alert('삭제 실패', result.error)
-      return
-    }
-    loadMyReviewIds()
-    refetchReviews()
-  }
-
-  // 신고 사유 선택 바텀시트 열기
-  const handleReport = (review: ReviewRow) => {
-    setReportTarget(review.id)
-  }
 
   useEffect(() => {
     if (event) {
@@ -725,28 +694,13 @@ export default function EventDetailScreen() {
           {reviewsLoading ? (
             <View style={{ alignItems: 'center', marginVertical: 16 }}><AppSpinner size={32} /></View>
           ) : (
-            <ReviewSection
-              // 소셜링은 자체 후기만 — 외부 크롤링 후기(블로그·인스타·유튜브)는 소개팅
-              // 업체 위주로 모은 것이라 소셜링과 안 맞는다(오너 지시 2026-08-24: "빼기로 했잖아").
-              reviews={isSocialing ? reviews.filter((r) => r.source === 'user') : reviews}
-              myReviewIds={myReviewIds}
-              onDelete={handleDelete}
-              onReport={handleReport}
-            />
+            <ReviewSection reviews={reviews} />
           )}
         </View>
 
         <View style={{ height: 40 }} />
       </View>
     </ScrollView>
-    <ReportSheet
-      visible={reportTarget !== null}
-      reviewId={reportTarget}
-      onClose={() => setReportTarget(null)}
-      onReported={(already) => {
-        Alert.alert('신고되었습니다', already ? '이미 신고한 후기입니다.' : '검토 후 조치하겠습니다.')
-      }}
-    />
     <PartnerNotice
       visible={partnerNotice}
       kind="event"
