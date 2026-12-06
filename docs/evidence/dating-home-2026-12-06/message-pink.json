@@ -1,0 +1,19 @@
+{
+  "logo_asset": "app/assets/logo-dating-wordmark.png",
+  "extracted_logo_color": "#EA6491",
+  "message_border": "#EA6491",
+  "message_background": "#F2A2BDE6",
+  "background_derivation": "60% logo color + 40% white, then approximately 90% layer opacity",
+  "text": "#111111",
+  "android_visual_verified": true,
+  "rendered_logo_and_border_rgb": [
+    218,
+    108,
+    144
+  ],
+  "android_screenshot": "/tmp/sodate-logo-pink.png",
+  "ios_installed": true,
+  "ios_visual_verified": false,
+  "ios_ui_note": "Shared iPhone belongs to another active QA lease; installed only, without activating or changing that screen",
+  "apk_sha256": "6b971dd9b1f58e6215d9a4b4375ec355fc5e68f2e313f9946265b236d0d0a068"
+}

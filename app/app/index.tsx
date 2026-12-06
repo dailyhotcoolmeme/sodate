@@ -43,6 +43,9 @@ type Note = {
   mine: boolean
 }
 const AGREEMENT = 'dating-home-terms-2026-12'
+// Exact opaque color in logo-dating-wordmark.png; background mixes it with 40% white.
+const LOGO_PINK = '#EA6491'
+const MESSAGE_PINK = '#F2A2BD'
 function stamp(value: string, now: number) {
   const created = Date.parse(value)
   if (!Number.isFinite(created)) return ''
@@ -64,6 +67,12 @@ export default function Home() {
     dark = useThemeStore((s) => s.isDark),
     ins = useSafeAreaInsets(),
     router = useRouter()
+  const noteColors = {
+    background: `${MESSAGE_PINK}E6`,
+    text: '#111111',
+    secondary: '#111111',
+    border: LOGO_PINK,
+  }
   const feed = useEvents('', 'dating'),
     favorites = useFavorites(),
     [viewMode, setViewMode] = useState<'card' | 'list'>('list')
@@ -282,10 +291,8 @@ export default function Home() {
             borderRadius: 14,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: c.border,
-            backgroundColor: dark
-              ? 'rgba(18,18,22,0.82)'
-              : 'rgba(255,255,255,0.86)',
+            borderColor: noteColors.border,
+            backgroundColor: noteColors.background,
           }}
         >
           <View>
@@ -311,14 +318,14 @@ export default function Home() {
               >
                 <Text
                   numberOfLines={1}
-                  style={{ flex: 1, fontSize: 13, color: c.textPrimary }}
+                  style={{ flex: 1, fontSize: 13, color: noteColors.text }}
                 >
                   {noteError ||
                     (!expanded ? visible[0]?.content : '남겨진 이야기') ||
                     '아직 올라온 글이 없어요'}
                 </Text>
                 {!expanded && visible[0] && (
-                  <Text style={{ fontSize: 10, color: c.textTertiary }}>
+                  <Text style={{ fontSize: 10, color: noteColors.secondary }}>
                     {stamp(visible[0].created_at, clockNow)}
                   </Text>
                 )}
@@ -332,7 +339,7 @@ export default function Home() {
                 <Ionicons
                   name={expanded ? 'chevron-up' : 'chevron-down'}
                   size={17}
-                  color={c.textSecondary}
+                  color={noteColors.secondary}
                 />
               </Pressable>
             </View>
@@ -372,7 +379,7 @@ export default function Home() {
                       alignItems: 'flex-start',
                       paddingHorizontal: 12,
                       borderTopWidth: 0.5,
-                      borderColor: c.border,
+                      borderColor: noteColors.border,
                       gap: 8,
                     }}
                   >
@@ -381,7 +388,7 @@ export default function Home() {
                         flex: 1,
                         fontSize: 13,
                         lineHeight: 18,
-                        color: c.textPrimary,
+                        color: noteColors.text,
                       }}
                     >
                       {n.content}
@@ -390,7 +397,7 @@ export default function Home() {
                       style={{
                         fontSize: 10,
                         lineHeight: 18,
-                        color: c.textTertiary,
+                        color: noteColors.secondary,
                       }}
                     >
                       {stamp(n.created_at, clockNow)}
