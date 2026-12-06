@@ -1,17 +1,18 @@
-import { View, FlatList, RefreshControl, Alert } from 'react-native'
+import { View, FlatList, RefreshControl } from 'react-native'
 import { useFavoriteEvents, useFavorites } from '@/hooks/useFavorites'
 import { useColors } from '@/hooks/useColors'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import SimpleHeader from '@/components/SimpleHeader'
 import EventListItem from '@/components/EventListItem'
 import AppSpinner from '@/components/AppSpinner'
-import { openOutlink } from '@/lib/outlink'
+import { useRouter } from 'expo-router'
 import EmptyState from '@/components/EmptyState'
 export default function SavedDating() {
   const c = useColors(),
     ins = useSafeAreaInsets(),
     feed = useFavoriteEvents(),
     fav = useFavorites()
+  const router = useRouter()
   const events = feed.events.filter((e) => e.event_type === 'dating')
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -25,14 +26,7 @@ export default function SavedDating() {
             event={item}
             isFavorite={fav.favoriteIds.has(item.id)}
             onToggleFavorite={() => fav.toggle(item.id)}
-            onPress={() =>
-              item.source_url
-                ? openOutlink(item.source_url)
-                : Alert.alert(
-                    '연결할 수 없습니다',
-                    '신청 링크를 확인하고 있습니다.',
-                  )
-            }
+            onPress={() => router.push(`/event/${item.id}`)}
           />
         )}
         refreshControl={

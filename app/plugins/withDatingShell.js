@@ -97,11 +97,9 @@ module.exports = function withDatingShell(config) {
     return mod
   })
   config = withInfoPlist(config, (mod) => {
+    // Preserve AdMob app ID and attribution settings supplied by its plugin.
     for (const key of Object.keys(mod.modResults)) {
-      if (/^GAD/.test(key) || key === 'SKAdNetworkItems') delete mod.modResults[key]
-    }
-    for (const key of Object.keys(mod.modResults)) {
-      if (/^NS(Photo|Location|UserTracking|Camera|Microphone)/.test(key))
+      if (/^NS(Photo|Location|Camera|Microphone)/.test(key))
         delete mod.modResults[key]
     }
     delete mod.modResults.UIBackgroundModes
@@ -133,12 +131,7 @@ module.exports = function withDatingShell(config) {
   return withAndroidManifest(config, (mod) => {
     const app = mod.modResults.manifest.application[0]
     app['meta-data'] = (app['meta-data'] || []).filter(
-      (x) => !/^(com\.google\.|com\.naver\.|firebase_|google_analytics_|expo\.modules\.notifications)/.test(x.$['android:name']),
-    )
-    app.provider = (app.provider || []).filter(
-      (x) =>
-        x.$['android:name'] !==
-        'com.google.android.gms.ads.MobileAdsInitProvider',
+      (x) => !/^(com\.naver\.|firebase_|google_analytics_|expo\.modules\.notifications)/.test(x.$['android:name']),
     )
     return mod
   })

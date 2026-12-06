@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { useThemeStore } from '@/stores/themeStore'
 import { useStartupStore } from '@/stores/startupStore'
+import { initializeDatingAds } from '@/lib/initAds'
 
 void SplashScreen.preventAutoHideAsync()
 const nativeAppearance = requireOptionalNativeModule<{
@@ -35,7 +36,7 @@ export default function RootLayout() {
         '/terms',
         '/privacy',
         '/board/blocked',
-      ].includes(pathname)
+      ].includes(pathname) && !/^\/(event|company)\/[^/]+$/.test(pathname)
     )
       router.replace('/')
   }, [pathname])
@@ -88,6 +89,9 @@ export default function RootLayout() {
     })
     return () => cancelAnimationFrame(frame)
   }, [ready, laidOut, logoLoaded, pathname])
+  useEffect(() => {
+    if (ready && logoLoaded) void initializeDatingAds().catch(() => {})
+  }, [ready, logoLoaded])
   if (!ready) return null
   return (
     <View

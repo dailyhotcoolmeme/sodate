@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import {
   View,
   Image,
@@ -34,7 +34,7 @@ import LoadingOverlay from '@/components/LoadingOverlay'
 import AppSpinner from '@/components/AppSpinner'
 import { call, deletePost } from '@/lib/board'
 import { getBlockedAuthors, blockAuthor } from '@/lib/boardIdentity'
-import { openOutlink } from '@/lib/outlink'
+import AdListItem from '@/components/AdListItem'
 
 type Note = {
   id: string
@@ -77,6 +77,19 @@ export default function Home() {
   const feed = useEvents('', 'dating'),
     favorites = useFavorites(),
     [viewMode, setViewMode] = useState<'card' | 'list'>('list')
+  const listData = useMemo(() => {
+    const rows: ({ type: 'event'; event: (typeof feed.events)[number]; key: string } | { type: 'ad'; key: string; adIndex: number })[] = []
+    const first = viewMode === 'card' ? 1 : 3
+    const interval = viewMode === 'card' ? 3 : 8
+    let adIndex = 0
+    feed.events.forEach((event, i) => {
+      rows.push({ type: 'event', event, key: event.id })
+      if (i >= first - 1 && (i - first + 1) % interval === 0 && i < feed.events.length - 1)
+        rows.push({ type: 'ad', key: `ad-${i}`, adIndex: adIndex++ })
+    })
+    if (feed.events.length >= 2 && !adIndex) rows.push({ type: 'ad', key: 'ad-tail', adIndex: 0 })
+    return rows
+  }, [feed.events, viewMode])
   const [filterOpen, setFilterOpen] = useState(false)
   const [notes, setNotes] = useState<Note[]>([]),
     [blocked, setBlocked] = useState<Set<string>>(new Set())
@@ -241,25 +254,19 @@ export default function Home() {
           />
         </View>
         <FlatList
-          data={feed.events}
-          keyExtractor={(item) => item.id}
+          data={listData}
+          keyExtractor={(item) => item.key}
           contentContainerStyle={{ paddingBottom: 14 }}
-          renderItem={({ item }) => (
-            <EventRow
-              event={item}
-              isFavorite={favorites.favoriteIds.has(item.id)}
-              onToggleFavorite={() => favorites.toggle(item.id)}
-              onPress={() => {
-                const url = item.source_url
-                if (url) void openOutlink(url)
-                else
-                  Alert.alert(
-                    '연결할 수 없습니다',
-                    '이 일정의 신청 링크를 확인하고 있습니다.',
-                  )
-              }}
+          renderItem={({ item }) => {
+            if (item.type === 'ad') return <AdListItem variant={item.adIndex % 2 === 0 ? 'thumb' : 'wide'} />
+            const event = item.event
+            return <EventRow
+              event={event}
+              isFavorite={favorites.favoriteIds.has(event.id)}
+              onToggleFavorite={() => favorites.toggle(event.id)}
+              onPress={() => router.push(`/event/${event.id}`)}
             />
-          )}
+          }}
           onEndReached={() => {
             if (feed.hasMore) feed.loadMore()
           }}
