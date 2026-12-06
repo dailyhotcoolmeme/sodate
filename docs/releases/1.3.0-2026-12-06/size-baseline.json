@@ -1,0 +1,31 @@
+{
+  "old_apk_bytes": 82144085,
+  "old_apk_mib": 78.3387041091919,
+  "largest_unused_library": {
+    "path": "lib/arm64-v8a/libnavermap.so",
+    "mib": 23.6
+  },
+  "removed_native_dependencies": [
+    "naver-map",
+    "flash-list",
+    "expo-blur",
+    "expo-device",
+    "expo-image-manipulator",
+    "expo-image-picker",
+    "expo-location",
+    "expo-notifications",
+    "expo-tracking-transparency",
+    "expo-updates",
+    "expo-video",
+    "expo-web-browser",
+    "react-native-compressor",
+    "react-native-enriched-html",
+    "react-native-google-mobile-ads",
+    "react-native-svg"
+  ],
+  "removed_unreachable_source_files": 92,
+  "existing_tests": {
+    "suites_passed": 2,
+    "tests_passed": 26
+  }
+}

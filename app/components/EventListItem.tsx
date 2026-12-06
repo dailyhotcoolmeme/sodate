@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import EventThumbnail from './EventThumbnail'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { openOutlink } from '@/lib/outlink'

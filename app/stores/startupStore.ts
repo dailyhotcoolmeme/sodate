@@ -14,10 +14,14 @@ import { create } from 'zustand'
 interface StartupState {
   /** true = 시작 직후라 곧 다른 화면으로 넘어간다. 무거운 조회를 미룬다. */
   redirecting: boolean
+  logoLoaded: boolean
+  markLogoLoaded: () => void
   done: () => void
 }
 
 export const useStartupStore = create<StartupState>((set) => ({
   redirecting: true,
+  logoLoaded: false,
+  markLogoLoaded: () => set({ logoLoaded: true }),
   done: () => set({ redirecting: false }),
 }))

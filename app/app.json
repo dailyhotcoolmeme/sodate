@@ -30,7 +30,6 @@
         "backgroundColor": "#EA6491"
       },
       "package": "com.ourmine.sodate",
-      "googleServicesFile": "./google-services.json",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -77,20 +76,12 @@
         "expo-build-properties",
         {
           "android": {
-            "extraMavenRepos": [
-              "https://repository.map.naver.com/archive/maven"
-            ]
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "useLegacyPackaging": true
           }
         }
-      ],
-      [
-        "@mj-studio/react-native-naver-map",
-        {
-          "client_id": "m9gekw6lug"
-        }
-      ],
-      "expo-video",
-      "react-native-compressor"
+      ]
     ],
     "scheme": "sodate",
     "extra": {
@@ -101,14 +92,6 @@
     },
     "owner": "dailyhotcoolmeme",
     "runtimeVersion": "1.3.0",
-    "updates": {
-      "url": "https://u.expo.dev/1b634f2b-480e-4108-b994-c92c3a0dc4b4",
-      "fallbackToCacheTimeout": 0,
-      "requestHeaders": {
-        "expo-channel-name": "production"
-      },
-      "enabled": false
-    },
     "locales": {
       "ko": "./locales/ko.json",
       "en": "./locales/en.json"

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Appearance, Platform, View } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
+import * as Font from 'expo-font'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { requireOptionalNativeModule } from 'expo-modules-core'
 import * as SystemUI from 'expo-system-ui'
 import * as NavigationBar from 'expo-navigation-bar'
@@ -20,6 +22,8 @@ const nativeAppearance = requireOptionalNativeModule<{
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false)
+  const [laidOut, setLaidOut] = useState(false)
+  const logoLoaded = useStartupStore((s) => s.logoLoaded)
   const pathname = usePathname(),
     router = useRouter()
   useEffect(() => {
@@ -47,7 +51,7 @@ export default function RootLayout() {
   useEffect(() => {
     async function prepare() {
       try {
-        await load()
+        await Promise.all([load(), Font.loadAsync(Ionicons.font)])
       } catch {
         // Keep the default theme if local preferences cannot be read.
       } finally {
@@ -77,14 +81,19 @@ export default function RootLayout() {
     }
     disableOldAlerts().catch(() => {})
   }, [])
+  useEffect(() => {
+    if (!ready || !laidOut || (pathname === '/' && !logoLoaded)) return
+    const frame = requestAnimationFrame(() => {
+      if (Platform.OS === 'android') void nativeAppearance?.hideSplash()
+      else SplashScreen.hide()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [ready, laidOut, logoLoaded, pathname])
   if (!ready) return null
   return (
     <View
       style={{ flex: 1, backgroundColor: colors.background }}
-      onLayout={() => {
-        if (Platform.OS === 'android') void nativeAppearance?.hideSplash()
-        else SplashScreen.hide()
-      }}
+      onLayout={() => setLaidOut(true)}
     >
       <KeyboardProvider>
         <SafeAreaProvider>

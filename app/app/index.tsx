@@ -17,11 +17,12 @@ import {
   useKeyboardState,
 } from 'react-native-keyboard-controller'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useColors } from '@/hooks/useColors'
 import { useThemeStore } from '@/stores/themeStore'
+import { useStartupStore } from '@/stores/startupStore'
 import { useEvents } from '@/hooks/useEvents'
 import { useFavorites } from '@/hooks/useFavorites'
 import DatingFilters from '@/components/DatingFilters'
@@ -218,6 +219,7 @@ export default function Home() {
         <Image
           accessibilityLabel="소개팅모아"
           source={require('../assets/logo-dating-wordmark.png')}
+          onLoadEnd={() => useStartupStore.getState().markLogoLoaded()}
           resizeMode="contain"
           style={{ width: Math.round((28 * 1042) / 231), height: 28 }}
         />
@@ -319,7 +321,7 @@ export default function Home() {
                   style={{ flex: 1, fontSize: 13, color: noteColors.text }}
                 >
                   {noteError ||
-                    (!expanded ? visible[0]?.content : '남겨진 이야기') ||
+                    (!expanded ? visible[0]?.content : '오늘 한마디') ||
                     '아직 올라온 글이 없어요'}
                 </Text>
                 {!expanded && visible[0] && (

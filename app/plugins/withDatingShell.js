@@ -8,11 +8,26 @@ const {
   withMainActivity,
   withAppDelegate,
   withDangerousMod,
+  withGradleProperties,
+  withAppBuildGradle,
+  withProjectBuildGradle,
 } = require('expo/config-plugins')
 
 // Keep this plugin first in app.json: its mod overrides must run after the Expo splash mods.
 // Keep direct-device builds and future native rebuilds consistent with the approved single-home app.
 module.exports = function withDatingShell(config) {
+  config = withGradleProperties(config, (mod) => {
+    mod.modResults = mod.modResults.filter((entry) => entry.key !== 'android.extraMavenRepos')
+    return mod
+  })
+  config = withAppBuildGradle(config, (mod) => {
+    mod.modResults.contents = mod.modResults.contents.replace(/^apply plugin: ['"]com\.google\.gms\.google-services['"]\s*$/gm, '')
+    return mod
+  })
+  config = withProjectBuildGradle(config, (mod) => {
+    mod.modResults.contents = mod.modResults.contents.replace(/^\s*classpath ['"]com\.google\.gms:google-services:[^'"]+['"]\s*$/gm, '')
+    return mod
+  })
   config = withDangerousMod(config, [
     'android',
     async (mod) => {
@@ -82,11 +97,9 @@ module.exports = function withDatingShell(config) {
     return mod
   })
   config = withInfoPlist(config, (mod) => {
-    // The retained native SDK checks its app ID on process launch, even though
-    // this shell never initializes ads or requests tracking permission.
-    mod.modResults.GADApplicationIdentifier =
-      'ca-app-pub-2792582436871752~7698724284'
-    mod.modResults.GADDelayAppMeasurementInit = true
+    for (const key of Object.keys(mod.modResults)) {
+      if (/^GAD/.test(key) || key === 'SKAdNetworkItems') delete mod.modResults[key]
+    }
     for (const key of Object.keys(mod.modResults)) {
       if (/^NS(Photo|Location|UserTracking|Camera|Microphone)/.test(key))
         delete mod.modResults[key]
@@ -119,29 +132,14 @@ module.exports = function withDatingShell(config) {
   })
   return withAndroidManifest(config, (mod) => {
     const app = mod.modResults.manifest.application[0]
-    const flags = [
-      'firebase_messaging_auto_init_enabled',
-      'firebase_analytics_collection_enabled',
-      'google_analytics_adid_collection_enabled',
-    ]
     app['meta-data'] = (app['meta-data'] || []).filter(
-      (x) => !flags.includes(x.$['android:name']),
+      (x) => !/^(com\.google\.|com\.naver\.|firebase_|google_analytics_|expo\.modules\.notifications)/.test(x.$['android:name']),
     )
-    for (const name of flags)
-      app['meta-data'].push({
-        $: { 'android:name': name, 'android:value': 'false' },
-      })
     app.provider = (app.provider || []).filter(
       (x) =>
         x.$['android:name'] !==
         'com.google.android.gms.ads.MobileAdsInitProvider',
     )
-    app.provider.push({
-      $: {
-        'android:name': 'com.google.android.gms.ads.MobileAdsInitProvider',
-        'tools:node': 'remove',
-      },
-    })
     return mod
   })
 }

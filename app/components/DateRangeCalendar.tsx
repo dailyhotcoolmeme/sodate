@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useColors } from '@/hooks/useColors'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']

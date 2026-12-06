@@ -1,0 +1,64 @@
+{
+  "state": "초안",
+  "version": "1.3.0",
+  "android_version_code": 9,
+  "ios_build": 15,
+  "apk_before_bytes": 82144085,
+  "apk_after_bytes": 21139077,
+  "apk_reduction_percent": 74.3,
+  "artifacts": {
+    "android_apk": {
+      "path": "/tmp/sodate-release-1.3.0/android/sogaetingmoa-1.3.0-9-slim.apk",
+      "bytes": 21139077,
+      "sha256": "084ded66c075e7cc420bc53293442f1b6a414290b2554030029141087db8040e"
+    },
+    "android_aab": {
+      "path": "/tmp/sodate-release-1.3.0/android/sogaetingmoa-1.3.0-9.aab",
+      "bytes": 62023728,
+      "sha256": "f5dc2cc9fe31f35ff8b37edf758cf9179771774b542ebd9868beeb483a60d58a"
+    },
+    "ios_store_ipa": {
+      "path": "/tmp/sodate-release-1.3.0/ios-store-ready/app.ipa",
+      "bytes": 15329746,
+      "sha256": "ef86cc45b3e75150a4e916afd7a585ae158f078ed7e767bf4356d2dc1b887138"
+    },
+    "ios_device_ipa": {
+      "path": "/tmp/sodate-release-1.3.0/ios-device-ready/sogaetingmoa-1.3.0-15.ipa",
+      "bytes": 13919135,
+      "sha256": "faf64acf40c3ae0b5fa6e794862191e28d3850c5ed94320ca50094c950e7ea3c"
+    }
+  },
+  "download_urls": {
+    "page": "https://sodate-admin.pages.dev/media/releases/2026-12-06/final/index.html",
+    "apk": "https://sodate-admin.pages.dev/media/releases/2026-12-06/final/sogaetingmoa-1.3.0-9.apk",
+    "ipa": "https://sodate-admin.pages.dev/media/releases/2026-12-06/final/sogaetingmoa-1.3.0-15.ipa",
+    "manifest": "https://sodate-admin.pages.dev/media/releases/2026-12-06/final/manifest-build15.plist",
+    "ios_install": "itms-services://?action=download-manifest&url=https%3A%2F%2Fsodate-admin.pages.dev%2Fmedia%2Freleases%2F2026-12-06%2Ffinal%2Fmanifest-build15.plist"
+  },
+  "checks": {
+    "typescript": true,
+    "jest_suites": 2,
+    "jest_tests": 26,
+    "android_existing_upload_key_signature_verified": true,
+    "apk_r2_full_download_sha256_verified": true,
+    "android_existing_app_updated_without_uninstall": true,
+    "iphone_registered_device_clean_ipa_installed": true,
+    "android_filters_apply": true,
+    "android_theme_toggled_and_restored": true,
+    "iphone_theme_toggled_and_restored": true,
+    "expanded_title_both_devices": "오늘 한마디",
+    "unused_native_map_ad_video_location_notification_sdks_removed": true,
+    "store_review_submitted": false,
+    "production_released": false,
+    "ipa_r2_full_download_sha256_verified": true,
+    "ios_r2_install_confirmation_displayed": true,
+    "ios_r2_install_confirmation_accepted": true,
+    "android_final_cold_launch_and_home": true,
+    "iphone_final_cold_launch_and_home": true,
+    "logo_and_icon_assets_loaded_before_splash_hidden": true,
+    "iphone_shared_lease_released": true,
+    "ios_r2_install_protocol_verified_with_same_profile": true,
+    "ios_first_install_on_unregistered_phone_supported": false
+  },
+  "verified_at": "2026-12-06T15:57:00+09:00"
+}
