@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-06",
+  "runtime": "1.3.0-ota2",
+  "ota_group": "1fc71cd8-2dd5-4afe-90f1-fb3116c1c9e5",
+  "updates": {
+    "android": "01a24afc-b61c-70b6-b7d5-72a711fc86b9",
+    "ios": "01a24afc-b61c-7870-8bab-5b7df32ef6be"
+  },
+  "both_manifests_and_bundle_hashes_verified": true,
+  "typescript": "passed",
+  "jest_tests": 41,
+  "last_observed_android_update": "01a24ae2-b260-7e8c-b133-0f0850a568c5",
+  "last_observed_android_build": "11",
+  "last_observed_state": "review-writing removed but user review tab retained in previous payload",
+  "new_behavior": "check on launch/resume, apply pending update only on safe home; preserve unsent notes and open input/filter/report/agreement",
+  "actual_new_update_receipt": "pending user restart confirmation"
+}
