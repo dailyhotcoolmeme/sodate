@@ -23,7 +23,9 @@
       "build": "10",
       "bytes": 22725746,
       "sha256": "ca278a7202adcff329dd63ad4b84cbf2d7ce78781ec76d38cd8a0e0951381370",
-      "installed": false
+      "installed": false,
+      "url": "https://sodate-admin.pages.dev/media/releases/2026-12-06/ota-bootstrap/sogaetingmoa-1.3.0-10.apk",
+      "download_sha256_verified": true
     },
     {
       "platform": "ios",
