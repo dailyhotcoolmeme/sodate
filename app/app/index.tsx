@@ -43,9 +43,9 @@ type Note = {
   mine: boolean
 }
 const AGREEMENT = 'dating-home-terms-2026-12'
-// Exact opaque color in logo-dating-wordmark.png; background mixes it with 40% white.
+// Exact opaque color in logo-dating-wordmark.png; background mixes it with 70% white.
 const LOGO_PINK = '#EA6491'
-const MESSAGE_PINK = '#F2A2BD'
+const MESSAGE_PINK = '#F9D1DE'
 function stamp(value: string, now: number) {
   const created = Date.parse(value)
   if (!Number.isFinite(created)) return ''
