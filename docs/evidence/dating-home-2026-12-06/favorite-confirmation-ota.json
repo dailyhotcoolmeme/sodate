@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-06",
+  "feature": "찜 추가·해제 확인창",
+  "tests": {
+    "typescript": "passed",
+    "jest_suites": 3,
+    "jest_tests": 32
+  },
+  "ota": {
+    "channel": "production",
+    "branch": "production",
+    "runtime": "1.3.0-ota1",
+    "group": "da4c6579-ee93-45ef-bef2-0a4ce4358ef7",
+    "android": "01a24a60-6a38-73e4-907b-187187844fee",
+    "ios": "01a24a60-6a38-73a0-b788-96a722d36080",
+    "published": true,
+    "verification": "Both platform manifests returned the expected update IDs and runtime; downloaded launch assets matched manifest SHA-256 with Expo asset request headers."
+  },
+  "native_bootstrap": [
+    {
+      "platform": "android",
+      "path": "/tmp/sodate-ota-bootstrap-10/sogaetingmoa-1.3.0-10.apk",
+      "build": "10",
+      "bytes": 22725746,
+      "sha256": "ca278a7202adcff329dd63ad4b84cbf2d7ce78781ec76d38cd8a0e0951381370",
+      "installed": false
+    },
+    {
+      "platform": "ios",
+      "path": "/tmp/sodate-ota-bootstrap-16/sogaetingmoa-1.3.0-16.ipa",
+      "build": "16",
+      "bytes": 14578560,
+      "sha256": "0a734d1429b64afb043792e4d22ff0396afb319f5837db1f367f74ff5b22f102",
+      "installed": false
+    }
+  ],
+  "device_verification": "pending: previous installed iOS 15 / Android 9 has no expo-updates; owner approval for one-time native reinstall pending",
+  "store_status": "초안"
+}
