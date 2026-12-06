@@ -8,6 +8,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Platform } from 'react-native'
 import Constants from 'expo-constants'
+import * as Application from 'expo-application'
+import * as Updates from 'expo-updates'
 import { supabase } from './supabase'
 
 // 앱 버전 — 모든 기록에 함께 남겨 OTA 도달률을 본다(2026-09-03).
@@ -47,6 +49,8 @@ export type AnalyticsEventType =
   // 출시 후 플랫폼별 충전율·오류를 DB에서 바로 볼 수 있게 남긴다.
   | 'ad_load_success'
   | 'ad_load_fail'
+  | 'ad_layout'
+  | 'ad_impression'
   // 자체 홍보 배너(AdMob 아님) 탭 — 커뮤니티 피드 맨 위(2026-08-19).
   // ⚠️ 2026-09-02 배너가 admin 관리형(banners 테이블)으로 바뀌면서 아래 두 종류로 대체됐다.
   //    이 값은 그 전 기록을 읽을 때 필요해서 남겨둔다(새로 쓰지 않는다).
@@ -160,8 +164,9 @@ export async function track(
   }
 ) {
   try {
-    if (eventType === 'ad_load_success') {
-      const key = String(options?.properties?.slot ?? '?')
+    if (['ad_load_success', 'ad_layout', 'ad_impression'].includes(eventType)) {
+      const sizeClass = eventType === 'ad_layout' ? (Number(options?.properties?.height) > 0 ? 'visible-size' : 'zero-size') : ''
+      const key = [eventType, options?.properties?.slot ?? '?', eventType === 'ad_load_success' ? '' : options?.properties?.variant ?? '', sizeClass].join(':')
       if (adSuccessSeen.has(key)) return
       adSuccessSeen.add(key)
     }
@@ -175,7 +180,12 @@ export async function track(
       platform: Platform.OS,
       menu: options?.menu,
       app_version: APP_VERSION,
-      properties: options?.properties ?? {},
+      properties: {
+        ...options?.properties,
+        app_build: Application.nativeBuildVersion,
+        update_id: Updates.updateId,
+        runtime_version: Updates.runtimeVersion,
+      },
     })
     // 10개 이상 쌓이면 즉시 전송
     if (queue.length >= 10) {

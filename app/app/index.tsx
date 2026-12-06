@@ -36,6 +36,7 @@ import { call, deletePost } from '@/lib/board'
 import { getBlockedAuthors, blockAuthor } from '@/lib/boardIdentity'
 import AdListItem from '@/components/AdListItem'
 import BannerCarousel from '@/components/BannerCarousel'
+import { hasNativeAds } from '@/lib/nativeAds'
 
 type Note = {
   id: string
@@ -78,6 +79,11 @@ export default function Home() {
   const feed = useEvents('', 'dating'),
     favorites = useFavorites(),
     [viewMode, setViewMode] = useState<'card' | 'list'>('list')
+  useEffect(() => {
+    if (!hasNativeAds()) return
+    const ads = require('@/lib/ads') as typeof import('@/lib/ads')
+    ads.warmNativeAdPool(ads.getFeedNativeAdUnitId(), 'feed')
+  }, [])
   const listData = useMemo(() => {
     const rows: ({ type: 'event'; event: (typeof feed.events)[number]; key: string } | { type: 'ad'; key: string; adIndex: number })[] = []
     const first = viewMode === 'card' ? 1 : 3
@@ -256,6 +262,7 @@ export default function Home() {
         </View>
         <FlatList
           data={listData}
+          removeClippedSubviews={false}
           keyExtractor={(item) => item.key}
           contentContainerStyle={{ paddingBottom: 14 }}
           renderItem={({ item }) => {
