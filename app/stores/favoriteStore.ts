@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Application from 'expo-application'
+import { Alert } from 'react-native'
 import { supabase } from '@/lib/supabase'
 
 // 관심(찜) 상태를 앱 전역에서 공유한다.
@@ -39,6 +40,28 @@ interface FavoriteState {
 }
 
 let initPromise: Promise<void> | null = null
+let confirmationOpen = false
+const pendingEvents = new Set<string>()
+
+function confirmFavoriteChange(isFavorite: boolean): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (confirmed: boolean) => {
+      if (settled) return
+      settled = true
+      resolve(confirmed)
+    }
+    Alert.alert(
+      isFavorite ? '찜 해제' : '찜 추가',
+      isFavorite ? '이 일정의 찜을 해제할까요?' : '이 일정을 찜할까요?',
+      [
+        { text: '취소', style: 'cancel', onPress: () => finish(false) },
+        { text: isFavorite ? '해제' : '추가', onPress: () => finish(true) },
+      ],
+      { cancelable: true, onDismiss: () => finish(false) },
+    )
+  })
+}
 
 export const useFavoriteStore = create<FavoriteState>((set, get) => ({
   favoriteIds: new Set(),
@@ -64,9 +87,21 @@ export const useFavoriteStore = create<FavoriteState>((set, get) => ({
   },
 
   toggle: async (eventId) => {
+    if (!get().deviceId || confirmationOpen || pendingEvents.has(eventId)) return
+    const isFavorite = get().favoriteIds.has(eventId)
+    confirmationOpen = true
+    let confirmed: boolean
+    try {
+      confirmed = await confirmFavoriteChange(isFavorite)
+    } finally {
+      confirmationOpen = false
+    }
+    if (!confirmed) return
+
     const { deviceId, favoriteIds } = get()
-    if (!deviceId) return
+    if (!deviceId || favoriteIds.has(eventId) !== isFavorite) return
     const isFav = favoriteIds.has(eventId)
+    pendingEvents.add(eventId)
 
     // 낙관적 업데이트 — 새 Set 을 만들어야 zustand 가 변경을 감지한다
     const next = new Set(favoriteIds)
@@ -85,6 +120,8 @@ export const useFavoriteStore = create<FavoriteState>((set, get) => ({
       if (isFav) rollback.add(eventId)
       else rollback.delete(eventId)
       set({ favoriteIds: rollback })
+    } finally {
+      pendingEvents.delete(eventId)
     }
   },
 }))
