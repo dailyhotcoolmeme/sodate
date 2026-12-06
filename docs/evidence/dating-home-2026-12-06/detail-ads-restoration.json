@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-06",
+  "detail_ota1_group": "a5b608bc-5983-4d35-b1cf-af348afaa12a",
+  "detail_ota1_download_verified": true,
+  "full_ota2_group": "e400531b-aaf4-483b-a285-856b9a0440f2",
+  "full_ota2_download_verified": true,
+  "install_page": "https://sodate-admin.pages.dev/media/releases/2026-12-06/detail-ads-recovery/index.html",
+  "artifacts": [
+    {
+      "platform": "android",
+      "path": "/tmp/sodate-detail-ads-recovery-11/sogaetingmoa-1.3.0-11.apk",
+      "url": "https://sodate-admin.pages.dev/media/releases/2026-12-06/detail-ads-recovery/sogaetingmoa-1.3.0-11.apk",
+      "bytes": 26082204,
+      "sha256": "9e0bfe30df4327f52c5867cd6d50d490ec582eae5a5db190591f2d21d81be27c",
+      "download_verified": true,
+      "installed": false
+    },
+    {
+      "platform": "ios",
+      "path": "/tmp/sodate-detail-ads-recovery-17/sogaetingmoa-1.3.0-17.ipa",
+      "url": "https://sodate-admin.pages.dev/media/releases/2026-12-06/detail-ads-recovery/sogaetingmoa-1.3.0-17.ipa",
+      "bytes": 16350559,
+      "sha256": "64750991c58a5dfb108fb8470604becd49853e990043522f19de2b8071d7707f",
+      "download_verified": true,
+      "installed": false
+    }
+  ],
+  "checks": {
+    "typescript": "passed",
+    "jest_tests": 34,
+    "live_detail_company_reviews_read": "passed",
+    "active_dating_admin_banners": 0,
+    "native_advertising_sdk_packaged": true,
+    "ad_app_ids_and_android_permissions": "verified",
+    "physical_device_screen_and_ad_impression": "not verified: devices disconnected"
+  },
+  "store_status": "초안"
+}
