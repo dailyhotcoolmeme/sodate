@@ -285,7 +285,7 @@ serve(async (req) => {
   // 차단된 기기는 쓰기 자체를 막는다(애플 1.2 요건)
   const { data: blocked } = await supabase
     .from('board_blocks').select('owner_token').eq('owner_token', hash).maybeSingle()
-  if (blocked) return json({ error: '이용이 제한된 사용자입니다.' }, 403)
+  if (blocked && action !== 'listHomeMessages') return json({ error: '이용이 제한된 사용자입니다.' }, 403)
 
   const { data: cfg } = await supabase.from('board_settings').select('*').eq('id', true).single()
 
@@ -320,6 +320,38 @@ serve(async (req) => {
   }
 
   try {
+    // Single-home public notes: no nickname, profile, title or chat session.
+    if (action === 'listHomeMessages') {
+      const before = body.before as { at?: string; id?: string } | undefined
+      if (before && (!before.at || !before.id || !/^[0-9a-f-]{36}$/i.test(before.id)
+          || !/^\d{4}-\d\d-\d\dT[\d:.]+(?:Z|\+00:00)$/.test(before.at)))
+        return json({ error: '잘못된 조회 조건입니다.' }, 400)
+      let query = supabase.from('board_posts').select('id,content,created_at,owner_token')
+        .eq('post_kind', 'home_message').eq('is_active', true)
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(30)
+      if (before) query = query.or(`created_at.lt.${before.at},and(created_at.eq.${before.at},id.lt.${before.id})`)
+      const { data, error } = await query
+      if (error) return json({ error: '글을 불러오지 못했습니다.' }, 500)
+      return json({ messages: (data ?? []).map(row => ({ ...row, mine: row.owner_token === hash })) })
+    }
+    if (action === 'createHomeMessage') {
+      const content = String(body.content ?? '').trim()
+      if (!content || content.length > 300) return json({ error: '글은 1~300자로 남겨주세요.' }, 400)
+      if (/<[^>]+>/.test(content)) return json({ error: '글자만 입력해주세요.' }, 400)
+      const bad = moderate(content)
+      if (bad) return json({ error: bad }, 400)
+      const { data: duplicate } = await supabase.from('board_posts').select('id')
+        .eq('owner_token', hash).eq('post_kind', 'home_message').eq('content', content)
+        .gte('created_at', new Date(Date.now() - 120_000).toISOString()).limit(1).maybeSingle()
+      if (duplicate) return json({ post: duplicate })
+      if (await tooSoon('board_posts', cfg?.post_cooldown_seconds ?? 30))
+        return json({ error: '잠시 후에 다시 남겨주세요.' }, 429)
+      const { data, error } = await supabase.from('board_posts').insert({
+        post_kind: 'home_message', nickname: '', title: '홈 한마디', content, owner_token: hash,
+      }).select('id').single()
+      if (error) return json({ error: '글을 저장하지 못했습니다.' }, 500)
+      return json({ post: data })
+    }
     // ── 글 작성 ──
     if (action === 'createPost') {
       const nick = String(body.nickname ?? '').trim()

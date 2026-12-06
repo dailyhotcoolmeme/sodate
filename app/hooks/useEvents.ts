@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase, type EventWithCompany } from '@/lib/supabase'
 import { useFilterStore, useFilterHydrated } from '@/stores/filterStore'
 import { useSocialingFilterStore, useSocialingFilterHydrated } from '@/stores/socialingFilterStore'
-import { useProfileStore } from '@/stores/profileStore'
 import { useStartupStore } from '@/stores/startupStore'
 import { AGE_GROUP_FILTERS } from '@/constants/ageGroups'
 import { hoursForTimeSlots } from '@/constants/filters'
@@ -151,7 +150,7 @@ export function useEvents(
   const hydrated = isSoc ? socHydrated : datingHydrated
   const dating = useFilterStore()
   const soc = useSocialingFilterStore()
-  const { myAge, myGender } = useProfileStore()
+  const myAge: number | null = null
 
   // 소셜링은 나이·테마·해시태그·시간대·업체·기간 필터가 없다(데이터 없음/미사용) → 빈 값.
   // ⚠️ 빈 배열은 반드시 상수(EMPTY_ARR)를 써야 한다. `isSoc ? [] : x` 처럼 매 렌더 새 배열을

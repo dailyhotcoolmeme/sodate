@@ -25,6 +25,7 @@ interface Props {
   event: EventWithCompany
   isFavorite?: boolean
   onToggleFavorite?: () => void
+  onPress?: () => void
 }
 
 
@@ -45,7 +46,7 @@ function formatDate(dateStr: string): string {
   ).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-export default function EventCard({ event, isFavorite = false, onToggleFavorite }: Props) {
+export default function EventCard({ event, isFavorite = false, onToggleFavorite, onPress }: Props) {
   const router = useRouter()
   const colors = useColors()
   const [imgError, setImgError] = useState(false)
@@ -187,7 +188,7 @@ export default function EventCard({ event, isFavorite = false, onToggleFavorite 
   return (
     <TouchableOpacity
       style={styles.card}
-      onPress={handleCardPress}
+      onPress={onPress ?? handleCardPress}
       activeOpacity={0.85}
     >
       {/* 썸네일 */}

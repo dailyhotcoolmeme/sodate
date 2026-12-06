@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-06",
+  "app": "소개팅모아",
+  "version": "1.3.0",
+  "ios": {
+    "device": "iPhone 15",
+    "bundle": "com.sodate.app",
+    "build": "15",
+    "installed": true,
+    "screen_verified": true
+  },
+  "android": {
+    "device": "Galaxy Note10+ 5G (SM-N976N)",
+    "package": "com.ourmine.sodate",
+    "build": 9,
+    "installed": true,
+    "screen_verified": true,
+    "apk_sha256": "a79e0bfd8bec3f37cc34250fac93734427910bdb5b303309fde9b6bcc4d1247e"
+  },
+  "checks": {
+    "typescript": "passed",
+    "data_api_grants": "21 definitions, 0 errors",
+    "live_message_smoke": "validation, retry deduplication, ownership, old-board isolation, deletion passed",
+    "cross_device_message": "posted on Android, visible on iPhone; deleted through owner UI",
+    "theme": "light/dark toggle verified on both, restored dark",
+    "saved_page": "opened from settings on both",
+    "sticky_filters": "Android actual list swipe retained region row position",
+    "keyboard": "input remains above keyboard on both",
+    "final_logo": "explicit 126 x 28 bounds; both screenshots inspected",
+    "final_composer": "오늘 한마디 and circle arrow-up",
+    "test_messages": "removed"
+  },
+  "scope": {
+    "original_icon_unchanged": true,
+    "production_ota_published": false,
+    "store_submission": false
+  },
+  "screenshots": {
+    "ios_home": "/tmp/sodate-ios-home-final.png",
+    "android_home": "/tmp/sodate-android-home-final.png",
+    "ios_settings": "/tmp/sodate-ios-settings-final.png",
+    "android_settings": "/tmp/sodate-android-settings-final.png"
+  }
+}

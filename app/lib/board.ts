@@ -55,7 +55,7 @@ function isNetworkFailure(error: any): boolean {
   return /FunctionsFetchError|Failed to send a request|Network request failed|aborted|timeout/i.test(m)
 }
 
-async function call(body: Record<string, unknown>): Promise<any | { error: string }> {
+export async function call(body: Record<string, unknown>): Promise<any | { error: string }> {
   const ownerToken = await getOrCreateToken()
 
   // ⚠️ 2026-09-12. 실제로 몇 분 동안 요청이 서버에 아예 닿지 않는 일이 있었다

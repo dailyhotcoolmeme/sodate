@@ -19,6 +19,7 @@ interface Props {
   event: EventWithCompany
   isFavorite?: boolean
   onToggleFavorite?: () => void
+  onPress?: () => void
 }
 
 // 렌더링 깨지는 이모지/특수문자 제거 (Hermes 호환)
@@ -54,7 +55,7 @@ function formatDate(dateStr: string): string {
 
 const THUMB = 88
 
-export default function EventListItem({ event, isFavorite = false, onToggleFavorite }: Props) {
+export default function EventListItem({ event, isFavorite = false, onToggleFavorite, onPress }: Props) {
   const router = useRouter()
   const colors = useColors()
   const seatColor = (n: number | null) => {
@@ -157,7 +158,7 @@ export default function EventListItem({ event, isFavorite = false, onToggleFavor
   return (
     <TouchableOpacity
       style={styles.row}
-      onPress={() => router.push(`/event/${event.id}`)}
+      onPress={onPress ?? (() => router.push(`/event/${event.id}`))}
       activeOpacity={0.82}
     >
       {/* 썸네일 + 업체명(썸네일 밑) */}
