@@ -15,6 +15,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { useThemeStore } from '@/stores/themeStore'
 import { useStartupStore } from '@/stores/startupStore'
 import { initializeDatingAds } from '@/lib/initAds'
+import { useAppUpdates } from '@/hooks/useAppUpdates'
 
 void SplashScreen.preventAutoHideAsync()
 const nativeAppearance = requireOptionalNativeModule<{
@@ -92,6 +93,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready && logoLoaded) void initializeDatingAds().catch(() => {})
   }, [ready, logoLoaded])
+  const updateBlocked = useStartupStore((s) => s.updateBlocked)
+  useAppUpdates(ready, ready && laidOut && logoLoaded && pathname === '/' && !updateBlocked)
   if (!ready) return null
   return (
     <View

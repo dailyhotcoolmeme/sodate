@@ -14,6 +14,8 @@ import { create } from 'zustand'
 interface StartupState {
   /** true = 시작 직후라 곧 다른 화면으로 넘어간다. 무거운 조회를 미룬다. */
   redirecting: boolean
+  updateBlocked: boolean
+  setUpdateBlocked: (blocked: boolean) => void
   logoLoaded: boolean
   markLogoLoaded: () => void
   done: () => void
@@ -22,6 +24,8 @@ interface StartupState {
 export const useStartupStore = create<StartupState>((set) => ({
   redirecting: true,
   logoLoaded: false,
+  updateBlocked: false,
+  setUpdateBlocked: (updateBlocked) => set({ updateBlocked }),
   markLogoLoaded: () => set({ logoLoaded: true }),
   done: () => set({ redirecting: false }),
 }))

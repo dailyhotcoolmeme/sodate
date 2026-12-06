@@ -106,6 +106,12 @@ export default function Home() {
   const [agreeOpen, setAgreeOpen] = useState(false)
   const [noteError, setNoteError] = useState(''),
     [reportId, setReportId] = useState<string | null>(null)
+  const [inputFocused, setInputFocused] = useState(false)
+  const setUpdateBlocked = useStartupStore((s) => s.setUpdateBlocked)
+  useEffect(() => {
+    setUpdateBlocked(inputFocused || draft.length > 0 || busy || agreeOpen || filterOpen || reportId !== null)
+  }, [inputFocused, draft, busy, agreeOpen, filterOpen, reportId, setUpdateBlocked])
+  useEffect(() => () => setUpdateBlocked(false), [setUpdateBlocked])
   const loadingNotes = useRef(false),
     cursor = useRef<Note | null>(null),
     hasMore = useRef(true),
@@ -443,6 +449,8 @@ export default function Home() {
           value={draft}
           onChangeText={setDraft}
           maxLength={300}
+          onFocus={() => setInputFocused(true)}
+          onBlur={() => setInputFocused(false)}
           placeholder="오늘 한마디"
           placeholderTextColor={c.textTertiary}
           style={{
