@@ -35,6 +35,7 @@ import AppSpinner from '@/components/AppSpinner'
 import { call, deletePost } from '@/lib/board'
 import { getBlockedAuthors, blockAuthor } from '@/lib/boardIdentity'
 import AdListItem from '@/components/AdListItem'
+import BannerCarousel from '@/components/BannerCarousel'
 
 type Note = {
   id: string
@@ -278,6 +279,7 @@ export default function Home() {
               tintColor={c.primary}
             />
           }
+          ListHeaderComponent={<BannerCarousel menu="dating" />}
           ListEmptyComponent={
             <View style={{ padding: 42, alignItems: 'center' }}>
               {feed.loading ? (
