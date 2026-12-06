@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router'
 import SimpleHeader from '@/components/SimpleHeader'
 import LoadingOverlay from '@/components/LoadingOverlay'
 import { useColors } from '@/hooks/useColors'
+import EmptyState from '@/components/EmptyState'
 import {
   getBlockedAuthors,
   unblockAuthor,
@@ -20,17 +21,9 @@ export default function Blocked() {
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <SimpleHeader title="차단 관리" />
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20 }}>
         {!items.length ? (
-          <Text
-            style={{
-              textAlign: 'center',
-              marginTop: 40,
-              color: c.textSecondary,
-            }}
-          >
-            차단한 작성자가 없습니다
-          </Text>
+          <EmptyState icon="ban-outline" message="차단한 작성자가 없습니다" />
         ) : (
           items.map((item, i) => (
             <View

@@ -12,6 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import SimpleHeader from '@/components/SimpleHeader'
 import { useThemeStore } from '@/stores/themeStore'
+import { openOutlink } from '@/lib/outlink'
 export default function Settings() {
   const { colors: c, isDark, toggle } = useThemeStore(),
     router = useRouter(),
@@ -21,7 +22,7 @@ export default function Settings() {
     ['차단 관리', '/board/blocked'],
     ['이용약관', '/terms'],
     ['개인정보처리방침', '/privacy'],
-    ['제휴문의', '/partner'],
+    ['제휴문의', 'https://moitbiz.com/partner'],
     [
       '오류 제보',
       'mailto:admin@ourmine.co.kr?subject=소개팅모아%20오류%20제보',
@@ -77,7 +78,9 @@ export default function Settings() {
               onPress={() =>
                 path.startsWith('mailto:')
                   ? Linking.openURL(path)
-                  : router.push(path as any)
+                  : path.startsWith('https://')
+                    ? openOutlink(path)
+                    : router.push(path as any)
               }
               style={{
                 paddingHorizontal: 18,

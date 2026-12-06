@@ -34,7 +34,6 @@ export default function RootLayout() {
         '/favorites',
         '/terms',
         '/privacy',
-        '/partner',
         '/board/blocked',
       ].includes(pathname)
     )

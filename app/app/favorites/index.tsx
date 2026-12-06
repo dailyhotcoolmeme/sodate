@@ -1,4 +1,4 @@
-import { View, Text, FlatList, RefreshControl, Alert } from 'react-native'
+import { View, FlatList, RefreshControl, Alert } from 'react-native'
 import { useFavoriteEvents, useFavorites } from '@/hooks/useFavorites'
 import { useColors } from '@/hooks/useColors'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,18 +6,20 @@ import SimpleHeader from '@/components/SimpleHeader'
 import EventListItem from '@/components/EventListItem'
 import AppSpinner from '@/components/AppSpinner'
 import { openOutlink } from '@/lib/outlink'
+import EmptyState from '@/components/EmptyState'
 export default function SavedDating() {
   const c = useColors(),
     ins = useSafeAreaInsets(),
     feed = useFavoriteEvents(),
     fav = useFavorites()
+  const events = feed.events.filter((e) => e.event_type === 'dating')
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <SimpleHeader title="찜한 일정" />
       <FlatList
-        data={feed.events.filter((e) => e.event_type === 'dating')}
+        data={events}
         keyExtractor={(e) => e.id}
-        contentContainerStyle={{ paddingBottom: ins.bottom + 20 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: ins.bottom + 20, justifyContent: events.length ? undefined : 'center' }}
         renderItem={({ item }) => (
           <EventListItem
             event={item}
@@ -41,15 +43,16 @@ export default function SavedDating() {
           />
         }
         ListEmptyComponent={
-          <View style={{ padding: 40, alignItems: 'center' }}>
-            {feed.loading ? (
+          feed.loading ? (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <AppSpinner />
-            ) : (
-              <Text style={{ color: c.textSecondary }}>
-                {feed.error || '찜한 소개팅 일정이 없습니다'}
-              </Text>
-            )}
-          </View>
+            </View>
+          ) : (
+            <EmptyState
+              icon={feed.error ? 'alert-circle-outline' : 'heart-outline'}
+              message={feed.error || '찜한 소개팅 일정이 없습니다'}
+            />
+          )
         }
       />
     </View>
