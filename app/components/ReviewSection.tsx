@@ -27,7 +27,7 @@ type TabKey = 'user' | 'blog' | 'instagram' | 'youtube'
 interface Props {
   reviews: ReviewRow[]
   myReviewIds: string[]
-  onEdit: (review: ReviewRow) => void
+  onEdit?: (review: ReviewRow) => void
   onDelete: (review: ReviewRow) => void
   onReport: (review: ReviewRow) => void
 }

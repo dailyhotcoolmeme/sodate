@@ -28,7 +28,6 @@ import { addRecentView } from '@/lib/recentViews'
 import DeadlineBadge from '@/components/DeadlineBadge'
 import HashtagChips from '@/components/HashtagChips'
 import ReviewSection from '@/components/ReviewSection'
-import ReviewSheet, { type ReviewSheetInitial } from '@/components/ReviewSheet'
 import ReportSheet from '@/components/ReportSheet'
 import { deleteReview } from '@/lib/reviews'
 import { getMyReviewIds } from '@/lib/reviewIdentity'
@@ -347,9 +346,7 @@ export default function EventDetailScreen() {
   const { refreshing, onRefresh } = useRefreshIndicator(loading || reviewsLoading, refreshAll)
   const { favoriteIds, toggle: toggleFavorite } = useFavorites()
 
-  // 후기 작성/수정 시트 + 내 후기 식별
-  const [sheetVisible, setSheetVisible] = useState(false)
-  const [editTarget, setEditTarget] = useState<ReviewSheetInitial | null>(null)
+  // 기존 내 후기의 삭제·신고 처리만 유지한다. 신규 작성·수정 화면은 제공하지 않는다.
   const [myReviewIds, setMyReviewIds] = useState<string[]>([])
   const [reportTarget, setReportTarget] = useState<string | null>(null)
 
@@ -387,21 +384,6 @@ export default function EventDetailScreen() {
   useEffect(() => {
     loadMyReviewIds()
   }, [loadMyReviewIds])
-
-  const openWrite = () => {
-    setEditTarget(null)
-    setSheetVisible(true)
-  }
-
-  const openEdit = (review: ReviewRow) => {
-    setEditTarget({ id: review.id, author_name: review.author_name, rating: review.rating, content: review.content, gender: review.gender })
-    setSheetVisible(true)
-  }
-
-  const handleSheetDone = () => {
-    loadMyReviewIds()
-    refetchReviews()
-  }
 
   const handleDelete = async (review: ReviewRow) => {
     const result = await deleteReview(review.id)
@@ -737,13 +719,7 @@ export default function EventDetailScreen() {
         <View style={styles.reviewsSection}>
           <View style={styles.reviewsHeader}>
             <Text style={styles.sectionTitle}>후기</Text>
-            {/* 후기 작성 — 제목 라인 오른쪽 끝에 연필+글자만(박스 없음) */}
-            {companyId && (
-              <TouchableOpacity style={styles.writeInline} onPress={openWrite} hitSlop={8} activeOpacity={0.7}>
-                <Ionicons name="create-outline" size={16} color={colors.primary} />
-                <Text style={styles.writeInlineText}>후기 작성</Text>
-              </TouchableOpacity>
-            )}
+
           </View>
 
           {reviewsLoading ? (
@@ -754,7 +730,6 @@ export default function EventDetailScreen() {
               // 업체 위주로 모은 것이라 소셜링과 안 맞는다(오너 지시 2026-08-24: "빼기로 했잖아").
               reviews={isSocialing ? reviews.filter((r) => r.source === 'user') : reviews}
               myReviewIds={myReviewIds}
-              onEdit={openEdit}
               onDelete={handleDelete}
               onReport={handleReport}
             />
@@ -764,16 +739,6 @@ export default function EventDetailScreen() {
         <View style={{ height: 40 }} />
       </View>
     </ScrollView>
-    {companyId && (
-      <ReviewSheet
-        visible={sheetVisible}
-        onClose={() => setSheetVisible(false)}
-        companyId={companyId}
-        eventId={id}
-        initial={editTarget}
-        onDone={handleSheetDone}
-      />
-    )}
     <ReportSheet
       visible={reportTarget !== null}
       reviewId={reportTarget}
