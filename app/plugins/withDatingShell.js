@@ -1,5 +1,7 @@
 const {
   withAndroidManifest,
+  withAndroidStyles,
+  AndroidConfig,
   withEntitlementsPlist,
   withInfoPlist,
 } = require('expo/config-plugins')
@@ -16,6 +18,15 @@ module.exports = function withDatingShell(config) {
   })
   config = withEntitlementsPlist(config, (mod) => {
     delete mod.modResults['aps-environment']
+    return mod
+  })
+  config = withAndroidStyles(config, (mod) => {
+    mod.modResults = AndroidConfig.Styles.assignStylesValue(mod.modResults, {
+      add: true,
+      parent: AndroidConfig.Styles.getAppThemeGroup(),
+      name: 'android:navigationBarDividerColor',
+      value: '@android:color/transparent',
+    })
     return mod
   })
   return withAndroidManifest(config, (mod) => {

@@ -1,4 +1,7 @@
 import { useEffect } from 'react'
+import { Platform } from 'react-native'
+import * as SystemUI from 'expo-system-ui'
+import * as NavigationBar from 'expo-navigation-bar'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase } from '@/lib/supabase'
 import { Stack, usePathname, useRouter } from 'expo-router'
@@ -25,6 +28,11 @@ export default function RootLayout() {
       router.replace('/')
   }, [pathname])
   const { isDark, colors, load } = useThemeStore()
+  useEffect(() => {
+    if (Platform.OS !== 'android') return
+    void SystemUI.setBackgroundColorAsync(colors.background)
+    NavigationBar.setStyle(isDark ? 'dark' : 'light')
+  }, [colors.background, isDark])
   useEffect(() => {
     load().finally(() => useStartupStore.getState().done())
     // Stop subscriptions left by the previous app without requesting notification permission.

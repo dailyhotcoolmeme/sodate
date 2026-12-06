@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import {
   View,
   Image,
@@ -18,7 +18,6 @@ import {
 } from 'react-native-keyboard-controller'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { BlurView } from 'expo-blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useColors } from '@/hooks/useColors'
@@ -44,11 +43,22 @@ type Note = {
   mine: boolean
 }
 const AGREEMENT = 'dating-home-terms-2026-12'
-function stamp(value: string) {
-  const d = new Date(value)
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+function stamp(value: string, now: number) {
+  const created = Date.parse(value)
+  if (!Number.isFinite(created)) return ''
+  const seconds = Math.max(0, Math.floor((now - created) / 1000))
+  if (seconds < 60) return '방금 전'
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}분 전`
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}시간 전`
+  return `${Math.floor(seconds / 86400)}일 전`
 }
 export default function Home() {
+  const [clockNow, setClockNow] = useState(Date.now)
+  const [noteHeights, setNoteHeights] = useState<Record<string, number>>({})
+  useEffect(() => {
+    const timer = setInterval(() => setClockNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
   const keyboardVisible = useKeyboardState((s) => s.isVisible)
   const c = useColors(),
     dark = useThemeStore((s) => s.isDark),
@@ -171,6 +181,12 @@ export default function Home() {
           ]),
     ])
   const visible = notes.filter((n) => !blocked.has(n.owner_token))
+  const messageListHeight = Math.min(
+    360,
+    visible
+      .slice(0, 10)
+      .reduce((height, n) => height + (noteHeights[n.id] ?? 28), 0),
+  )
   const refresh = async () => {
     await Promise.all([feed.refetch(), loadNotes()])
   }
@@ -194,7 +210,7 @@ export default function Home() {
           accessibilityLabel="소개팅모아"
           source={require('../assets/logo-dating-wordmark.png')}
           resizeMode="contain"
-          style={{ width: Math.round(28 * 1042 / 231), height: 28 }}
+          style={{ width: Math.round((28 * 1042) / 231), height: 28 }}
         />
         <Pressable
           accessibilityLabel="설정"
@@ -202,7 +218,7 @@ export default function Home() {
           hitSlop={12}
           style={{ padding: 8 }}
         >
-          <Ionicons name="settings-outline" size={25} color={c.textPrimary} />
+          <Ionicons name="settings-outline" size={22} color={c.textPrimary} />
         </Pressable>
       </View>
       <View style={{ flex: 1 }}>
@@ -268,11 +284,11 @@ export default function Home() {
             borderWidth: 1,
             borderColor: c.border,
             backgroundColor: dark
-              ? 'rgba(25,25,29,0.92)'
-              : 'rgba(255,255,255,0.88)',
+              ? 'rgba(18,18,22,0.82)'
+              : 'rgba(255,255,255,0.86)',
           }}
         >
-          <BlurView intensity={32} tint={dark ? 'dark' : 'light'}>
+          <View>
             <View
               style={{
                 flexDirection: 'row',
@@ -303,7 +319,7 @@ export default function Home() {
                 </Text>
                 {!expanded && visible[0] && (
                   <Text style={{ fontSize: 10, color: c.textTertiary }}>
-                    {stamp(visible[0].created_at)}
+                    {stamp(visible[0].created_at, clockNow)}
                   </Text>
                 )}
               </Pressable>
@@ -322,7 +338,7 @@ export default function Home() {
             </View>
             {expanded && (
               <ScrollView
-                style={{ maxHeight: 360 }}
+                style={{ maxHeight: messageListHeight }}
                 showsVerticalScrollIndicator={false}
                 onScroll={({ nativeEvent: n }) => {
                   if (
@@ -339,13 +355,21 @@ export default function Home() {
                 {visible.map((n) => (
                   <Pressable
                     key={n.id}
+                    onLayout={({ nativeEvent: { layout } }) =>
+                      setNoteHeights((previous) =>
+                        previous[n.id] === layout.height
+                          ? previous
+                          : { ...previous, [n.id]: layout.height },
+                      )
+                    }
                     onPress={() => act(n)}
                     onLongPress={() => act(n)}
                     accessibilityHint="길게 눌러 글 관리"
                     style={{
-                      height: 36,
+                      minHeight: 28,
+                      paddingVertical: 4,
                       flexDirection: 'row',
-                      alignItems: 'center',
+                      alignItems: 'flex-start',
                       paddingHorizontal: 12,
                       borderTopWidth: 0.5,
                       borderColor: c.border,
@@ -353,19 +377,29 @@ export default function Home() {
                     }}
                   >
                     <Text
-                      numberOfLines={1}
-                      style={{ flex: 1, fontSize: 13, color: c.textPrimary }}
+                      style={{
+                        flex: 1,
+                        fontSize: 13,
+                        lineHeight: 18,
+                        color: c.textPrimary,
+                      }}
                     >
                       {n.content}
                     </Text>
-                    <Text style={{ fontSize: 10, color: c.textTertiary }}>
-                      {stamp(n.created_at)}
+                    <Text
+                      style={{
+                        fontSize: 10,
+                        lineHeight: 18,
+                        color: c.textTertiary,
+                      }}
+                    >
+                      {stamp(n.created_at, clockNow)}
                     </Text>
                   </Pressable>
                 ))}
               </ScrollView>
             )}
-          </BlurView>
+          </View>
         </View>
       </View>
       <View

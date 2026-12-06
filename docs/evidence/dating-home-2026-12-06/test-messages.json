@@ -1,0 +1,45 @@
+{
+  "batch": "home-visual-test-2026-12-06",
+  "purpose": "owner-requested expanded-list visual sample",
+  "count": 20,
+  "ids": [
+    "b1b499f3-8c62-5500-ad40-8dc94e3852ee",
+    "7b4a4a4e-0e35-5343-b00d-cbf4c4ee62b9",
+    "3289abb5-0051-5a5b-ab83-0ad66da7490e",
+    "6e55e559-6eff-51aa-94f7-efb272547372",
+    "2db1e290-c3cb-51b3-8f73-4cbc737cce03",
+    "6e514a0f-8afb-577b-850a-27aff781962b",
+    "86828291-360a-513a-aac6-ee3c5dfc47ae",
+    "d9ba52fb-8596-5393-964d-f18abfc9491f",
+    "8a2a6c31-aed3-5031-aac4-b86df60dcba7",
+    "d78eebe7-5c1a-5191-8597-650dca364ff9",
+    "bd6345fd-17f5-5bf5-b2f7-aeef2380a8eb",
+    "e438dbc5-11ba-5c1f-925e-3494602a0864",
+    "822271b8-d525-50cb-a686-01bfd09ca8d3",
+    "bfa6595e-b0d0-5f57-8384-a2514b24bca7",
+    "62790825-fa56-5531-a1ef-5c913d579782",
+    "e4c88940-34bd-544a-a2a7-ae8c62297a7a",
+    "04cbff5f-5e92-52c1-adee-c366793d15f1",
+    "71392da0-cfa6-5295-8b73-e15621ee8716",
+    "86d1fdf6-4169-5b7a-a50b-27a900848de9",
+    "03cc8a3c-d842-5cc1-adf8-c4f9d642f49b"
+  ],
+  "cleanup_scope": "only these IDs with post_kind=home_message and matching test title",
+  "status": "retained for owner visual review",
+  "verified": {
+    "count": 20,
+    "expanded_text": "wraps without ellipsis",
+    "time": "relative minutes/hours/days",
+    "background_alpha": {
+      "dark": 0.82,
+      "light": 0.86
+    },
+    "row_vertical_padding": 4,
+    "settings_icon_size": 22,
+    "android_navigation_colors": {
+      "dark": "#0F0F0F matches app",
+      "light": "#F5F5F5 matches app"
+    },
+    "composer_extra_bottom_padding_added": false
+  }
+}
