@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-06",
+  "runtime": "1.3.0-ota2",
+  "ota_group": "a1009cba-b6b2-4129-abfa-cd452cf39615",
+  "updates": {
+    "android": "01a24a80-9b3c-70b4-b5a8-2782ab6e5ac9",
+    "ios": "01a24a80-9b3c-7821-b282-e7a13cb155f6"
+  },
+  "both_manifests_and_bundle_hashes_verified": true,
+  "typescript": "passed",
+  "jest_tests": 36,
+  "actual_device_or_sdk_impression_verification": "pending: devices disconnected; need user restart to receive this OTA",
+  "observed_before_fix": {
+    "android_feed_load_success_kst": "17:32:40",
+    "android_detail_load_success_kst": "17:33:41",
+    "not_proof_of_display": true
+  },
+  "review_write_check": "source path only: gender/rating/content, automatic nickname, token ownership; new app end-to-end submission not verified; stale MY error text still needs product alignment"
+}
