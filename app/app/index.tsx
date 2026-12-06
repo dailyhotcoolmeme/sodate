@@ -71,7 +71,7 @@ export default function Home() {
     background: `${MESSAGE_PINK}E6`,
     text: '#111111',
     secondary: '#111111',
-    border: LOGO_PINK,
+    border: `${LOGO_PINK}20`,
   }
   const feed = useEvents('', 'dating'),
     favorites = useFavorites(),
