@@ -8,15 +8,9 @@
       "android"
     ],
     "orientation": "portrait",
-    "_comment_backgroundColor": "네이티브 창/루트뷰 배경. 없으면 스플래시가 끝나고 JS 첫 프레임이 그려지기 전까지 시스템 기본 배경(라이트모드=흰색)이 잠깐 보인다(2026-07-28 오너 지적). 스플래시와 같은 색으로 맞춰 이음새를 없앤다. expo-system-ui가 이 값을 네이티브에 반영한다.",
-    "backgroundColor": "#FF6B9D",
+    "backgroundColor": "#F5F5F5",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FF6B9D"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sodate.app",
@@ -55,7 +49,24 @@
       "versionCode": 9
     },
     "plugins": [
+      "./plugins/withDatingShell",
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/logo-dating-wordmark.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F5F5",
+          "dark": {
+            "image": "./assets/logo-dating-wordmark.png",
+            "backgroundColor": "#0F0F0F"
+          },
+          "android": {
+            "imageWidth": 160
+          }
+        }
+      ],
       [
         "expo-navigation-bar",
         {
@@ -79,8 +90,7 @@
         }
       ],
       "expo-video",
-      "react-native-compressor",
-      "./plugins/withDatingShell"
+      "react-native-compressor"
     ],
     "scheme": "sodate",
     "extra": {

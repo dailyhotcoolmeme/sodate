@@ -1,5 +1,7 @@
-import { useEffect } from 'react'
-import { Platform } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Appearance, Platform, View } from 'react-native'
+import * as SplashScreen from 'expo-splash-screen'
+import { requireOptionalNativeModule } from 'expo-modules-core'
 import * as SystemUI from 'expo-system-ui'
 import * as NavigationBar from 'expo-navigation-bar'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -10,7 +12,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { useThemeStore } from '@/stores/themeStore'
 import { useStartupStore } from '@/stores/startupStore'
+
+void SplashScreen.preventAutoHideAsync()
+const nativeAppearance = requireOptionalNativeModule<{
+  hideSplash: () => Promise<void>
+}>('DatingAppearance')
+
 export default function RootLayout() {
+  const [ready, setReady] = useState(false)
   const pathname = usePathname(),
     router = useRouter()
   useEffect(() => {
@@ -29,12 +38,29 @@ export default function RootLayout() {
   }, [pathname])
   const { isDark, colors, load } = useThemeStore()
   useEffect(() => {
-    if (Platform.OS !== 'android') return
+    if (!ready) return
+    Appearance.setColorScheme(isDark ? 'dark' : 'light')
     void SystemUI.setBackgroundColorAsync(colors.background)
-    NavigationBar.setStyle(isDark ? 'dark' : 'light')
-  }, [colors.background, isDark])
+    if (Platform.OS === 'android')
+      NavigationBar.setStyle(isDark ? 'dark' : 'light')
+  }, [colors.background, isDark, ready])
   useEffect(() => {
-    load().finally(() => useStartupStore.getState().done())
+    async function prepare() {
+      try {
+        await load()
+      } catch {
+        // Keep the default theme if local preferences cannot be read.
+      } finally {
+        const theme = useThemeStore.getState()
+        Appearance.setColorScheme(theme.isDark ? 'dark' : 'light')
+        await SystemUI.setBackgroundColorAsync(theme.colors.background).catch(
+          () => {},
+        )
+        useStartupStore.getState().done()
+        setReady(true)
+      }
+    }
+    void prepare()
     // Stop subscriptions left by the previous app without requesting notification permission.
     async function disableOldAlerts() {
       const token = await AsyncStorage.getItem('sodate_push_token')
@@ -51,17 +77,26 @@ export default function RootLayout() {
     }
     disableOldAlerts().catch(() => {})
   }, [])
+  if (!ready) return null
   return (
-    <KeyboardProvider>
-      <SafeAreaProvider>
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
-      </SafeAreaProvider>
-    </KeyboardProvider>
+    <View
+      style={{ flex: 1, backgroundColor: colors.background }}
+      onLayout={() => {
+        if (Platform.OS === 'android') void nativeAppearance?.hideSplash()
+        else SplashScreen.hide()
+      }}
+    >
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          />
+        </SafeAreaProvider>
+      </KeyboardProvider>
+    </View>
   )
 }

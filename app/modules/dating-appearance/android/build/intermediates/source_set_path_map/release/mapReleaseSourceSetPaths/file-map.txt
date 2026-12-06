@@ -1,0 +1,7 @@
+expo.modules.datingappearance.dating-appearance-pngs-0 /Users/ourmine/dev/sodate/app/modules/dating-appearance/android/build/generated/res/pngs/release
+expo.modules.datingappearance.dating-appearance-resValues-1 /Users/ourmine/dev/sodate/app/modules/dating-appearance/android/build/generated/res/resValues/release
+expo.modules.datingappearance.dating-appearance-mergeReleaseResources-2 /Users/ourmine/dev/sodate/app/modules/dating-appearance/android/build/intermediates/incremental/release/mergeReleaseResources/merged.dir
+expo.modules.datingappearance.dating-appearance-mergeReleaseResources-3 /Users/ourmine/dev/sodate/app/modules/dating-appearance/android/build/intermediates/incremental/release/mergeReleaseResources/stripped.dir
+expo.modules.datingappearance.dating-appearance-release-4 /Users/ourmine/dev/sodate/app/modules/dating-appearance/android/build/intermediates/merged_res/release/mergeReleaseResources
+expo.modules.datingappearance.dating-appearance-main-5 /Users/ourmine/dev/sodate/app/modules/dating-appearance/android/src/main/res
+expo.modules.datingappearance.dating-appearance-release-6 /Users/ourmine/dev/sodate/app/modules/dating-appearance/android/src/release/res

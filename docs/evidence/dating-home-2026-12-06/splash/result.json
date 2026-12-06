@@ -1,0 +1,28 @@
+{
+  "checked_at": "2026-12-06T15:17:00+09:00",
+  "android": {
+    "device": "Samsung SM-N976N / Android 12 / physical",
+    "package": "com.ourmine.sodate",
+    "apk_sha256": "8da574ababe65b69ff812bb5dc698efc174189e001770f6391522fae9f3637c1",
+    "native_wordmark_width_ratio_measured": 0.4963,
+    "light_and_dark_cold_launch": true,
+    "logo_not_clipped": true,
+    "home_reached": true,
+    "original_dark_theme_restored": true
+  },
+  "ios": {
+    "device": "iPhone 15 / physical",
+    "bundle": "com.sodate.app",
+    "light_and_dark_cold_launch": true,
+    "home_reached": true,
+    "startup_sdk_crash_resolved": true,
+    "original_dark_theme_restored": true,
+    "shared_ui_lease_released": true
+  },
+  "release_status": "direct device installation only; no store submission or production OTA",
+  "validation": {
+    "typescript": "passed",
+    "android_release_build": "passed",
+    "ios_release_build": "passed"
+  }
+}
