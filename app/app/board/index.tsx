@@ -313,7 +313,7 @@ export default function BoardListScreen() {
           style={{ flex: 1 }}
           data={posts}
           keyExtractor={(post) => post.id}
-          renderItem={({ item }) => <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} />}
+          renderItem={({ item }) => <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} onChanged={refetchAll} />}
           contentContainerStyle={[wideContent, { flexGrow: 1, paddingBottom: (NEW_TABS_ENABLED ? 0 : insets.bottom) + FAB_BOTTOM_OFFSET + FAB_HEIGHT + AD_FAB_GAP }]}
           showsVerticalScrollIndicator={false}
           removeClippedSubviews={false}

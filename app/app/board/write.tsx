@@ -308,27 +308,30 @@ export default function BoardWriteScreen() {
   const save = async () => {
     if (!canSave || saving) return
     setSaving(true)
-    // 사진·링크는 이제 모드와 상관없이 항상 images/links 배열(썸네일 갤러리)에서 그대로
-    // 가져온다 — 리치모드도 본문 HTML 안에 <img> 를 넣지 않으니 따로 뽑아낼 게 없다.
-    let bodyContent = content.trim()
-    const bodyImages = images
-    if (richMode) {
-      bodyContent = (await richRef.current?.getHTML()) ?? ''
-    }
-    const r = isEdit
-      ? await updatePost({ postId: id!, title: (isEdit ? title.trim() : threadTitle(bodyContent)), content: bodyContent, imageUrls: bodyImages, linkUrls: links, tagId })
-      : await createPost({ nickname: nickname.trim(), title: (isEdit ? title.trim() : threadTitle(bodyContent)), content: bodyContent, imageUrls: bodyImages, linkUrls: links, videoUrls: videos, tagId })
-    if ('error' in r) { setSaving(false); Alert.alert('알림', r.error); return }
-    // 신규글에 투표가 있으면 이어서 저장(항목 2개 이상 채워졌을 때만).
-    if (!isEdit && poll && 'id' in r) {
-      const opts = poll.options.map((o) => o.trim()).filter(Boolean)
-      if (opts.length >= 2) {
-        await createPoll({ postId: r.id, question: poll.question.trim(), options: opts, allowMulti: poll.allowMulti, endsAt: durationToEndsAt(poll.durationDays) })
+    try {
+      // 사진·링크는 이제 모드와 상관없이 항상 images/links 배열(썸네일 갤러리)에서 그대로
+      // 가져온다 — 리치모드도 본문 HTML 안에 <img> 를 넣지 않으니 따로 뽑아낼 게 없다.
+      let bodyContent = content.trim()
+      const bodyImages = images
+      if (richMode) {
+        bodyContent = (await richRef.current?.getHTML()) ?? ''
       }
-    }
-    setSaving(false)
-    if (!isEdit) await setTermsAgreed()
-    router.back()
+      const r = isEdit
+        ? await updatePost({ postId: id!, title: threadTitle(bodyContent), content: bodyContent, imageUrls: bodyImages, linkUrls: links, tagId })
+        : await createPost({ nickname: nickname.trim(), title: threadTitle(bodyContent), content: bodyContent, imageUrls: bodyImages, linkUrls: links, videoUrls: videos, tagId })
+      if ('error' in r) { Alert.alert('알림', r.error); return }
+      // 신규글에 투표가 있으면 이어서 저장(항목 2개 이상 채워졌을 때만).
+      if (!isEdit && poll && 'id' in r) {
+        const opts = poll.options.map((o) => o.trim()).filter(Boolean)
+        if (opts.length >= 2) {
+          await createPoll({ postId: r.id, question: poll.question.trim(), options: opts, allowMulti: poll.allowMulti, endsAt: durationToEndsAt(poll.durationDays) })
+        }
+      }
+      if (!isEdit) await setTermsAgreed()
+      router.back()
+    } catch {
+      Alert.alert('알림', '저장하지 못했어요. 연결을 확인하고 다시 시도해주세요.')
+    } finally { setSaving(false) }
   }
 
   return (

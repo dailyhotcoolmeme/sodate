@@ -19,7 +19,6 @@ import ReportSheet from '@/components/ReportSheet'
 import LoadingOverlay from '@/components/LoadingOverlay'
 import AuthorMenu, { AUTHOR_MENU_ENABLED, type AuthorMenuTarget } from '@/components/AuthorMenu'
 import PostHtmlView from '@/components/PostHtmlView'
-import { legacyThreadTitle } from '@/lib/threadPresentation'
 import PollView from '@/components/PollView'
 import PostVideo from '@/components/PostVideo'
 import { useColors } from '@/hooks/useColors'
@@ -285,10 +284,12 @@ export default function BoardPostScreen() {
         text: '삭제', style: 'destructive',
         onPress: async () => {
           setDeletingPost(true)
-          const r = await deletePost(id)
-          setDeletingPost(false)
-          if ('error' in r) { Alert.alert('알림', r.error); return }
-          router.back()
+          try {
+            const r = await deletePost(id)
+            if ('error' in r) { Alert.alert('알림', r.error); return }
+            router.back()
+          } catch { Alert.alert('알림', '연결을 확인하고 다시 시도해주세요') }
+          finally { setDeletingPost(false) }
         },
       },
     ])
@@ -524,9 +525,8 @@ export default function BoardPostScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
         <View style={styles.head}>
-          {(!!legacyThreadTitle(post.title, post.content) || !!post.board_tags?.label) && <Text style={styles.title}>
+          {!!post.board_tags?.label && <Text style={styles.title}>
             {!!post.board_tags?.label && <Text style={styles.titleTag}>{post.board_tags.label} </Text>}
-            {legacyThreadTitle(post.title, post.content)}
           </Text>}
           {/* 수정·삭제는 닉네임·날짜와 같은 줄 오른쪽에 둔다(2026-07-31 오너 지시).
               글자 크기를 메타와 맞춰야 줄 높이가 흔들리지 않는다. */}
