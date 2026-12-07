@@ -1,5 +1,4 @@
 import type { ImageSourcePropType } from 'react-native'
-import { useAvatarStore } from '@/stores/avatarStore'
 
 /**
  * 프로필 프리셋 아바타 — 움직이는 thumbs 24종(애니메이션 WebP, 무한루프).
@@ -38,15 +37,6 @@ export const AVATARS: Avatar[] = [
 export const getAvatar = (id: string | null | undefined): Avatar | undefined =>
   id ? AVATARS.find((a) => a.id === id) : undefined
 
-/** 아바타 이미지 소스. 모르는 id 면 undefined. */
-export const avatarSource = (id: string | null | undefined): ImageSourcePropType | undefined =>
-  getAvatar(id)?.source
-
 /** 랜덤 아바타 id — 첫 실행 시 자동 배정용(빈 이미지 없이 바로 캐릭터). */
 export const randomAvatarId = (): string =>
   AVATARS[Math.floor(Math.random() * AVATARS.length)].id
-
-/** 지금 기기에 선택돼 있는 캐릭터 id — 글·댓글·후기를 쓸 때 같이 저장해 **남에게도** 보이게
- *  한다(2026-09-03 오너 지시). 아직 안 골랐으면 null 이고, 그때는 서버가 소유권 해시로
- *  하나 정해준다(옛 글 일괄 배정과 같은 규칙이라 같은 사람은 늘 같은 캐릭터가 된다). */
-export const currentAvatarId = (): string | null => useAvatarStore.getState().avatarId

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import EventThumbnail from './EventThumbnail'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import Ionicons from '@expo/vector-icons/Ionicons'
+import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { openOutlink } from '@/lib/outlink'
@@ -19,7 +19,6 @@ interface Props {
   event: EventWithCompany
   isFavorite?: boolean
   onToggleFavorite?: () => void
-  onPress?: () => void
 }
 
 // 렌더링 깨지는 이모지/특수문자 제거 (Hermes 호환)
@@ -55,7 +54,7 @@ function formatDate(dateStr: string): string {
 
 const THUMB = 88
 
-export default function EventListItem({ event, isFavorite = false, onToggleFavorite, onPress }: Props) {
+export default function EventListItem({ event, isFavorite = false, onToggleFavorite }: Props) {
   const router = useRouter()
   const colors = useColors()
   const seatColor = (n: number | null) => {
@@ -158,7 +157,7 @@ export default function EventListItem({ event, isFavorite = false, onToggleFavor
   return (
     <TouchableOpacity
       style={styles.row}
-      onPress={onPress ?? (() => router.push(`/event/${event.id}`))}
+      onPress={() => router.push(`/event/${event.id}`)}
       activeOpacity={0.82}
     >
       {/* 썸네일 + 업체명(썸네일 밑) */}
@@ -206,13 +205,13 @@ export default function EventListItem({ event, isFavorite = false, onToggleFavor
               {hasM && (
                 <View style={styles.genderRow}>
                   <Text style={[styles.genderTag, styles.genderMale]}>남성</Text>
-                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.male} price={event.price_male} partnerPrice={event.partner_price_male} age={event.age_male} soldout={soldM} compact /></View>
+                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.male} price={event.price_male} age={event.age_male} soldout={soldM} compact /></View>
                 </View>
               )}
               {hasF && (
                 <View style={styles.genderRow}>
                   <Text style={[styles.genderTag, styles.genderFemale]}>여성</Text>
-                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.female} price={event.price_female} partnerPrice={event.partner_price_female} age={event.age_female} soldout={soldF} compact /></View>
+                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.female} price={event.price_female} age={event.age_female} soldout={soldF} compact /></View>
                 </View>
               )}
             </View>

@@ -1,4 +1,3 @@
-import { initializeDatingAds } from '@/lib/initAds'
 import { Platform } from 'react-native'
 import { NativeAd, TestIds } from 'react-native-google-mobile-ads'
 import * as Updates from 'expo-updates'
@@ -130,7 +129,7 @@ function fillPool(unitId: string, slot: string): void {
   const need = POOL_SIZE - pool.length - inFlight
   for (let i = 0; i < need; i++) {
     filling.set(unitId, (filling.get(unitId) ?? 0) + 1)
-    initializeDatingAds().then(() => NativeAd.createForAdRequest(unitId))
+    NativeAd.createForAdRequest(unitId)
       .then((nativeAd) => {
         pools.get(unitId)?.push(nativeAd)
         track('ad_load_success', { properties: { slot, platform: Platform.OS, unit: unitId } })

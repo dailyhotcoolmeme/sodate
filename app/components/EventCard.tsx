@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native'
-import Ionicons from '@expo/vector-icons/Ionicons'
+import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { openOutlink } from '@/lib/outlink'
@@ -25,7 +25,6 @@ interface Props {
   event: EventWithCompany
   isFavorite?: boolean
   onToggleFavorite?: () => void
-  onPress?: () => void
 }
 
 
@@ -46,7 +45,7 @@ function formatDate(dateStr: string): string {
   ).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-export default function EventCard({ event, isFavorite = false, onToggleFavorite, onPress }: Props) {
+export default function EventCard({ event, isFavorite = false, onToggleFavorite }: Props) {
   const router = useRouter()
   const colors = useColors()
   const [imgError, setImgError] = useState(false)
@@ -188,7 +187,7 @@ export default function EventCard({ event, isFavorite = false, onToggleFavorite,
   return (
     <TouchableOpacity
       style={styles.card}
-      onPress={onPress ?? handleCardPress}
+      onPress={handleCardPress}
       activeOpacity={0.85}
     >
       {/* 썸네일 */}
@@ -262,13 +261,13 @@ export default function EventCard({ event, isFavorite = false, onToggleFavorite,
               {hasM && (
                 <View style={styles.genderRow}>
                   <Text style={[styles.genderTag, styles.genderMale]}>남성</Text>
-                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.male} price={event.price_male} partnerPrice={event.partner_price_male} age={event.age_male} soldout={soldM} compact /></View>
+                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.male} price={event.price_male} age={event.age_male} soldout={soldM} compact /></View>
                 </View>
               )}
               {hasF && (
                 <View style={styles.genderRow}>
                   <Text style={[styles.genderTag, styles.genderFemale]}>여성</Text>
-                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.female} price={event.price_female} partnerPrice={event.partner_price_female} age={event.age_female} soldout={soldF} compact /></View>
+                  <View style={styles.genderInfo}><PriceTierValue detail={event.price_detail?.female} price={event.price_female} age={event.age_female} soldout={soldF} compact /></View>
                 </View>
               )}
             </View>

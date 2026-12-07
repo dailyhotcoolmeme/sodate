@@ -6,6 +6,8 @@ import PartnerNotice from '@/components/PartnerNotice'
 import { isPartnerCompany } from '@/lib/partner'
 import { Ionicons } from '@expo/vector-icons'
 import TopBar from '@/components/TopBar'
+import BottomNav from '@/components/BottomNav'
+import { confirmFavorite } from '@/lib/confirmToggle'
 import {
   View,
   Text,
@@ -28,6 +30,11 @@ import { addRecentView } from '@/lib/recentViews'
 import DeadlineBadge from '@/components/DeadlineBadge'
 import HashtagChips from '@/components/HashtagChips'
 import ReviewSection from '@/components/ReviewSection'
+import ReviewSheet, { type ReviewSheetInitial } from '@/components/ReviewSheet'
+import ReportSheet from '@/components/ReportSheet'
+import { deleteReview } from '@/lib/reviews'
+import { getMyReviewIds } from '@/lib/reviewIdentity'
+import type { ReviewRow } from '@/lib/supabase'
 import AdBanner from '@/components/AdBanner'
 import { daysUntil } from '@/lib/dday'
 import PriceTierValue from '@/components/PriceTierValue'
@@ -172,24 +179,6 @@ export default function EventDetailScreen() {
       color: colors.textPrimary,
       fontWeight: '500',
     },
-    // 모잇 할인가를 보여줄 때 가격 바로 아래 붙는 안내. PartnerNotice 팝업과 같은
-    // 색·문구를 써서 "저 팝업에서 본 그 얘기"라는 게 바로 연결되게 한다.
-    partnerPriceNote: {
-      marginTop: 10,
-      paddingVertical: 11,
-      paddingHorizontal: 13,
-      borderRadius: 10,
-      borderWidth: 1.5,
-      borderColor: colors.primary,
-      backgroundColor: `${colors.primary}1A`,
-    },
-    partnerPriceNoteText: {
-      fontSize: 13,
-      lineHeight: 20,
-      color: colors.textSecondary,
-      fontWeight: '600',
-    },
-    partnerPriceNoteEm: { color: colors.primary, fontWeight: '800' },
     hashtagRow: { marginTop: -14, marginBottom: 8 }, // 해시태그→정보박스 간격 축소
     hashtagRowWithTheme: { marginTop: 0 },
     themeRow: {
@@ -342,6 +331,12 @@ export default function EventDetailScreen() {
   const { refreshing, onRefresh } = useRefreshIndicator(loading || reviewsLoading, refreshAll)
   const { favoriteIds, toggle: toggleFavorite } = useFavorites()
 
+  // 후기 작성/수정 시트 + 내 후기 식별
+  const [sheetVisible, setSheetVisible] = useState(false)
+  const [editTarget, setEditTarget] = useState<ReviewSheetInitial | null>(null)
+  const [myReviewIds, setMyReviewIds] = useState<string[]>([])
+  const [reportTarget, setReportTarget] = useState<string | null>(null)
+
   // 제휴 혜택 팝업 — 화면에 들어오면 한 번 뜬다(2026-09-02 오너 지시).
   // ⚠️ 조건을 event 로딩 완료 뒤로 두는 이유: 혜택 문구가 조회 결과에 들어 있어서,
   //    로딩 중에 띄우면 빈 팝업이 떴다가 글자가 나중에 채워진다. 스피너 위에 뜨는
@@ -354,12 +349,6 @@ export default function EventDetailScreen() {
   useEffect(() => {
     if (!event || !isPartner || partnerShownRef.current) return
     partnerShownRef.current = true
-    // 제휴 업체에 "모잇 할인 안내를 몇 명이 봤다"고 보여줄 숫자(2026-09-03)
-    track('partner_notice_view', {
-      companyId: event.company_id,
-      menu: event.event_type === 'socialing' ? 'socialing' : 'dating',
-      properties: { company: event.companies?.name ?? null },
-    })
     setPartnerNotice(true)
   }, [event, isPartner])
   // 상세설명 접기/펼치기 (기본 접힘) + 실제 콘텐츠 높이(더보기 노출 판단)
@@ -369,14 +358,47 @@ export default function EventDetailScreen() {
   const [attendeeExpanded, setAttendeeExpanded] = useState(false)
   const [attendeeContentH, setAttendeeContentH] = useState(0)
 
+  const loadMyReviewIds = useCallback(() => {
+    getMyReviewIds().then(setMyReviewIds)
+  }, [])
+
+  useEffect(() => {
+    loadMyReviewIds()
+  }, [loadMyReviewIds])
+
+  const openWrite = () => {
+    setEditTarget(null)
+    setSheetVisible(true)
+  }
+
+  const openEdit = (review: ReviewRow) => {
+    setEditTarget({ id: review.id, author_name: review.author_name, rating: review.rating, content: review.content, gender: review.gender })
+    setSheetVisible(true)
+  }
+
+  const handleSheetDone = () => {
+    loadMyReviewIds()
+    refetchReviews()
+  }
+
+  const handleDelete = async (review: ReviewRow) => {
+    const result = await deleteReview(review.id)
+    if ('error' in result) {
+      Alert.alert('삭제 실패', result.error)
+      return
+    }
+    loadMyReviewIds()
+    refetchReviews()
+  }
+
+  // 신고 사유 선택 바텀시트 열기
+  const handleReport = (review: ReviewRow) => {
+    setReportTarget(review.id)
+  }
+
   useEffect(() => {
     if (event) {
-      // 메뉴를 같이 남긴다 — 일정이 지워지면 event_id 로 되짚을 수 없다(2026-09-03).
-      const menu = event.event_type === 'socialing' ? 'socialing' : 'dating'
-      track('event_view', { eventId: event.id, companyId: event.company_id, menu })
-      // 제목·업체명 사본 — 일정이 정리된 뒤에도 뭐가 인기였는지 알 수 있게.
-      track('item_view', { eventId: event.id, companyId: event.company_id, menu,
-        properties: { title: event.title, company: event.companies?.name ?? null } })
+      track('event_view', { eventId: event.id, companyId: event.company_id })
       // MY '최근 본 기록' 기록(2026-08-21, kind 세분화 2026-08-24) — 로컬 저장, 무해.
       addRecentView({
         kind: event.event_type === 'socialing' ? 'socialing' : 'dating',
@@ -417,9 +439,7 @@ export default function EventDetailScreen() {
     <TouchableOpacity
       style={[styles.ctaBtn, event.is_closed && styles.ctaBtnClosed]}
       onPress={() => {
-        const menu = event.event_type === 'socialing' ? 'socialing' : 'dating'
-        track('event_apply_click', { eventId: event.id, companyId: event.company_id, menu })
-        track('outlink_click', { eventId: event.id, companyId: event.company_id, menu, properties: { kind: 'apply' } })
+        track('event_apply_click', { eventId: event.id, companyId: event.company_id })
         openOutlink(event.source_url)
       }}
     >
@@ -493,13 +513,13 @@ export default function EventDetailScreen() {
           ) : null}
           <TouchableOpacity
             style={[styles.heartBtn, favoriteIds.has(event.id) && styles.heartBtnActive]}
-            onPress={() => {
+            onPress={() => confirmFavorite(favoriteIds.has(event.id), () => {
               track(favoriteIds.has(event.id) ? 'event_favorite_remove' : 'event_favorite_add', {
                 eventId: event.id, companyId: event.company_id,
                 properties: { from_screen: 'detail' },
               })
-              void toggleFavorite(event.id)
-            }}
+              toggleFavorite(event.id)
+            })}
           >
             <Ionicons
               name="bookmark"
@@ -567,25 +587,13 @@ export default function EventDetailScreen() {
                 {hasM && (
                   <View style={styles.infoRow}>
                     <Text style={[styles.infoLabel, { color: '#3B82F6', fontWeight: '700' }]}>남성</Text>
-                    <View style={styles.infoValue}><PriceTierValue detail={detail?.male} price={event.price_male} partnerPrice={event.partner_price_male} age={event.age_male} soldout={soldM} /></View>
+                    <View style={styles.infoValue}><PriceTierValue detail={detail?.male} price={event.price_male} age={event.age_male} soldout={soldM} /></View>
                   </View>
                 )}
                 {hasF && (
                   <View style={styles.infoRow}>
                     <Text style={[styles.infoLabel, { color: colors.primary, fontWeight: '700' }]}>여성</Text>
-                    <View style={styles.infoValue}><PriceTierValue detail={detail?.female} price={event.price_female} partnerPrice={event.partner_price_female} age={event.age_female} soldout={soldF} /></View>
-                  </View>
-                )}
-                {/* 할인가를 보여줄 땐 «무엇을 해야 그 가격을 받는지»를 바로 아래 붙인다
-                    (2026-09-05 오너 지시). 안 그러면 그냥 싼 값으로만 보이고 우리를
-                    거쳐 신청할 이유가 사라진다. */}
-                {((event.partner_price_male != null && !soldM) ||
-                  (event.partner_price_female != null && !soldF)) && (
-                  <View style={styles.partnerPriceNote}>
-                    <Text style={styles.partnerPriceNoteText}>
-                      신청하실 때 <Text style={styles.partnerPriceNoteEm}>&quot;모잇 통해서 신청&quot;</Text>
-                      이라고 알려주셔야 이 가격으로 받으실 수 있어요
-                    </Text>
+                    <View style={styles.infoValue}><PriceTierValue detail={detail?.female} price={event.price_female} age={event.age_female} soldout={soldF} /></View>
                   </View>
                 )}
               </>
@@ -634,16 +642,6 @@ export default function EventDetailScreen() {
           </View>
         )}
 
-        {/* 업체가 제휴 포털에서 직접 올린 일정의 소개글. 크롤 일정의 설명은 계속 안 보여준다
-            (원문 복제가 되므로) — 업체가 자기 일정에 직접 쓴 글만 그대로 싣는다. */}
-        {!isSocialing && event.is_partner_direct && !!event.description && (
-          <View style={styles.descSection}>
-            {renderCta()}
-            <Text style={styles.sectionLabel}>모임 소개</Text>
-            <Text style={styles.socDescText}>{event.description}</Text>
-          </View>
-        )}
-
         {/* 상세 설명 — 업체/일정별로 등록된 이미지 유형으로만 표시. 이미지 없으면 섹션 숨김(크롤 텍스트는 미노출) */}
         {!isSocialing && event.descImages && event.descImages.length > 0 && (
           <View style={styles.descSection}>
@@ -688,26 +686,58 @@ export default function EventDetailScreen() {
         <View style={styles.reviewsSection}>
           <View style={styles.reviewsHeader}>
             <Text style={styles.sectionTitle}>후기</Text>
-
+            {/* 후기 작성 — 제목 라인 오른쪽 끝에 연필+글자만(박스 없음) */}
+            {companyId && (
+              <TouchableOpacity style={styles.writeInline} onPress={openWrite} hitSlop={8} activeOpacity={0.7}>
+                <Ionicons name="create-outline" size={16} color={colors.primary} />
+                <Text style={styles.writeInlineText}>후기 작성</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {reviewsLoading ? (
             <View style={{ alignItems: 'center', marginVertical: 16 }}><AppSpinner size={32} /></View>
           ) : (
-            <ReviewSection reviews={reviews} />
+            <ReviewSection
+              // 소셜링은 자체 후기만 — 외부 크롤링 후기(블로그·인스타·유튜브)는 소개팅
+              // 업체 위주로 모은 것이라 소셜링과 안 맞는다(오너 지시 2026-08-24: "빼기로 했잖아").
+              reviews={isSocialing ? reviews.filter((r) => r.source === 'user') : reviews}
+              myReviewIds={myReviewIds}
+              onEdit={openEdit}
+              onDelete={handleDelete}
+              onReport={handleReport}
+            />
           )}
         </View>
 
         <View style={{ height: 40 }} />
       </View>
     </ScrollView>
+    {companyId && (
+      <ReviewSheet
+        visible={sheetVisible}
+        onClose={() => setSheetVisible(false)}
+        companyId={companyId}
+        eventId={id}
+        initial={editTarget}
+        onDone={handleSheetDone}
+      />
+    )}
+    <ReportSheet
+      visible={reportTarget !== null}
+      reviewId={reportTarget}
+      onClose={() => setReportTarget(null)}
+      onReported={(already) => {
+        Alert.alert('신고되었습니다', already ? '이미 신고한 후기입니다.' : '검토 후 조치하겠습니다.')
+      }}
+    />
     <PartnerNotice
       visible={partnerNotice}
       kind="event"
       benefit={event.companies?.partner_benefit}
       onClose={() => setPartnerNotice(false)}
     />
-
+    <BottomNav current={isSocialing ? 'socialing' : 'event'} route={`/event/${id}`} />
     </View>
   )
 }
