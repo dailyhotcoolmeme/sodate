@@ -94,7 +94,7 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onChanged }: {
         <View style={s.actions}>
           <TouchableOpacity disabled={busy} onPress={() => mutate('vote')} style={s.action} accessibilityLabel="추천" accessibilityState={{ selected: myVote === 1 }}><Ionicons name={myVote === 1 ? 'heart' : 'heart-outline'} size={21} color={myVote === 1 ? colors.primary : colors.textSecondary} /><Text style={[s.count, { color: colors.textSecondary }]}>{count}</Text></TouchableOpacity>
           <TouchableOpacity onPress={open} style={s.action} accessibilityLabel={`댓글 ${post.comment_count}개 보기`}><Ionicons name="chatbubble-outline" size={19} color={colors.textSecondary} /><Text style={[s.count, { color: colors.textSecondary }]}>{post.comment_count}</Text></TouchableOpacity>
-          <TouchableOpacity disabled={busy} onPress={() => mutate('scrap')} style={[s.action, s.scrap]} accessibilityLabel={scrapped ? '스크랩 해제' : '스크랩'}><Ionicons name={scrapped ? 'bookmark' : 'bookmark-outline'} size={19} color={scrapped ? colors.primary : colors.textTertiary} /></TouchableOpacity>
+          <TouchableOpacity disabled={busy} onPress={() => mutate('scrap')} style={s.action} accessibilityLabel={scrapped ? '스크랩 해제' : '스크랩'}><Ionicons name={scrapped ? 'bookmark' : 'bookmark-outline'} size={19} color={scrapped ? colors.primary : colors.textTertiary} /></TouchableOpacity>
         </View>
       </View>
     </View>
@@ -107,5 +107,5 @@ const s = StyleSheet.create({
   body: { flex: 1, minWidth: 0 }, meta: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 23 }, nickname: { fontSize: 13, fontWeight: '700', flexShrink: 1 }, time: { fontSize: 11 }, more: { marginLeft: 'auto' },
   tag: { fontSize: 12, marginTop: 3, marginBottom: 3 }, text: { fontSize: 15, lineHeight: 24, marginTop: 3 },
   moreText: { fontSize: 12, marginTop: 7 }, photo: { width: '100%', height: 210, borderRadius: 12, marginTop: 12 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 22, marginTop: 13 }, action: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 32 }, count: { fontSize: 12 }, scrap: { marginLeft: 'auto' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 22, marginTop: 13 }, action: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 32 }, count: { fontSize: 12 },
 })

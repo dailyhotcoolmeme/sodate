@@ -1,0 +1,26 @@
+[
+  {
+    "file": "sogaetingmoa-1.3.0-14.aab",
+    "bytes": 112596722,
+    "sha256": "d66621e5c36d8cd676d77139ca40c114c2227c7fdd152499d13f542cbe09f54a",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/thread-actions/sogaetingmoa-1.3.0-14.aab"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-14.apk",
+    "bytes": 38090175,
+    "sha256": "f0dfff99cc7623bf97d27963b56e112e191c895608c43e6a9f037ee78a09a065",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/thread-actions/sogaetingmoa-1.3.0-14.apk"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-20-device.ipa",
+    "bytes": 20782830,
+    "sha256": "cb5543a3e1477377c785b3c92172f1111a9808ff29e5321ed4c7d05121312af2",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/thread-actions/sogaetingmoa-1.3.0-20-device.ipa"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-20-store.ipa",
+    "bytes": 28477300,
+    "sha256": "cfe8783d2dd42440b297f705da3513e6089486afb8e0ad07c185631c528eeb9a",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/thread-actions/sogaetingmoa-1.3.0-20-store.ipa"
+  }
+]
