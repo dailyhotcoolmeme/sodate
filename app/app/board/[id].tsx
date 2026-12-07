@@ -1,3 +1,7 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import ThreadReplySheet from '@/components/ThreadReplySheet'
+import { getAvatar } from '@/lib/avatars'
+import { relativeThreadTime } from '@/lib/threadPresentation'
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Alert, RefreshControl, Modal, Pressable, Dimensions,
@@ -110,6 +114,7 @@ function LazyPostImage({ uri, style, scrollTick }: { uri: string; style: any; sc
 export default function BoardPostScreen() {
   const { id, commentId } = useLocalSearchParams<{ id: string; commentId?: string }>()
   const router = useRouter()
+  const insets = useSafeAreaInsets()
   const colors = useColors()
   const styles = useMemo(() => makeStyles(colors), [colors])
 
@@ -124,6 +129,7 @@ export default function BoardPostScreen() {
   const [scrapping, setScrapping] = useState(false)
   const [nickname, setNickname] = useState('')
   const [draft, setDraft] = useState('')
+  const commentInputRef = useRef<TextInput>(null)
   // 비밀 댓글 — 동행 구할 때 연락처를 주고받아야 해서 넣었다(2026-08-12 오너 지시).
   const [secret, setSecret] = useState(false)
   const [editing, setEditing] = useState<BoardComment | null>(null)
@@ -502,7 +508,12 @@ export default function BoardPostScreen() {
 
   return (
     <View style={styles.container}>
-      <TopBar showBack onLogoPress={() => router.replace('/board')} />
+      <View style={{ paddingTop: insets.top, backgroundColor: colors.background }}>
+        <View style={styles.threadHeader}>
+          <TouchableOpacity onPress={() => router.back()} accessibilityLabel="뒤로" hitSlop={12}><Ionicons name="arrow-back" size={24} color={colors.textPrimary} /></TouchableOpacity>
+          <Text style={{ color: colors.textPrimary, fontSize: 17, fontWeight: '700' }}>스레드</Text><View style={{ width: 24 }} />
+        </View>
+      </View>
 
       <KeyboardAvoidingView behavior="padding" style={styles.body}>
       <ScrollView
@@ -524,59 +535,21 @@ export default function BoardPostScreen() {
         onLayout={(e) => { viewportHeightRef.current = e.nativeEvent.layout.height }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        <View style={styles.head}>
-          {!!post.board_tags?.label && <Text style={styles.title}>
-            {!!post.board_tags?.label && <Text style={styles.titleTag}>{post.board_tags.label} </Text>}
-          </Text>}
-          {/* 수정·삭제는 닉네임·날짜와 같은 줄 오른쪽에 둔다(2026-07-31 오너 지시).
-              글자 크기를 메타와 맞춰야 줄 높이가 흔들리지 않는다. */}
-          <View style={styles.metaRow}>
-            {/* 닉네임이 길면 액션 버튼을 밀어내지 않고 이쪽이 줄어든다(조회수를 붙이면서
-                한 줄이 더 빠듯해졌다). */}
-            <Text style={styles.meta} numberOfLines={1}>
-              {/* 닉네임만 눌러서 그 작성자의 글·댓글 목록으로 간다(2026-08-19 오너 지시).
-                  묶는 기준은 닉네임이 아니라 owner_token(기기) — 같은 닉을 여러 사람이
-                  쓰고 있어서 닉네임으로 묶으면 결과가 틀린다(hooks/useBoard.ts 참고). */}
-              {AUTHOR_MENU_ENABLED
-                ? (
-                  <Text onPress={(e) => openAuthor(post.owner_token, post.nickname, e.nativeEvent.pageX, e.nativeEvent.pageY)}>
-                    {post.nickname}
-                  </Text>
-                )
-                : post.nickname}
-              {' · '}{formatFull(post.created_at)} · 조회 {displayViewCount(post).toLocaleString()}
-            </Text>
-            <View style={styles.metaActions}>
-              {isMine ? (
-                <>
-                  <TouchableOpacity onPress={() => router.push(`/board/write?id=${id}`)} hitSlop={8}>
-                    <Text style={styles.metaAct}>수정</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={handleDelete} hitSlop={8}>
-                    <Text style={[styles.metaAct, styles.metaActDanger]}>삭제</Text>
-                  </TouchableOpacity>
-                </>
-              ) : (
-                <>
-                  <TouchableOpacity onPress={() => handleBlockAuthor(post.nickname, post.owner_token, true, 'post', id)} hitSlop={8}>
-                    <Text style={styles.metaAct}>차단</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => setReportTarget({ type: 'post', id })} hitSlop={8}>
-                    <Text style={styles.metaAct}>신고</Text>
-                  </TouchableOpacity>
-                  {/* 사진·유튜브 링크 등 첨부물 전체를 하나로 신고(2026-08-13 일반화) —
-                      신고되면 첨부만 가려지고 글은 그대로 보인다. */}
-                  {(!!post.image_urls?.length || !!post.link_urls?.length) && !post.content_hidden && (
-                    <TouchableOpacity onPress={() => setReportTarget({ type: 'content', id })} hitSlop={8}>
-                      <Text style={styles.metaAct}>첨부 신고</Text>
-                    </TouchableOpacity>
-                  )}
-                </>
-              )}
-            </View>
+        <View style={styles.threadOriginal}>
+          <View style={styles.threadAvatarColumn}>
+            {getAvatar((post as any).avatar_id) ? <Image source={getAvatar((post as any).avatar_id)!.source} style={styles.threadAvatar} contentFit="cover" /> : <View style={[styles.threadAvatar, { backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="person" size={18} color={colors.textTertiary} /></View>}
+            <View style={[styles.threadConnector, { backgroundColor: colors.divider }]} />
           </View>
-        </View>
-
+          <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={styles.head}>
+            <View style={styles.metaRow}>
+              <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '700', flexShrink: 1 }}>{post.nickname} <Text style={{ color: colors.textTertiary, fontSize: 12, fontWeight: '400' }}>{relativeThreadTime(post.created_at)}</Text></Text>
+              <TouchableOpacity accessibilityLabel="글 메뉴" hitSlop={10} onPress={() => Alert.alert('글 메뉴', undefined, isMine ? [
+                { text: '수정', onPress: () => router.push(`/board/write?id=${id}`) }, { text: '삭제', style: 'destructive', onPress: handleDelete }, { text: '취소', style: 'cancel' },
+              ] : [ { text: '신고', onPress: () => setReportTarget({ type: 'post', id }) }, { text: '첨부 신고', onPress: () => setReportTarget({ type: 'content', id }) }, { text: '작성자 차단', style: 'destructive', onPress: () => handleBlockAuthor(post.nickname, post.owner_token, true, 'post', id) }, { text: '취소', style: 'cancel' } ])}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
+            </View>
+            {!!post.board_tags?.label && <Text style={styles.titleTag}>{post.board_tags.label}</Text>}
+          </View>
         <View style={styles.postBody}>
           {/* 리치 글(HTML)은 서식대로, 옛 평문 글은 그대로 — PostHtmlView 가 자동 구분 */}
           <PostHtmlView content={post.content} textStyle={styles.bodyText} colors={colors} />
@@ -645,50 +618,15 @@ export default function BoardPostScreen() {
         )}
 
         <View style={styles.votes}>
-          {/* 공지에는 추천·비추천을 두지 않는다(2026-09-01 오너 확정) — 운영자 안내문에
-              비추천이 쌓이는 그림을 피한다. 댓글은 그대로 받는다. */}
-          {!post.is_notice && (
-            <>
-              <TouchableOpacity
-                style={[styles.voteBtn, myVote === 1 && styles.voteBtnOn]}
-                onPress={() => handleVote(1)}
-                disabled={voting}
-              >
-                <Ionicons name={myVote === 1 ? 'thumbs-up' : 'thumbs-up-outline'} size={17} color={myVote === 1 ? colors.primary : colors.textSecondary} />
-                <Text style={[styles.voteText, myVote === 1 && styles.voteTextOn]}>추천 {post.upvotes}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.voteBtn, myVote === -1 && styles.voteBtnOn]}
-                onPress={() => handleVote(-1)}
-                disabled={voting}
-              >
-                <Ionicons name={myVote === -1 ? 'thumbs-down' : 'thumbs-down-outline'} size={17} color={myVote === -1 ? colors.primary : colors.textSecondary} />
-                <Text style={[styles.voteText, myVote === -1 && styles.voteTextOn]}>비추 {post.downvotes}</Text>
-              </TouchableOpacity>
-            </>
-          )}
-          {/* 스크랩 — MY 탭 개편(2026-08-21)과 함께 노출. 전환 전까지 NEW_TABS 로 숨긴다. */}
-          {NEW_TABS_ENABLED && (
-            <TouchableOpacity
-              style={[styles.voteBtn, scrapOn && styles.voteBtnOn]}
-              onPress={handleScrap}
-              disabled={scrapping}
-            >
-              <Ionicons name={scrapOn ? 'bookmark' : 'bookmark-outline'} size={17} color={scrapOn ? colors.primary : colors.textSecondary} />
-              <Text style={[styles.voteText, scrapOn && styles.voteTextOn]}>스크랩</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity onPress={() => handleVote(1)} disabled={voting} style={styles.threadAction} accessibilityLabel="추천"><Ionicons name={myVote === 1 ? 'heart' : 'heart-outline'} size={22} color={myVote === 1 ? colors.primary : colors.textSecondary} /><Text style={styles.voteText}>{post.upvotes}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => commentInputRef.current?.focus()} style={styles.threadAction} accessibilityLabel="답글 입력"><Ionicons name="chatbubble-outline" size={20} color={colors.textSecondary} /><Text style={styles.voteText}>{post.comment_count}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={handleScrap} disabled={scrapping} style={styles.threadAction} accessibilityLabel="스크랩"><Ionicons name={scrapOn ? 'bookmark' : 'bookmark-outline'} size={20} color={scrapOn ? colors.primary : colors.textSecondary} /></TouchableOpacity>
         </View>
-
-        <View style={styles.commentHeadRow}>
-          <Text style={styles.commentHead}>댓글 {post.comment_count}</Text>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={8}>
-            <Text style={styles.listLinkText}>목록으로</Text>
-          </TouchableOpacity>
+          </View>
         </View>
-
+        <View style={styles.commentHeadRow}><Text style={styles.commentHead}>답글 {post.comment_count}</Text></View>
         {roots.length === 0 && (
-          <Text style={styles.noComment}>첫 댓글을 남겨보세요</Text>
+          <Text style={styles.noComment}>첫 답글을 남겨보세요</Text>
         )}
 
         {roots.map((c) => (
@@ -701,7 +639,7 @@ export default function BoardPostScreen() {
               // 부모를 잃고 올라온 답글은 답글 표시를 유지한다(답글에는 다시 답글을 못 단다)
               reply={!!c.parent_id}
               onReply={c.parent_id ? undefined : () => openReply(c)}
-              onEdit={() => { setEditing(c); setDraft(c.content) }}
+              onEdit={() => { setEditing(c); setDraft(c.content); commentInputRef.current?.focus() }}
               onDelete={() => removeComment(c)}
               onReport={() => setReportTarget({ type: 'comment', id: c.id })}
               onBlock={() => handleBlockAuthor(c.nickname, c.owner_token, false, 'comment', c.id)}
@@ -712,7 +650,7 @@ export default function BoardPostScreen() {
                 key={r.id} c={r} reply mine={myCommentIds.includes(r.id)} styles={styles} colors={colors}
                 byAuthor={isAuthorComment(r)}
                 onLayout={(y) => { commentY.current[r.id] = (commentY.current[c.id] ?? 0) + y }}
-                onEdit={() => { setEditing(r); setDraft(r.content) }}
+                onEdit={() => { setEditing(r); setDraft(r.content); commentInputRef.current?.focus() }}
                 onDelete={() => removeComment(r)}
                 onReport={() => setReportTarget({ type: 'comment', id: r.id })}
                 onBlock={() => handleBlockAuthor(r.nickname, r.owner_token, false, 'comment', r.id)}
@@ -743,64 +681,26 @@ export default function BoardPostScreen() {
               </TouchableOpacity>
             </View>
           )}
-          {/* 닉네임은 입력칸을 만졌을 때만 펼친다. 마지막에 쓴 값이 채워져 있어서
-              보통은 손댈 일이 없는데 늘 한 줄을 차지하고 있었다.
-              비밀 댓글 체크도 같은 줄에 둔다 — 늘 보이면 자리만 차지한다.
-              수정 중에는 비밀 여부를 바꿀 수 없다(이미 본 사람과 못 본 사람이 갈린다).
-
-              ⚠️ 닉네임은 **여기서 못 고친다**(2026-09-01 오너 지시). 전 서비스 공용이라
-                 MY 에서만 바꾼다 — 글쓰기·후기와 같은 규칙인데 댓글칸만 입력칸이 남아
-                 있었다. 누르면 MY 로 보내고 닉네임 팝업까지 바로 띄운다. */}
-          {composing && (
-            <View style={styles.composeOptionRow}>
-              <TouchableOpacity
-                style={styles.nickReadonly}
-                activeOpacity={0.7}
-                onPress={() => router.push('/my?edit=nick')}
-              >
-                <Text style={styles.nickReadonlyText} numberOfLines={1}>{nickname || '미설정'}</Text>
-                <Ionicons name="pencil" size={13} color={colors.textTertiary} />
-              </TouchableOpacity>
-              {!editing && (
-                <TouchableOpacity
-                  style={styles.secretToggle}
-                  onPress={() => setSecret((v) => !v)}
-                  hitSlop={6}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: secret }}
-                >
-                  <Ionicons
-                    name={secret ? 'checkbox' : 'square-outline'}
-                    size={18}
-                    color={secret ? colors.primary : colors.textTertiary}
-                  />
-                  <Text style={[styles.secretToggleText, secret && styles.secretToggleTextOn]}>비밀</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
-          {secret && !editing && (
-            <Text style={styles.secretHint}>
-              글쓴이와 나만 볼 수 있어요. 연락처를 남겨도 다른 사람에게는 보이지 않습니다.
-            </Text>
-          )}
           <View style={styles.inputRow}>
+            <View style={[styles.threadInputAvatar, { backgroundColor: colors.surfaceHigh }]}><Ionicons name="person" size={17} color={colors.textTertiary} /></View>
             <TextInput
+              ref={commentInputRef}
               style={[styles.commentInput, { height: Math.min(96, Math.max(COMPOSER_H, commentInputH)) }]}
               value={draft}
               onChangeText={(t) => { setDraft(t); if (!t) setCommentInputH(COMPOSER_H) }}
-              placeholder="댓글을 입력하세요"
+              placeholder={editing ? "답글 수정" : `${nickname || '익명'}님으로 답글 남기기`}
               placeholderTextColor={colors.textTertiary}
               multiline
               onContentSizeChange={(e) => setCommentInputH(e.nativeEvent.contentSize.height)}
               onFocus={() => setComposing(true)}
             />
             <TouchableOpacity
+              accessibilityLabel={editing ? '답글 수정 완료' : '답글 게시'}
               style={[styles.sendBtn, (!draft.trim() || sending) && styles.sendBtnOff]}
               onPress={submitComment}
               disabled={!draft.trim() || sending}
             >
-              <Text style={styles.sendBtnText}>{editing ? '수정' : '등록'}</Text>
+              <Ionicons name={editing ? 'checkmark' : 'arrow-up'} size={20} color="#fff" />
             </TouchableOpacity>
           </View>
       </View>
@@ -809,18 +709,7 @@ export default function BoardPostScreen() {
       <LoadingOverlay visible={sending || voting || deletingPost || blockingAuthor || deletingComment || replySending} />
       <AuthorMenu target={authorMenu} onClose={() => setAuthorMenu(null)} />
 
-      <ReplyModal
-        target={replyModal}
-        nickname={replyNickname}
-        draft={replyDraft}
-        secret={replySecret}
-        sending={replySending}
-        colors={colors}
-        onChangeDraft={setReplyDraft}
-        onToggleSecret={toggleReplySecret}
-        onCancel={() => setReplyModal(null)}
-        onSubmit={submitReply}
-      />
+      {!!replyModal && <ThreadReplySheet post={{ ...post, nickname: replyModal.nickname, content: replyModal.content }} parentId={replyModal.parent_id || replyModal.id} isSecret={!!replyModal.is_secret} onClose={() => setReplyModal(null)} onSent={() => { setReplyModal(null); refetch() }} />}
 
       <ReportSheet
         visible={reportTarget !== null}
@@ -842,147 +731,6 @@ export default function BoardPostScreen() {
  * "OOO님에게 답글" 표시가 팝업 안에 있으므로, 목록을 스크롤해 대상 댓글을
  * 입력줄 위로 맞출 필요가 없다.
  */
-function ReplyModal({
-  target, nickname, draft, secret, sending, colors,
-  onChangeDraft, onToggleSecret, onCancel, onSubmit,
-}: {
-  target: BoardComment | null
-  nickname: string
-  draft: string
-  secret: boolean
-  sending: boolean
-  colors: AppColors
-  onChangeDraft: (v: string) => void
-  onToggleSecret: () => void
-  onCancel: () => void
-  onSubmit: () => void
-}) {
-  const router = useRouter()
-  const styles = useMemo(() => makeReplyModalStyles(colors), [colors])
-  // 메인 댓글칸과 같은 규칙 — 닉네임 칸은 입력칸을 만졌을 때만 펼친다.
-  // 팝업이 새로 열릴 때(대상이 바뀔 때)마다 접힌 상태로 되돌린다.
-  const [nickComposing, setNickComposing] = useState(false)
-  useEffect(() => { if (target) setNickComposing(false) }, [target])
-
-  return (
-    <Modal visible={!!target} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
-      {/* 화면 정가운데(justifyContent: 'center')가 톱바 뒤 빈 공간까지 셈에 들어가
-          살짝 위로 치우쳐 보인다는 지적이 있었지만, 고정 픽셀 값으로 보정했다가
-          기기마다 화면 크기·비율이 달라 안드로이드에서 훨씬 더 어긋났다
-          (2026-08-01). 고정값 대신 상대적인 가운데 정렬로 되돌린다 — 화면 크기와
-          무관하게 항상 남은 공간 기준으로 맞다. */}
-      <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} />
-        <View style={styles.card}>
-          <Text style={styles.title}>{target?.nickname}님에게 답글</Text>
-          {/* 메인 댓글칸과 동일 — 닉네임은 읽기 전용이고 MY 에서만 바꾼다. */}
-          {nickComposing && (
-            <TouchableOpacity
-              style={styles.nickReadonly}
-              activeOpacity={0.7}
-              onPress={() => { onCancel(); router.push('/my?edit=nick') }}
-            >
-              <Text style={styles.nickReadonlyText} numberOfLines={1}>{nickname || '미설정'}</Text>
-              <Ionicons name="pencil" size={13} color={colors.textTertiary} />
-            </TouchableOpacity>
-          )}
-          <TextInput
-            style={styles.draftInput}
-            value={draft}
-            onChangeText={onChangeDraft}
-            placeholder="답글을 입력하세요"
-            placeholderTextColor={colors.textTertiary}
-            multiline
-            autoFocus
-            onFocus={() => setNickComposing(true)}
-          />
-          <View style={styles.actions}>
-            {/* 비밀 댓글에 답할 때는 기본으로 켜져 있다(openReply). 연락처를 주고받는
-                흐름에서 답글만 공개로 나가면 그게 곧 사고다. */}
-            <TouchableOpacity
-              style={styles.secretToggle}
-              onPress={onToggleSecret}
-              hitSlop={8}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: secret }}
-            >
-              <Ionicons
-                name={secret ? 'checkbox' : 'square-outline'}
-                size={18}
-                color={secret ? colors.primary : colors.textTertiary}
-              />
-              <Text style={[styles.secretToggleText, secret && styles.secretToggleTextOn]}>비밀</Text>
-            </TouchableOpacity>
-            <View style={{ flex: 1 }} />
-            <TouchableOpacity style={styles.actionBtn} onPress={onCancel} hitSlop={8}>
-              <Text style={styles.cancelText}>취소</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={onSubmit}
-              disabled={!draft.trim() || sending}
-              hitSlop={8}
-            >
-              <Text style={[styles.submitText, (!draft.trim() || sending) && styles.submitTextOff]}>등록</Text>
-            </TouchableOpacity>
-          </View>
-          {/* 지금 답글 다는 대상 댓글 원문 — 오너가 캡처해준 참고 화면대로 팝업
-              맨 아래에 보여준다. 목록으로 안 돌아가도 뭐에 답하는지 알 수 있다. */}
-          {!!target && (
-            <View style={styles.targetBox}>
-              <Text style={styles.targetMeta}>{target.nickname} · {formatFull(target.created_at)}</Text>
-              <Text style={styles.targetBody}>{target.content}</Text>
-            </View>
-          )}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  )
-}
-
-function makeReplyModalStyles(colors: AppColors) {
-  return StyleSheet.create({
-    // 팝업과 뒤 배경이 잘 구분 안 된다는 지적(2026-08-01, 아이폰·안드로이드 둘 다) —
-    // 배경을 더 어둡게 하고 카드에 테두리·그림자를 줘서 구분되게 한다. 흐림 효과는
-    // expo-blur 를 새로 추가해야 해서(네이티브 재빌드 필요) 쓰지 않는다.
-    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-    card: {
-      width: '100%', maxWidth: 400, borderRadius: 16, backgroundColor: colors.surface, padding: 16, gap: 10,
-      borderWidth: 1, borderColor: colors.border,
-      shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16,
-      elevation: 12,
-    },
-    title: { fontSize: 14, fontWeight: '700', color: colors.primary },
-    // 닉네임 읽기전용(MY 공용) — 메인 댓글칸과 같은 규격.
-    nickReadonly: {
-      flexDirection: 'row', alignItems: 'center', gap: 6,
-      backgroundColor: colors.surfaceHigh, borderRadius: 8,
-      paddingHorizontal: 10, paddingVertical: 8,
-    },
-    nickReadonlyText: { flex: 1, fontSize: 13, color: colors.textPrimary, fontWeight: '600' },
-    draftInput: {
-      minHeight: 90, maxHeight: 160, fontSize: 14, lineHeight: 20, color: colors.textPrimary,
-      backgroundColor: colors.surfaceHigh, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
-      // 안드로이드는 여러 줄 입력칸 기본이 세로 가운데 정렬이다(iOS는 위부터).
-      // 안드로이드 전용 속성이라 iOS는 그냥 무시한다.
-      textAlignVertical: 'top',
-    },
-    actions: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingTop: 4 },
-    actionBtn: { paddingVertical: 6, paddingHorizontal: 4 },
-    secretToggle: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 6 },
-    secretToggleText: { fontSize: 13, color: colors.textSecondary },
-    secretToggleTextOn: { color: colors.primary, fontWeight: '700' },
-    cancelText: { fontSize: 14, color: colors.textSecondary, fontWeight: '600' },
-    submitText: { fontSize: 14, color: colors.primary, fontWeight: '800' },
-    submitTextOff: { color: colors.border },
-    targetBox: {
-      borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10, gap: 4,
-    },
-    targetMeta: { fontSize: 11.5, color: colors.textTertiary },
-    targetBody: { fontSize: 13, lineHeight: 19, color: colors.textSecondary },
-  })
-}
-
 function CommentRow({
   c, reply = false, mine, byAuthor = false, styles, colors, onReply, onEdit, onDelete, onReport, onBlock, onAuthorPress, onLayout,
 }: {
@@ -1006,74 +754,17 @@ function CommentRow({
   // 본문을 안 내려준다(화면에서만 가리는 게 아니다).
   const locked = c.is_secret && !c.content
 
-  return (
-    <View
-      style={[styles.comment, reply && styles.commentReply]}
-      onLayout={(e) => onLayout?.(e.nativeEvent.layout.y)}
-    >
-      {/* 수정·삭제(신고)는 닉네임·날짜와 같은 줄 오른쪽. 글자 크기·줄높이를 메타와
-          똑같이 맞춰 줄 간격이 밀리지 않게 한다(2026-07-31 오너 지시). */}
+  return <View style={[styles.comment, reply && styles.commentReply]} onLayout={e => onLayout?.(e.nativeEvent.layout.y)}>
+    <View style={styles.threadCommentAvatar}><Ionicons name="person" size={17} color={colors.textTertiary} /></View>
+    <View style={{ flex: 1, minWidth: 0 }}>
       <View style={styles.commentMetaRow}>
-        {/* 배지는 메타 텍스트와 같은 줄에 두되 별도 View 로 둔다 — Text 안에 배경을 넣으면
-            iOS 에서 배경 높이가 줄 높이를 밀어 댓글 간격이 흔들린다. */}
-        <View style={styles.commentMetaLeft}>
-          {byAuthor && (
-            <View style={styles.authorBadge}>
-              <Text style={styles.authorBadgeText}>작성자</Text>
-            </View>
-          )}
-          <Text style={styles.commentMeta} numberOfLines={1}>
-            {/* 닉네임만 눌러 그 작성자의 활동으로 이동(2026-08-19 오너 지시) */}
-            {AUTHOR_MENU_ENABLED
-              ? <Text onPress={(e) => onAuthorPress(e.nativeEvent.pageX, e.nativeEvent.pageY)}>{c.nickname}</Text>
-              : c.nickname}
-            {' · '}{formatFull(c.created_at)}
-          </Text>
-        </View>
-        <View style={styles.commentManage}>
-          {mine ? (
-            <>
-              <TouchableOpacity onPress={onEdit} hitSlop={8}>
-                <Text style={styles.commentMetaAct}>수정</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={onDelete} hitSlop={8}>
-                <Text style={[styles.commentMetaAct, styles.commentActDanger]}>삭제</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <TouchableOpacity onPress={onBlock} hitSlop={8}>
-                <Text style={styles.commentMetaAct}>차단</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={onReport} hitSlop={8}>
-                <Text style={styles.commentMetaAct}>신고</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
+        <Text style={{ flexShrink: 1, color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>{c.nickname} {byAuthor && <Text style={{ color: colors.primary, fontSize: 11 }}>작성자 </Text>}<Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: '400' }}>{relativeThreadTime(c.created_at)}</Text></Text>
+        <TouchableOpacity accessibilityLabel="답글 메뉴" hitSlop={10} onPress={() => Alert.alert('답글 메뉴', undefined, mine ? [{ text: '수정', onPress: onEdit }, { text: '삭제', style: 'destructive', onPress: onDelete }, { text: '취소', style: 'cancel' }] : [{ text: '신고', onPress: onReport }, { text: '작성자 차단', style: 'destructive', onPress: onBlock }, { text: '취소', style: 'cancel' }])}><Ionicons name="ellipsis-horizontal" size={18} color={colors.textTertiary} /></TouchableOpacity>
       </View>
-      {locked ? (
-        <View style={styles.secretLockRow}>
-          <Ionicons name="lock-closed" size={13} color={colors.textTertiary} />
-          <Text style={styles.secretLockText}>비밀 댓글입니다</Text>
-        </View>
-      ) : (
-        <Text style={styles.commentBody}>
-          {c.is_secret && <Text style={styles.secretBadge}>🔒 </Text>}
-          {c.content}
-        </Text>
-      )}
-      {/* 답글에는 다시 답글을 달 수 없다(대댓글 한 단계).
-          내용을 못 보는 비밀 댓글에는 답글을 달 수 없게 한다 — 뭐에 답하는지 모른다. */}
-      {!reply && onReply && !locked && (
-        <View style={styles.commentActions}>
-          <TouchableOpacity onPress={onReply} hitSlop={6}>
-            <Text style={styles.commentAct}>답글</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+      {locked ? <Text style={styles.secretLockText}>비밀 답글입니다</Text> : <Text style={styles.commentBody}>{c.is_secret ? '🔒 ' : ''}{c.content}</Text>}
+      {!!onReply && !locked && <TouchableOpacity onPress={onReply} accessibilityLabel={`${c.nickname}님에게 답글`} style={styles.commentActions}><Ionicons name="chatbubble-outline" size={17} color={colors.textTertiary} /><Text style={styles.commentAct}>답글</Text></TouchableOpacity>}
     </View>
-  )
+  </View>
 }
 
 function formatFull(iso: string): string {
@@ -1084,14 +775,21 @@ function formatFull(iso: string): string {
 
 function makeStyles(colors: AppColors) {
   return StyleSheet.create({
+    threadHeader: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+    threadOriginal: { flexDirection: 'row', gap: 10, padding: 16, paddingBottom: 10 },
+    threadAvatarColumn: { width: 34, alignItems: 'center' },
+    threadAvatar: { width: 34, height: 34, borderRadius: 17 },
+    threadConnector: { width: 1, flex: 1, marginTop: 8 },
+    threadAction: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 },
+    threadCommentAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+    threadInputAvatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
     container: { flex: 1, backgroundColor: colors.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
     emptyText: { fontSize: 15, color: colors.textSecondary },
     emptySub: { fontSize: 13, color: colors.textTertiary },
 
     // 위쪽 여백을 다른 페이지 제목들과 통일(8px, 2026-08-12).
-    head: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 5,
-      borderBottomWidth: 1, borderBottomColor: colors.divider },
+    head: { paddingBottom: 5, gap: 5 },
     // lineHeight 명시 필수 — 이모지가 잘려 보이는 문제(rowTitle과 동일 원인, 목록 쪽 주석 참고)
     title: { fontSize: 18, fontWeight: '800', lineHeight: 25, color: colors.textPrimary, letterSpacing: -0.3 },
     titleTag: { color: colors.primary },
@@ -1104,10 +802,10 @@ function makeStyles(colors: AppColors) {
     metaActDanger: { color: colors.error },
 
     body: { flex: 1 },
-    postBody: { paddingHorizontal: 16, paddingVertical: 16 },
+    postBody: { paddingVertical: 4 },
     bodyText: { fontSize: 15, lineHeight: 23, color: colors.textPrimary },
 
-    images: { paddingHorizontal: 16, gap: 8, paddingBottom: 8 },
+    images: { gap: 8, paddingBottom: 8 },
     imageWrap: { position: 'relative', borderRadius: 10, overflow: 'hidden' },
     image: { width: '100%', height: 220, backgroundColor: colors.surfaceHigh },
     // 인스타는 공개 썸네일 규칙이 없어 아이콘 자리표시로 대신한다(2026-08-24).
@@ -1126,7 +824,7 @@ function makeStyles(colors: AppColors) {
       backgroundColor: 'rgba(0,0,0,0.25)',
     },
 
-    votes: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingVertical: 14 },
+    votes: { flexDirection: 'row', gap: 22, paddingTop: 4 },
     voteBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 4,
       paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999,
@@ -1146,9 +844,9 @@ function makeStyles(colors: AppColors) {
     listLinkText: { fontSize: 12.5, color: colors.textSecondary },
     noComment: { fontSize: 13, color: colors.textTertiary, paddingHorizontal: 16, paddingVertical: 12 },
 
-    comment: { paddingHorizontal: 16, paddingVertical: 11, gap: 4,
+    comment: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, gap: 10,
       borderTopWidth: 1, borderTopColor: colors.divider },
-    commentReply: { paddingLeft: 34, backgroundColor: colors.surface },
+    commentReply: { paddingLeft: 60 },
     commentMeta: { flexShrink: 1, fontSize: 11.5, lineHeight: 16, color: colors.textTertiary },
     commentMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     // 배지 + 닉네임·날짜를 한 덩어리로 묶어, 길어지면 오른쪽 관리 버튼 대신 이쪽이 줄어든다.
@@ -1162,12 +860,12 @@ function makeStyles(colors: AppColors) {
     authorBadgeText: { fontSize: 10, lineHeight: 14, fontWeight: '700', color: colors.primary },
     commentManage: { flexDirection: 'row', gap: 12 },
     commentMetaAct: { fontSize: 11.5, lineHeight: 16, color: colors.textSecondary },
-    commentBody: { fontSize: 14, lineHeight: 21, color: colors.textPrimary },
+    commentBody: { fontSize: 15, lineHeight: 22, color: colors.textPrimary, marginTop: 4 },
     // 볼 자격이 없는 비밀 댓글 — 자리만 남기고 내용은 서버가 아예 안 내려준다.
     secretLockRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     secretLockText: { fontSize: 13.5, color: colors.textTertiary, fontStyle: 'italic' },
     secretBadge: { fontSize: 12 },
-    commentActions: { flexDirection: 'row', gap: 12, marginTop: 2 },
+    commentActions: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8 },
     commentAct: { fontSize: 12, color: colors.textSecondary },
     commentActDanger: { color: colors.error },
 
@@ -1200,8 +898,8 @@ function makeStyles(colors: AppColors) {
       paddingHorizontal: 12, paddingVertical: 9,
     },
     sendBtn: {
-      minHeight: COMPOSER_H, justifyContent: 'center',
-      paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.primary,
+      width: COMPOSER_H, height: COMPOSER_H, alignItems: 'center', justifyContent: 'center',
+      borderRadius: COMPOSER_H / 2, backgroundColor: colors.primary,
     },
     sendBtnOff: { backgroundColor: colors.border },
     sendBtnText: { color: '#fff', fontSize: 13, fontWeight: '800' },

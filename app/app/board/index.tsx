@@ -1,3 +1,4 @@
+import ThreadReplySheet from '@/components/ThreadReplySheet'
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, RefreshControl, Animated, Alert,
@@ -110,6 +111,7 @@ export default function BoardListScreen() {
     setToggleTip('done')   // 닫으면 다시는 안 뜬다(오너 지시)
   }, [])
 
+  const [replyPost, setReplyPost] = useState<BoardPostWithTag | null>(null)
   const settings = useBoardSettings()
   const { posts, total, loading, error, pageCount, refetch } = useBoardList(page, search, true)
   // 읽은 글은 연하게(2026-08-13 오너 지시) — 기기에 저장된 목록, 상세 보고 돌아올
@@ -313,7 +315,7 @@ export default function BoardListScreen() {
           style={{ flex: 1 }}
           data={posts}
           keyExtractor={(post) => post.id}
-          renderItem={({ item }) => <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} onChanged={refetchAll} />}
+          renderItem={({ item }) => <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} onChanged={refetchAll} onReply={() => setReplyPost(item)} />}
           contentContainerStyle={[wideContent, { flexGrow: 1, paddingBottom: (NEW_TABS_ENABLED ? 0 : insets.bottom) + FAB_BOTTOM_OFFSET + FAB_HEIGHT + AD_FAB_GAP }]}
           showsVerticalScrollIndicator={false}
           removeClippedSubviews={false}
@@ -335,6 +337,7 @@ export default function BoardListScreen() {
         />
       )}
 
+      {!!replyPost && <ThreadReplySheet post={replyPost} onClose={() => setReplyPost(null)} onSent={() => { setReplyPost(null); refetchAll() }} />}
       <BoardSearchModal
         visible={searchModalVisible}
         onClose={() => setSearchModalVisible(false)}

@@ -8,13 +8,14 @@ import { getAvatar } from '@/lib/avatars'
 import { relativeThreadTime } from '@/lib/threadPresentation'
 import { vote, toggleScrap, deletePost } from '@/lib/board'
 import { getMyVotes, getScrappedIds, getMyPostIds } from '@/lib/boardIdentity'
-import PostHtmlView from './PostHtmlView'
+import ThreadBody from './ThreadBody'
 import type { BoardPostWithTag } from '@/hooks/useBoard'
 
-export default function ThreadPostCard({ post, onBlock, onBusy, onChanged }: {
+export default function ThreadPostCard({ post, onBlock, onBusy, onChanged, onReply }: {
   post: BoardPostWithTag
   onBlock: () => void
   onBusy: (busy: boolean) => void
+  onReply: () => void
   onChanged: () => void
 }) {
   const colors = useColors()
@@ -85,15 +86,13 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onChanged }: {
           <TouchableOpacity style={s.more} hitSlop={9} accessibilityLabel="글 메뉴" disabled={busy} onPress={showMenu}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
         </View>
         {!!post.board_tags?.label && <Text style={[s.tag, { color: colors.primary }]}>{post.board_tags.label}</Text>}
-        <TouchableOpacity activeOpacity={0.8} onPress={open} onLongPress={isMine ? undefined : onBlock}>
-          <PostHtmlView content={post.content} textStyle={[s.text, { color: colors.textPrimary }]} colors={colors} />
-        </TouchableOpacity>
+        <ThreadBody content={post.content} textStyle={[s.text, { color: colors.textPrimary }]} onPress={open} />
         {!!post.image_urls?.length && (post.content_hidden ? <Text style={[s.moreText, { color: colors.textTertiary }]}>첨부 검수 중</Text> : <TouchableOpacity onPress={open}><Image source={{ uri: post.image_urls[0] }} contentFit="cover" style={s.photo} /><Text style={[s.moreText, { color: colors.textTertiary }]}>{post.image_urls.length > 1 ? `사진 ${post.image_urls.length}장 보기` : '사진 보기'}</Text></TouchableOpacity>)}
-        {!!post.content_below && <TouchableOpacity activeOpacity={0.8} onPress={open}><PostHtmlView content={post.content_below} textStyle={[s.text, { color: colors.textPrimary }]} colors={colors} /></TouchableOpacity>}
+        {!!post.content_below && <ThreadBody content={post.content_below} textStyle={[s.text, { color: colors.textPrimary }]} onPress={open} />}
         {!!post.link_urls?.length && !post.content_hidden && <TouchableOpacity onPress={open}><Text style={[s.moreText, { color: colors.primary }]}>첨부 링크 {post.link_urls.length}개 보기</Text></TouchableOpacity>}
         <View style={s.actions}>
           <TouchableOpacity disabled={busy} onPress={() => mutate('vote')} style={s.action} accessibilityLabel="추천" accessibilityState={{ selected: myVote === 1 }}><Ionicons name={myVote === 1 ? 'heart' : 'heart-outline'} size={21} color={myVote === 1 ? colors.primary : colors.textSecondary} /><Text style={[s.count, { color: colors.textSecondary }]}>{count}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={open} style={s.action} accessibilityLabel={`댓글 ${post.comment_count}개 보기`}><Ionicons name="chatbubble-outline" size={19} color={colors.textSecondary} /><Text style={[s.count, { color: colors.textSecondary }]}>{post.comment_count}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={onReply} style={s.action} accessibilityLabel={`답글 남기기 · 댓글 ${post.comment_count}개`}><Ionicons name="chatbubble-outline" size={19} color={colors.textSecondary} /><Text style={[s.count, { color: colors.textSecondary }]}>{post.comment_count}</Text></TouchableOpacity>
           <TouchableOpacity disabled={busy} onPress={() => mutate('scrap')} style={s.action} accessibilityLabel={scrapped ? '스크랩 해제' : '스크랩'}><Ionicons name={scrapped ? 'bookmark' : 'bookmark-outline'} size={19} color={scrapped ? colors.primary : colors.textTertiary} /></TouchableOpacity>
         </View>
       </View>
@@ -102,10 +101,10 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onChanged }: {
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 18, borderBottomWidth: StyleSheet.hairlineWidth },
+  card: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   avatarSlot: { paddingTop: 2 }, avatar: { width: 34, height: 34, borderRadius: 17 }, fallback: { alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, minWidth: 0 }, meta: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 23 }, nickname: { fontSize: 13, fontWeight: '700', flexShrink: 1 }, time: { fontSize: 11 }, more: { marginLeft: 'auto' },
-  tag: { fontSize: 12, marginTop: 3, marginBottom: 3 }, text: { fontSize: 15, lineHeight: 24, marginTop: 3 },
+  tag: { fontSize: 12, marginTop: 3, marginBottom: 3 }, text: { fontSize: 15, lineHeight: 22, marginTop: 3 },
   moreText: { fontSize: 12, marginTop: 7 }, photo: { width: '100%', height: 210, borderRadius: 12, marginTop: 12 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 22, marginTop: 13 }, action: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 32 }, count: { fontSize: 12 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 22, marginTop: 4 }, action: { flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 32 }, count: { fontSize: 12 },
 })

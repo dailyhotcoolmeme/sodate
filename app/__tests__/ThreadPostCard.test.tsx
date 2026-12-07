@@ -18,10 +18,10 @@ jest.mock('../components/PostHtmlView', () => {
   return ({ content }: { content: string }) => <Text testID="original-body">{content}</Text>
 })
 
-it('renders the exact submitted body without a stale title or line limit', async () => {
-  const content = '요새 로소 아직 유행인거 맞아? 소개팅도 이젠\n부담스럽...\n\n' + '긴 본문\n'.repeat(12)
+it('renders the exact submitted body without a stale title', async () => {
+  const content = '요새 로소 아직 유행인거 맞아? 소개팅도 이젠\n부담스럽...\n\n'
   const post: any = { id: '1', nickname: '수줍은귤38', title: '요새 로소 아직 유행인거 맞아?', content, content_below: '<p><strong>첨부 아래</strong></p>', upvotes: 0, comment_count: 0, created_at: new Date().toISOString() }
-  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={jest.fn()} onChanged={jest.fn()} />)
+  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={jest.fn()} onReply={jest.fn()} onChanged={jest.fn()} />)
   await waitFor(() => expect(screen.getAllByTestId('original-body')).toHaveLength(2))
   expect(screen.queryByText(post.title)).toBeNull()
   expect(screen.getAllByTestId('original-body')[0].props.children).toBe(content)
@@ -36,7 +36,7 @@ it('shows edit/delete only for own posts, confirms deletion and refreshes on suc
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
   const changed = jest.fn(), busy = jest.fn()
   const post: any = { id: 'mine', nickname: '나', title: '기존 제목', content: '수정 본문', upvotes: 0, comment_count: 0, created_at: new Date().toISOString() }
-  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={busy} onChanged={changed} />)
+  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={busy} onReply={jest.fn()} onChanged={changed} />)
   await act(async () => {})
   fireEvent.press(screen.getByLabelText('글 메뉴'))
   let buttons = alert.mock.calls.at(-1)![2]!
@@ -60,7 +60,7 @@ it('does not show edit/delete for another author', async () => {
   mockMine = []
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
   const post: any = { id: 'other', nickname: '다른 작성자', content: '글', upvotes: 0, created_at: new Date().toISOString() }
-  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={jest.fn()} onChanged={jest.fn()} />)
+  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={jest.fn()} onReply={jest.fn()} onChanged={jest.fn()} />)
   await act(async () => {})
   fireEvent.press(screen.getByLabelText('글 메뉴'))
   expect(alert.mock.calls.at(-1)![2]!.map(b => b.text)).toEqual(['글 보기', '신고', '작성자 차단', '취소'])
@@ -72,7 +72,7 @@ it('retains the post and clears the saving state when deletion fails', async () 
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
   const changed = jest.fn(), busy = jest.fn()
   const post: any = { id: 'mine', nickname: '나', content: '글', upvotes: 0, created_at: new Date().toISOString() }
-  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={busy} onChanged={changed} />)
+  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={busy} onReply={jest.fn()} onChanged={changed} />)
   await act(async () => {})
   fireEvent.press(screen.getByLabelText('글 메뉴'))
   alert.mock.calls.at(-1)![2]![1].onPress!()
