@@ -8,7 +8,7 @@ import { track } from '@/lib/analytics'
 const SIDE_PADDING = 16
 
 /**
- * 게시판 목록 맨 아래(페이지 번호 밑) 배너 광고(2026-08-13, 오너 지시).
+ * 게시판 목록 하단 및 커뮤니티 글 사이 배너 광고.
  * 기존 피드·상세의 네이티브 광고와 별도로, AdMob에 새로 만든 배너 전용 광고 단위를 쓴다
  * (lib/ads.ts의 boardBanner).
  *
@@ -17,7 +17,7 @@ const SIDE_PADDING = 16
  * 너비(게시글과 동일한 좌우 16px 여백 뺀 값)에 정확히 맞추고, 높이는 그 너비에 맞는
  * 적정값을 광고 SDK가 자동으로 더 크게 잡아준다.
  */
-export default function BoardBannerAd() {
+export default function BoardBannerAd({ slot = 'board_bottom' }: { slot?: 'board_bottom' | 'board_feed' }) {
   const [failed, setFailed] = useState(false)
   const [width, setWidth] = useState(0)
   const unitId = getBoardBannerAdUnitId()
@@ -35,7 +35,7 @@ export default function BoardBannerAd() {
 
   if (failed) return null
   return (
-    <View style={styles.wrap} onLayout={onLayout}>
+    <View style={[styles.wrap, slot === 'board_feed' && styles.feed]} onLayout={onLayout}>
       {width > 0 && (
         <BannerAd
           unitId={unitId}
@@ -44,11 +44,11 @@ export default function BoardBannerAd() {
           // maxHeight 안 주면 기기 높이까지 커질 수 있어(공식 문서), 기존 50px보다는
           // 확실히 크되 과하게 커지지 않게 100 정도로 눌러둔다.
           maxHeight={100}
-          onAdLoaded={() => track('ad_load_success', { properties: { slot: 'board_bottom', platform: Platform.OS, unit: unitId } })}
+          onAdLoaded={() => track('ad_load_success', { properties: { slot, platform: Platform.OS, unit: unitId } })}
           onAdFailedToLoad={(e) => {
             setFailed(true)
             track('ad_load_fail', {
-              properties: { slot: 'board_bottom', platform: Platform.OS, unit: unitId, code: (e as any)?.code ?? null },
+              properties: { slot, platform: Platform.OS, unit: unitId, code: (e as any)?.code ?? null },
             })
           }}
         />
@@ -61,4 +61,5 @@ export default function BoardBannerAd() {
 // 한 곳에서만 관리한다(글쓰기 버튼과의 간격을 정확히 맞추려면 계산 기준이 하나여야 함).
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: SIDE_PADDING, paddingTop: 10 },
+  feed: { paddingBottom: 10 },
 })
