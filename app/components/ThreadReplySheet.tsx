@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Modal, View, Text, TextInput, TouchableOpacity, ScrollView, Alert, StyleSheet, Platform } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/hooks/useColors'
 import { ensureNickname } from '@/lib/reviewIdentity'
 import { createComment } from '@/lib/board'
@@ -38,7 +37,7 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
       <View style={[s.sheet, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={[s.header, { borderBottomColor: colors.divider }]}>
           <TouchableOpacity onPress={close} accessibilityLabel="취소"><Text style={{ color: colors.textSecondary }}>취소</Text></TouchableOpacity>
-          <Text style={{ color: colors.textPrimary, fontWeight: '700', fontSize: 16 }}>답글</Text><View style={{ width: 28 }} />
+          <Text style={{ color: colors.textPrimary, fontWeight: '700', fontSize: 16 }}>{isSecret ? '비밀 답글' : '답글'}</Text><View style={{ width: 28 }} />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 18 }}>
           <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{post.nickname}</Text>
@@ -50,12 +49,11 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
           </View>
         </ScrollView>
         <View style={s.footer}>
-          <Text style={{ color: colors.textTertiary, fontSize: 12 }}>{isSecret ? '비밀 답글' : '공개 답글'}</Text>
-          <TouchableOpacity accessibilityLabel="답글 게시" disabled={!draft.trim() || nickname.length < 2 || sending} onPress={send} style={[s.send, { backgroundColor: colors.primary, opacity: draft.trim() && nickname.length >= 2 ? 1 : 0.4 }]}><Ionicons name="arrow-up" size={20} color="#fff" /></TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="답글 게시" disabled={!draft.trim() || nickname.length < 2 || sending} onPress={send} style={[s.send, { backgroundColor: colors.textPrimary, opacity: draft.trim() && nickname.length >= 2 ? 1 : 0.4 }]}><Text style={{ color: colors.background, fontSize: 14, fontWeight: '700' }}>게시</Text></TouchableOpacity>
         </View>
         <LoadingOverlay visible={sending} />
       </View>
     </KeyboardAvoidingView>
   </Modal>
 }
-const s = StyleSheet.create({ backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' }, dismiss: { flex: 1, minHeight: 40 }, sheet: { maxHeight: '88%', minHeight: 330, borderTopLeftRadius: 20, borderTopRightRadius: 20 }, header: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth }, reply: { marginTop: 16, marginLeft: 4, borderLeftWidth: 2, paddingLeft: 14 }, input: { fontSize: 15, lineHeight: 22, minHeight: 100, maxHeight: 240, textAlignVertical: 'top', paddingTop: 10 }, footer: { paddingHorizontal: 18, paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, send: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' } })
+const s = StyleSheet.create({ backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' }, dismiss: { flex: 1, minHeight: 40 }, sheet: { maxHeight: '88%', minHeight: 330, borderTopLeftRadius: 20, borderTopRightRadius: 20 }, header: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth }, reply: { marginTop: 16, marginLeft: 4, borderLeftWidth: 2, paddingLeft: 14 }, input: { fontSize: 15, lineHeight: 22, minHeight: 100, maxHeight: 240, textAlignVertical: 'top', paddingTop: 10 }, footer: { paddingHorizontal: 18, paddingTop: 8, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }, send: { minWidth: 72, paddingHorizontal: 20, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' } })
