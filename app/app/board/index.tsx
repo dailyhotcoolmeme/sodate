@@ -17,6 +17,8 @@ import { NEW_TABS_ENABLED } from '@/constants/features'
 import AppSpinner from '@/components/AppSpinner'
 import LoadingOverlay from '@/components/LoadingOverlay'
 import BoardBannerAd from '@/components/BoardBannerAd'
+import AdListItem from '@/components/AdListItem'
+import { getFeedNativeAdUnitId, warmNativeAdPool } from '@/lib/ads'
 import BannerCarousel from '@/components/BannerCarousel'
 import AuthorMenu, { AUTHOR_MENU_ENABLED, type AuthorMenuTarget } from '@/components/AuthorMenu'
 import { useColors } from '@/hooks/useColors'
@@ -75,6 +77,7 @@ export default function BoardListScreen() {
   // 커뮤니티에 한 번 들어왔다는 기록 — 모임 피드의 스와이프 힌트를 다시 안 보여주려는
   // 용도(2026-08-14, lib/boardIdentity.ts 참고).
   useEffect(() => { markBoardVisited() }, [])
+  useEffect(() => { warmNativeAdPool(getFeedNativeAdUnitId(), 'board-feed') }, [])
 
   /**
    * "토글 버튼으로 바로 올 수 있어요" 말풍선(2026-08-20 오너 지시).
@@ -317,7 +320,7 @@ export default function BoardListScreen() {
           keyExtractor={(post) => post.id}
           renderItem={({ item, index }) => <>
             <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} onChanged={refetchAll} onReply={() => setReplyPost(item)} />
-            {(index + 1) % 5 === 0 && index < posts.length - 1 && <BoardBannerAd slot="board_feed" />}
+            {(index + 1) % 5 === 0 && index < posts.length - 1 && <AdListItem slot="board-feed" variant={Math.floor(index / 5) % 2 === 0 ? 'thumb' : 'wide'} />}
           </>}
           contentContainerStyle={[wideContent, { flexGrow: 1, paddingBottom: (NEW_TABS_ENABLED ? 0 : insets.bottom) + FAB_BOTTOM_OFFSET + FAB_HEIGHT + AD_FAB_GAP }]}
           showsVerticalScrollIndicator={false}
