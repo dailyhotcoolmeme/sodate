@@ -1,0 +1,26 @@
+[
+  {
+    "file": "sogaetingmoa-1.3.0-21.aab",
+    "bytes": 112725475,
+    "sha256": "88df7cfc07262cb5b9b42de85eb1e8aa030744712471bdf0b2eb96df4e8768c6",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/reply-inline/sogaetingmoa-1.3.0-21.aab"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-21.apk",
+    "bytes": 38254826,
+    "sha256": "22694d4f37f303f379b791f83350cf69db74790c011a4af266d82b79a551a73f",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/reply-inline/sogaetingmoa-1.3.0-21.apk"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-27-device.ipa",
+    "bytes": 20754249,
+    "sha256": "e394a60dc097dcab1b15571b7cd78cb1ab8872d85ab4723e26f1020f29a6d143",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/reply-inline/sogaetingmoa-1.3.0-27-device.ipa"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-27-store.ipa",
+    "bytes": 28456530,
+    "sha256": "b0273bcaf7ac623e69a83faf24ac7217d456234de74492ef9565029b3ae33343",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/reply-inline/sogaetingmoa-1.3.0-27-store.ipa"
+  }
+]
