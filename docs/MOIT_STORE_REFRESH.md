@@ -166,3 +166,6 @@
 - 오너 스타일 정정: 일반 BannerAd가 아닌 소개팅 목록의 AdListItem 자체를 그대로 사용한다. 글 5개마다 썸네일형(thumb)·큰 이미지형(wide)을 번갈아 배치하고 기존 ‘광고’ 표시는 유지한다.
 - 기존 등록된 네이티브 피드 광고 단위로 요청하며 사전 로딩 풀을 함께 사용한다. 커뮤니티 추적 슬롯은 board-feed다. 배너 전용 단위를 NativeAd 요청에 잘못 사용하지 않는다. 이번 작업에서 새 광고 단위를 콘솔에 만들지는 않았다.
 - 하단 BoardBannerAd와 상단 BannerCarousel은 유지한다. Android 23 / iOS 29 로컬 빌드, OTA·스토어 업로드·심사 제출·출시 없음.
+- 타입 검사와 기존 43개 테스트 통과. Android APK/AAB, iOS 스토어용·기기용 IPA 생성 완료. 이번 스타일 보완 산출물은 로컬에 보관하며 R2 새 URL을 게시하지 않았다.
+- Galaxy Note10 빌드 23 업데이트 설치 및 버전 확인. 커뮤니티 5번째 글 다음에 실제 광고가 이미지·광고 배지·광고주·제목·설명·버튼을 포함한 카드로 표시되는 것을 실기기 스크린샷으로 확인했다. 광고를 클릭하지 않았다. 확인 화면은 sodate-builds/2026-12-07-feed-native/screenshots/android-native-ad.png.
+- iPhone 15 기기용 앱 설치 성공. devicectl 앱 조회로 소개팅모아 / com.sodate.app / 1.3.0 / Bundle Version 29 확인. 아이폰 광고 실화면 검수는 별도로 하지 않았다.
