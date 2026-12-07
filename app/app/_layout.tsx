@@ -6,9 +6,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 // 알려진 문제라(react-native#16826, 미해결) 이 라이브러리를 쓴다. 앱 전체를 감싸야
 // 화면들이 키보드 상태를 받아볼 수 있다.
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { View, Text, Image, StyleSheet, Dimensions, Platform } from 'react-native'
+import { View, Text, Image, StyleSheet, Platform } from 'react-native'
 import * as NavigationBar from 'expo-navigation-bar'
 import * as SystemUI from 'expo-system-ui'
+import * as SplashScreen from 'expo-splash-screen'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Notifications from 'expo-notifications'
 import { runPostOnboardingSetup } from '@/lib/initAds'
@@ -18,6 +19,9 @@ import { usePushNotification } from '@/hooks/usePushNotification'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { initAppUpdateChecker } from '@/lib/appUpdates'
 import ProfileSheet from '@/components/ProfileSheet'
+
+// 네이티브 아이콘 화면을 유지해 별도의 글자 로고가 끼어들지 않게 한다.
+SplashScreen.preventAutoHideAsync().catch(() => {})
 
 const ONBOARDING_KEY = 'sodate-onboarding-done'
 
@@ -34,9 +38,9 @@ export default function RootLayout() {
   // 앱을 강제 종료 안 하고 계속 켜둔 사용자도 OTA를 받게 — 포그라운드 전환마다 확인
   // (2026-08-14 오너 지시, lib/appUpdates.ts 참고).
   useEffect(() => initAppUpdateChecker(), [])
-  // 온보딩 판정 전까지 첫 프레임(홈 스켈레톤/온보딩 인디케이터)이 잠깐 보이지 않도록
-  // 스플래시와 동일한 화면으로 덮는다. 판정 끝나면 해제.
+  // 온보딩 이동이 정해질 때까지 네이티브 아이콘 화면을 유지한다.
   const [gateOff, setGateOff] = useState(false)
+  useEffect(() => { if (gateOff || !isSupabaseConfigured) SplashScreen.hideAsync().catch(() => {}) }, [gateOff])
 
   useEffect(() => {
     let alive = true
@@ -96,7 +100,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style="light" />
         <View style={styles.configErrorWrap}>
-          <Image source={require('../assets/logo-stack.png')} style={styles.splashLogo} resizeMode="contain" />
+          <Image source={require('../assets/icon.png')} style={styles.splashLogo} resizeMode="contain" />
           <Text style={styles.configErrorTitle}>서비스에 연결할 수 없습니다</Text>
           <Text style={styles.configErrorBody}>
             앱 설정에 문제가 있어 일정을 불러올 수 없습니다.{'\n'}
@@ -171,44 +175,13 @@ export default function RootLayout() {
       {/* 내 정보(나이·성별) 시트 — 전역 마운트. 어느 화면에서든 TopBar '내 정보'로 그 자리에서 열림 */}
       <ProfileSheet />
 
-      {/* 스플래시 연장 게이트 — 온보딩 판정 전 첫 프레임(동그라미 인디케이터 등)을 덮음.
-          logo-stack(app.json 미참조, fingerprint 영향 없음)을 사용 — splash-icon.png는
-          네이티브 빌드에 실제 반영되기 전까지 OTA 되돌림 대상이라 여기서 쓰면 안 됨
-          (2026-07-26: 되돌림 여파로 옛 플레이스홀더가 노출된 사고 재발 방지).
-          크기는 네이티브 스플래시와 이음새 없게 맞춤 — splash-icon.png는 1024 캔버스에
-          그림이 62%라 화면폭의 62%로 그려지므로, 여백 없는 logo-stack도 62%로 맞춘다. */}
-      {!gateOff && (
-        <View style={styles.splashGate} pointerEvents="none">
-          <Image
-            source={require('../assets/logo-stack-white.png')}
-            style={styles.splashLogo}
-            resizeMode="contain"
-          />
-        </View>
-      )}
     </SafeAreaProvider>
     </KeyboardProvider>
   )
 }
 
-// 네이티브 스플래시(splash-icon.png는 1024 캔버스에 그림이 33%)와 크기를 맞추기 위해
-// 화면폭의 33%로 고정. logo-stack.png는 여백이 없는 원본(429x698)이라 비율만 곱한다.
-// ⚠️ 2026-08-31 이름을 '모잇'으로 바꾸며 글자가 짧아져 그림 폭이 62% → 33%로 줄었다.
-//    두 값(여기와 splash-icon.png 안의 그림 비율)은 항상 같이 움직여야 이음새가 안 생긴다.
-const SPLASH_LOGO_W = Dimensions.get('window').width * 0.33
-
 const styles = StyleSheet.create({
-  splashGate: {
-    ...StyleSheet.absoluteFillObject,
-    // 네이티브 스플래시와 같은 색 — 다르면 그 경계에서 한 번 번쩍인다(2026-09-02 핑크로 변경).
-    backgroundColor: '#FF6B9D',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 999,
-  },
-  // ⚠️ width:'%' + aspectRatio 조합은 퍼센트가 안 풀려 이미지가 원본 크기(821dp,
-  // 화면폭의 2배 이상)로 터져나옴 — 2026-07-28 실제 사고. 화면폭에서 직접 계산할 것.
-  splashLogo: { width: SPLASH_LOGO_W, height: SPLASH_LOGO_W * (698 / 429) },
+  splashLogo: { width: 200, height: 200 },
   configErrorWrap: {
     flex: 1,
     backgroundColor: '#0F0F0F',

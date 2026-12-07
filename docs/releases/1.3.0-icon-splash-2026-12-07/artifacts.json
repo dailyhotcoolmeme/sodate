@@ -1,0 +1,26 @@
+[
+  {
+    "file": "sogaetingmoa-1.3.0-15.aab",
+    "bytes": 112723853,
+    "sha256": "bf3894e5449141f7cb7713e760f7a1114eb035c3bad33296334282d7f3348119",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/icon-splash/sogaetingmoa-1.3.0-15.aab"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-15.apk",
+    "bytes": 38252814,
+    "sha256": "c2e36b7e4b409624e2f55c5f434b7e5db955acba148f44cc8d507751e0a73fc9",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/icon-splash/sogaetingmoa-1.3.0-15.apk"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-21-device.ipa",
+    "bytes": 20753225,
+    "sha256": "164ff92b86e033728a9738363b9504a51e084dda565233b3c847552a654b0103",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/icon-splash/sogaetingmoa-1.3.0-21-device.ipa"
+  },
+  {
+    "file": "sogaetingmoa-1.3.0-21-store.ipa",
+    "bytes": 28455510,
+    "sha256": "3ca1fdb2d461ae70815201f95c1fa4244fa4f5d253992f65c02f42112607b6ca",
+    "url": "https://sodate-admin.pages.dev/media/releases/2026-12-07/icon-splash/sogaetingmoa-1.3.0-21-store.ipa"
+  }
+]

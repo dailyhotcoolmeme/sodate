@@ -9,18 +9,13 @@
     ],
     "orientation": "portrait",
     "_comment_backgroundColor": "네이티브 창/루트뷰 배경. 없으면 스플래시가 끝나고 JS 첫 프레임이 그려지기 전까지 시스템 기본 배경(라이트모드=흰색)이 잠깐 보인다(2026-07-28 오너 지적). 스플래시와 같은 색으로 맞춰 이음새를 없앤다. expo-system-ui가 이 값을 네이티브에 반영한다.",
-    "backgroundColor": "#FF6B9D",
+    "backgroundColor": "#EA6491",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FF6B9D"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sodate.app",
-      "buildNumber": "20",
+      "buildNumber": "21",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "ko",
@@ -42,7 +37,7 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 14
+      "versionCode": 15
     },
     "plugins": [
       "expo-router",
@@ -114,6 +109,19 @@
           "enforceContrast": false,
           "style": "light"
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#EA6491",
+          "dark": {
+            "image": "./assets/icon.png",
+            "backgroundColor": "#EA6491"
+          }
+        }
       ]
     ],
     "scheme": "sodate",
@@ -124,7 +132,7 @@
       }
     },
     "owner": "dailyhotcoolmeme",
-    "runtimeVersion": "1.3.0-moit1",
+    "runtimeVersion": "1.3.0-moit2",
     "updates": {
       "url": "https://u.expo.dev/1b634f2b-480e-4108-b994-c92c3a0dc4b4",
       "fallbackToCacheTimeout": 0,
