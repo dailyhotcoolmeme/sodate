@@ -35,7 +35,7 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
   return <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={close} onShow={() => input.current?.focus()}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.backdrop}>
       <TouchableOpacity style={s.dismiss} onPress={close} accessibilityLabel="답글 닫기" />
-      <View style={[s.sheet, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[s.sheet, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 24) }]}>
         <View style={[s.header, { borderBottomColor: colors.divider }]}>
           <TouchableOpacity onPress={close} accessibilityLabel="취소"><Text style={{ color: colors.textSecondary }}>취소</Text></TouchableOpacity>
           <Text style={{ color: colors.textPrimary, fontWeight: '700', fontSize: 16 }}>{isSecret ? '비밀 답글' : '답글'}</Text><View style={{ width: 28 }} />
@@ -46,12 +46,12 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
           <View style={[s.reply, { borderLeftColor: colors.divider }]}>
             <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{nickname}</Text>
             <Text style={{ color: colors.textTertiary, fontSize: 12, marginTop: 3 }}>{post.nickname}님에게 답글</Text>
-            <TextInput ref={input} multiline maxLength={2000} value={draft} onChangeText={setDraft} onContentSizeChange={event => setInputHeight(Math.max(44, Math.min(160, event.nativeEvent.contentSize.height)))} editable={!sending} placeholder="답글 남기기" placeholderTextColor={colors.textTertiary} style={[s.input, { color: colors.textPrimary, height: inputHeight }]} accessibilityLabel="답글 내용" />
+            <View style={s.composer}>
+              <TextInput ref={input} multiline underlineColorAndroid="transparent" autoCorrect={false} spellCheck={false} maxLength={2000} value={draft} onChangeText={setDraft} onContentSizeChange={event => setInputHeight(Math.max(44, Math.min(160, event.nativeEvent.contentSize.height)))} editable={!sending} placeholder="답글 남기기" placeholderTextColor={colors.textTertiary} style={[s.input, { color: colors.textPrimary, height: inputHeight, textAlignVertical: inputHeight > 44 ? 'top' : 'center' }]} accessibilityLabel="답글 내용" />
+              <TouchableOpacity accessibilityLabel="답글 게시" disabled={!draft.trim() || nickname.length < 2 || sending} onPress={send} style={[s.send, { backgroundColor: colors.textPrimary, opacity: draft.trim() && nickname.length >= 2 ? 1 : 0.4 }]}><Text style={{ color: colors.background, fontSize: 14, fontWeight: '700' }}>게시</Text></TouchableOpacity>
+            </View>
           </View>
         </ScrollView>
-        <View style={s.footer}>
-          <TouchableOpacity accessibilityLabel="답글 게시" disabled={!draft.trim() || nickname.length < 2 || sending} onPress={send} style={[s.send, { backgroundColor: colors.textPrimary, opacity: draft.trim() && nickname.length >= 2 ? 1 : 0.4 }]}><Text style={{ color: colors.background, fontSize: 14, fontWeight: '700' }}>게시</Text></TouchableOpacity>
-        </View>
         <LoadingOverlay visible={sending} />
       </View>
     </KeyboardAvoidingView>
@@ -65,7 +65,7 @@ const s = StyleSheet.create({
   content: { flexGrow: 0, flexShrink: 1 },
   contentInset: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4 },
   reply: { marginTop: 12, marginLeft: 4, borderLeftWidth: 2, paddingLeft: 14 },
-  input: { fontSize: 15, lineHeight: 22, textAlignVertical: 'top', paddingTop: 8, paddingBottom: 8 },
-  footer: { paddingHorizontal: 18, paddingTop: 4, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
+  input: { flex: 1, fontSize: 15, lineHeight: 22, paddingVertical: 0, includeFontPadding: false },
   send: { minWidth: 72, paddingHorizontal: 20, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 })
