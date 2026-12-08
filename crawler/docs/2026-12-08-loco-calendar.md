@@ -21,4 +21,8 @@
 ## 검증
 - 공식 원본 달력의 실제 로컬 OCR: 세 방식 12/11/12건, 합의 12건. 원본과 전건 일치.
 - 로꼬 관련 30개 테스트 및 전체 266개 테스트 통과. 크리스마스 예외·월 불명/충돌·시각 충돌·단일 인식 거부·요일 불일치·부분 수집/verified/삭제 보호 포함.
-- 서버 실행 및 실제 DB 반영 결과는 아래 후속 검증에 기록한다.
+- SSH 원격 main에 8871972 반영 후 기존 loco-recover.yml 실행: https://github.com/dailyhotcoolmeme/sodate/actions/runs/48018751184
+- 17:25 KST 서버 실제 OCR은 세 방식 12/10/12건, 합의 12건. 공통 run/save 경로 결과 `success`, 신규 8 / 처리 4 / 삭제 0 / 실패 0. DB 최신 crawl_logs에 events_found=12, error_message=null 확인.
+- 실행 내부 전후 비교 `LOCO_PRESERVATION 9 unchanged; deleted=0`. 기존 미확인/과거 9행 전 필드 불변. 추가로 기존 전체 13행의 ID·일시·지역·URL·verified·활성/마감·성별 가격 불변을 대조했다(날짜 문자열은 API별 표기를 정규화).
+- 앱과 동일한 anon 공개 조회에서 미래 12건의 날짜·시간을 위 원본 표와 전 건 대조했고 일치했다. 신규 8건이 실제 공개 조회된다. 잘못 마감된 회차 0건.
+- 최신 실제 DB를 기존 watchdog.check_failing_crawls에 전달한 읽기 전용 재점검에서 로꼬 경보 0건. 메일 억제/지문/등급/기존 로그를 변경하지 않고 수집 성공으로 경보 조건을 해소했다. 추가 메일을 수동 발송하지 않았다.
