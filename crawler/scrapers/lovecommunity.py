@@ -250,7 +250,7 @@ class LovecommunityLoco(BaseScraper):
         self.logger.info('로꼬 상품 지점 대조: idx=%s region=%s', idx, region)
         if region:
             now = datetime.now(KST).replace(tzinfo=None)
-            schedules = read_roster_schedules(soup, now, self.logger)
+            schedules = read_roster_schedules(soup, now, self.logger, expected_dates=widget)
             for venue, dt in sorted(schedules):
                 if venue != region or (dt.month, dt.day) not in widget:
                     continue

@@ -7,6 +7,9 @@ from scrapers.lovecommunity import LovecommunityLoco
 
 def main():
     scraper = LovecommunityLoco()
+    # 수동 복구 검증은 완전 수집이어도 기존 행/이미지를 삭제하지 않는다.
+    # 정기 수집의 기존 정리 정책과 별개로, 이번 실행은 확인 값 갱신만 수행한다.
+    scraper.cleanup_skip_reason = '로꼬 수동 복구 검증: 기존 행·이미지 전체 보존'
     save = scraper.save_events
 
     def guarded_save(events):

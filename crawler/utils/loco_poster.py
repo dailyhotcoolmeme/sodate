@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 import httpx
 from PIL import Image
+from utils.loco_calendar import read_calendar_schedules
 
 LINE = re.compile(r'(\d{1,2})[./](\d{1,2})\s*\(([월화수목금토일])\)\s*(사당|수원)점\s*(\d{1,2})\s*:\s*(\d{2})\s*[-~–]\s*\d{1,2}\s*:\s*\d{2}')
 
@@ -45,7 +46,7 @@ def agreed_schedule(texts, now):
 
 
 
-def read_roster_schedules(soup, now, logger):
+def read_roster_schedules(soup, now, logger, expected_dates=()):
     if not shutil.which('tesseract'):
         logger.warning('로꼬 명단 OCR 미설치 — 시각 추정 없이 본문만 사용')
         return set()
@@ -60,6 +61,11 @@ def read_roster_schedules(soup, now, logger):
             if len(response.content) > 15_000_000:
                 continue
             im = Image.open(io.BytesIO(response.content))
+            if expected_dates and 800 <= im.width <= 2000 and .7 <= im.height/im.width < 2:
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory).resolve() / 'calendar.png'
+                    result.update(read_calendar_schedules(im, path, now, expected_dates, logger))
+                continue
             # 현재 공식 명단은 4회차를 세로로 배치한다. 작은 달력·긴 안내 이미지는 제외
             if not (800 <= im.width <= 2000 and 2 <= im.height / im.width <= 7):
                 continue
@@ -126,4 +132,6 @@ def read_roster_schedules(soup, now, logger):
                 result.update(agreed)
         except Exception as error:
             logger.warning('로꼬 명단 OCR 실패: %s', type(error).__name__)
-    return result
+    # 명단과 달력의 같은 지점·날짜 시각이 충돌해도 한쪽을 임의 선택하지 않는다.
+    return {pair for pair in result if len({dt for venue, dt in result
+            if venue == pair[0] and dt.date() == pair[1].date()}) == 1}
