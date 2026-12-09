@@ -15,15 +15,18 @@
 import json
 import re
 from datetime import datetime
+from urllib.parse import urlparse
 
 import httpx
 
 from .base_scraper import BaseScraper
 from models.event import EventModel
 from utils.security import sanitize_text
+from utils.date_filter import KST
 
 PROFILE_URL = 'https://www.instagram.com/otr.lounge_/'   # 아웃링크 전용(수집엔 안 씀)
 LINK_HUB_URL = 'https://linkfly.to/offtherecord'
+APPLICATION_URL = 'https://apply.otrlounge.com'
 # linkfly 본문이 담긴 JSON. 페이지 HTML의 "bio":{"id":"..."} 에서 이 id를 뽑아 조립한다.
 LINK_JSON_URL = 'https://fly.linkcdn.cc/upload/lnkcmpts/{linkid}.json'
 _LINKID_RE = re.compile(r'"bio"\s*:\s*\{\s*"id"\s*:\s*"([A-Za-z0-9]+)"')
@@ -58,9 +61,20 @@ class OtrLoungeScraper(BaseScraper):
         self.empty_source_confirmed = False
         self.collection_complete = True
         self.DELETE_STALE = True
+        self.partial_reason = None
+        self.application_url = None
         buttons = self._fetch_buttons()
         if not buttons:
             return []
+        if self.application_url:
+            try:
+                return self._fetch_application_events()
+            except Exception as error:
+                self.partial_reason = '오프더레코드 공식 신청사이트 조회/파싱 실패'
+                self.collection_complete = False
+                self.DELETE_STALE = False
+                self.logger.error('%s: %s', self.partial_reason, error)
+                return []
         # 실제 원본이 정상 조회됐고, 알려진 비일정 버튼만 남은 경우에 한정한다.
         # 새 형식/알 수 없는 버튼/조회 실패는 이 표식을 붙이지 않아 계속 경보 대상이다.
         self.empty_source_confirmed = len(buttons) == 3 and set(buttons) == {
@@ -128,6 +142,72 @@ class OtrLoungeScraper(BaseScraper):
         self.logger.info(f'오프더레코드 {len(events)}개 이벤트 파싱')
         return events
 
+    def _fetch_application_events(self) -> list[EventModel]:
+        """공식 링크 버튼이 가리킨 사이트의 공개 모집회차만 조회한다(신청 POST 없음)."""
+        page = httpx.get(self.application_url, timeout=20, follow_redirects=True)
+        page.raise_for_status()
+        match = re.search(r"\bSCRIPT_URL\s*:\s*['\"](https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec)['\"]", page.text)
+        if not match:
+            raise ValueError('실제 모집회차 API 설정 없음 — 예시 DEMO는 사용하지 않음')
+        response = httpx.get(match.group(1), params={'action': 'cohorts'},
+                             timeout=25, follow_redirects=True)
+        response.raise_for_status()
+        data = response.json()
+        if data.get('ok') is not True or not isinstance(data.get('cohorts'), list):
+            raise ValueError('공식 모집회차 API 정상 응답 아님')
+        rows = data['cohorts']
+        if not rows:
+            raise ValueError('신청사이트 모집회차 0건 — 기존 일정 확인 필요')
+        return self._parse_application_cohorts(rows)
+
+    def _parse_application_cohorts(self, rows: list[dict]) -> list[EventModel]:
+        events = []
+        now = datetime.now(KST).replace(tzinfo=None)
+        for row in rows:
+            try:
+                if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(row.get('date', ''))):
+                    raise ValueError('명시적 연월일 없음')
+                date = datetime.strptime(row['date'], '%Y-%m-%d')
+                clock = re.fullmatch(r'(오전|오후)\s*(\d{1,2})시(?:\s*(\d{1,2})분)?',
+                                     str(row.get('time', '')).strip())
+                if not clock:
+                    raise ValueError('명시적 오전/오후·시각 없음')
+                period, h, m = clock.groups()
+                hour, minute = int(h), int(m or 0)
+                if not 1 <= hour <= 12 or not 0 <= minute <= 59:
+                    raise ValueError('잘못된 시각')
+                hour = hour % 12 + (12 if period == '오후' else 0)
+                date = date.replace(hour=hour, minute=minute)
+                branch = str(row.get('branch', '')).strip()
+                region = {'종로':'종로', '을지로':'을지로', '연남동':'연남', '연남':'연남'}.get(branch)
+                if not region:
+                    raise ValueError('미확인 지점')
+                if date < now:
+                    continue  # 지난 원본 날짜를 임의로 내년으로 바꾸지 않는다.
+                # 기존 두 회차의 URL과 ID가 유지되도록 종전 날짜·시각 키를 사용한다.
+                url = f'{PROFILE_URL}#e={date:%m%d_%H%M}'
+                events.append(EventModel(
+                    title=sanitize_text(f'[오프더레코드] {region} 로테이션 소개팅', 80),
+                    description=sanitize_text(str(row.get('notice') or ''), 1000) or None,
+                    event_date=date, location_region=region, source_url=url,
+                    thumbnail_urls=[DEFAULT_THUMBNAIL],
+                ))
+            except (ValueError, TypeError, AttributeError) as error:
+                self.partial_reason = '오프더레코드 공식 신청사이트 일부 회차 미확인'
+                self.collection_complete = False
+                self.DELETE_STALE = False
+                self.logger.warning('%s: %s', self.partial_reason, error)
+        # 같은 식별자로 서로 다른 회차를 덮어쓰지 않는다.
+        from collections import Counter
+        counts = Counter(e.source_url for e in events)
+        if any(n > 1 for n in counts.values()):
+            self.partial_reason = '오프더레코드 신청 회차 식별자 충돌'
+            self.collection_complete = False
+            self.DELETE_STALE = False
+            events = [e for e in events if counts[e.source_url] == 1]
+        self.logger.info('오프더레코드 공식 신청사이트 %s개 회차 파싱', len(events))
+        return events
+
     def _fetch_buttons(self) -> list[str]:
         """linkfly 본문 JSON에서 버튼 라벨을 전부 걷어온다."""
         try:
@@ -154,10 +234,17 @@ class OtrLoungeScraper(BaseScraper):
             self.logger.error(f'오프더레코드 링크 모음 본문 파싱 실패: {e}')
             return []
 
+        buttons = [b for comp in comps for b in (comp.get('buttons') or [])]
+        for button in buttons:
+            url = str(button.get('link') or button.get('link1') or '')
+            parsed = urlparse(url)
+            if (button.get('title') or '').strip() == '신청 가능 일정✨' and (
+                    parsed.scheme == 'https' and parsed.hostname == 'apply.otrlounge.com'
+                    and parsed.path in ('', '/') and not parsed.query):
+                self.application_url = APPLICATION_URL
         labels = [
             (b.get('title') or '').strip()
-            for comp in comps
-            for b in (comp.get('buttons') or [])
+            for b in buttons
             if (b.get('title') or '').strip()
         ]
         if not labels:

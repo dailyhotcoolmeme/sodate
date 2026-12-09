@@ -140,4 +140,4 @@ def test_source_recheck_workflow_excludes_paid_crawl_and_followup_jobs():
     assert "inputs.yeonsoop_replay != true && inputs.otr_recheck != true" in source
     job=source.split('\n  otr_recheck:',1)[1]
     assert 'APIFY_TOKEN' not in job and 'main.py' not in job
-    assert 'OtrLoungeScraper().run()' in job
+    assert 'python recheck_otr.py' in job

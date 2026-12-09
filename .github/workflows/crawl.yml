@@ -345,7 +345,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           cd crawler
-          python -c "from scrapers.otr_lounge import OtrLoungeScraper; r = OtrLoungeScraper().run(); raise SystemExit(0 if r['status'] == 'success' else 1)"
+          python recheck_otr.py
 
   lovecasting_recheck:
     if: ${{ inputs.lovecasting_recheck == true && inputs.unibridge_recheck != true && inputs.loco_recheck != true }}
