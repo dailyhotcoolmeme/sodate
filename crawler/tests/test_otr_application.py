@@ -37,7 +37,8 @@ def test_actual_source_six_sessions_and_existing_url_keys_are_preserved():
                                 (18,20,0,'을지로'), (20,13,0,'종로'), (20,16,30,'종로')]
     assert events[1].source_url == PROFILE_URL+'#e=1213_1300'
     assert events[2].source_url == PROFILE_URL+'#e=1213_1630'
-    assert all(e.price_male is None and e.price_female is None for e in events)
+    assert all(e.price_male==65000 and e.price_female==65000 for e in events)
+    assert all(e.age_male=='28~34' and e.age_female=='25~31' for e in events)
     assert s.partial_reason is None
 
 
@@ -54,6 +55,14 @@ def test_explicit_past_year_is_not_changed_to_next_year():
     row = dict(DATA['cohorts'][0], date='2025-12-10')
     _, events = parse([row])
     assert events == []
+
+
+def test_missing_price_age_does_not_borrow_html_defaults_or_discounts():
+    row=dict(DATA['cohorts'][0],price={'early':47000},age={})
+    _, events=parse([row])
+    assert events[0].price_male is None and events[0].price_female is None
+    assert events[0].age_male is None and events[0].age_female is None
+    assert events[0].age_range_min is None
 
 
 def test_conflicting_sessions_never_share_an_existing_source_key():

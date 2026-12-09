@@ -48,6 +48,9 @@ _SCHEDULE_RE = re.compile(
 
 
 class OtrLoungeScraper(BaseScraper):
+    # 새 공식 모집 API의 명시적 정가만 쓴다. 옛 버튼/미공개 값은 기존 가격을 보존한다.
+    WRITES_PRICE = True
+    PRESERVE_MISSING_PRICES = True
     # linkfly 버튼 목록이 곧 전체 일정 정본이라(업체가 회차를 내리면 버튼도 사라진다)
     # 이번 크롤에 없는 회차는 지워도 안전하다. 유니브리지소셜과 같은 이유이며, 지역
     # 표기 변경으로 옛 source_url 행이 남아 앱에 중복 노출되는 것도 이걸로 정리된다.
@@ -186,11 +189,28 @@ class OtrLoungeScraper(BaseScraper):
                     continue  # 지난 원본 날짜를 임의로 내년으로 바꾸지 않는다.
                 # 기존 두 회차의 URL과 ID가 유지되도록 종전 날짜·시각 키를 사용한다.
                 url = f'{PROFILE_URL}#e={date:%m%d_%H%M}'
+                price = row.get('price') or {}
+                regular = price.get('regular') if isinstance(price, dict) else None
+                regular = regular if type(regular) is int and 1000 <= regular <= 1000000 else None
+                age = row.get('age') or {}
+                ages = {}
+                if isinstance(age, dict):
+                    for gender, values in age.items():
+                        if (gender in ('남','여') and isinstance(values,list) and len(values)==2
+                                and all(type(y) is int and 18 <= now.year-y <= 100 for y in values)):
+                            ages[gender] = sorted(now.year-y for y in values)
+                lo = min(a[0] for a in ages.values()) if len(ages)==2 else None
+                hi = max(a[1] for a in ages.values()) if len(ages)==2 else None
                 events.append(EventModel(
                     title=sanitize_text(f'[오프더레코드] {region} 로테이션 소개팅', 80),
                     description=sanitize_text(str(row.get('notice') or ''), 1000) or None,
                     event_date=date, location_region=region, source_url=url,
                     thumbnail_urls=[DEFAULT_THUMBNAIL],
+                    price_male=regular, price_female=regular,
+                    age_male='~'.join(map(str,ages['남'])) if '남' in ages else None,
+                    age_female='~'.join(map(str,ages['여'])) if '여' in ages else None,
+                    age_range_min=lo, age_range_max=hi,
+                    age_group_label=f'{lo}~{hi}세' if lo is not None else None,
                 ))
             except (ValueError, TypeError, AttributeError) as error:
                 self.partial_reason = '오프더레코드 공식 신청사이트 일부 회차 미확인'
