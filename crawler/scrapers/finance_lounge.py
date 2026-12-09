@@ -23,7 +23,7 @@ from .base_scraper import BaseScraper
 from models.event import EventModel
 from utils.security import sanitize_text
 from utils.region import resolve_region
-from utils.r2_client import upload_bytes
+from utils.r2_client import upload_bytes, object_exists, PUBLIC_MEDIA_BASE
 
 NOTION_URL = 'https://app.notion.com/p/36116a6b5cf6802fbdf7f5671bf6dd93'
 INSTAGRAM_URL = 'https://www.instagram.com/finance.lounge2030/'
@@ -193,6 +193,14 @@ class FinanceLoungeScraper(BaseScraper):
                 page = context.new_page()
                 page.goto(NOTION_URL, timeout=30000, wait_until='domcontentloaded')
                 page.wait_for_timeout(7000)
+                try:
+                    # Notion은 이미지 src를 attachment:/data: 임시값에서 HTTP 프록시로
+                    # 나중에 바꾼다. 실제로 읽을 수 있는 원본이 준비된 뒤 수집한다.
+                    page.wait_for_function("""() => [...document.querySelectorAll('[data-block-id] img')]
+                        .every(img => /^https?:\\/\\//.test(img.src) && img.complete && img.naturalWidth > 1)""",
+                        timeout=12000)
+                except Exception:
+                    self.logger.warning('명단 이미지 일부 로딩 미완료 — 확인된 이미지/일정만 처리')
                 blocks = page.eval_on_selector_all(
                     '[data-block-id]',
                     '''els => els.map(e => {
@@ -200,7 +208,7 @@ class FinanceLoungeScraper(BaseScraper):
                         return {
                             text: (e.innerText || '').trim(),
                             has_img: !!img,
-                            img_src: img ? img.src : null,
+                            img_src: img && /^https?:\\/\\//.test(img.src) && img.complete && img.naturalWidth > 1 ? img.src : null,
                         };
                     })'''
                 )
@@ -214,15 +222,18 @@ class FinanceLoungeScraper(BaseScraper):
         self, src: str, month: int, day: int, hour: int, minute: int, region_raw: str
     ) -> Optional[str]:
         """노션 프록시 이미지 URL은 시간이 지나면 만료되므로 R2로 재호스팅한다.
-        키는 회차 식별자 기반 결정론적 해시 → 같은 회차는 항상 같은 키를 덮어써
-        크롤 때마다(참석자가 채워지며 이미지가 갱신돼도) 고아 오브젝트가 쌓이지 않는다."""
+        회차+원본 바이트 해시를 키에 포함해 immutable 캐시에 이전 명단이 남지 않게 한다.
+        바이트가 같으면 기존 객체를 재사용한다. 이전 객체를 파괴적으로 삭제하지 않는다."""
         try:
             resp = httpx.get(src, timeout=20, follow_redirects=True)
             resp.raise_for_status()
             if not resp.content:
                 return None
             h = hashlib.md5(f'{month:02d}{day:02d}_{hour:02d}{minute:02d}_{region_raw}'.encode()).hexdigest()[:10]
-            key = f'attendee/finance-lounge/{month:02d}{day:02d}_{hour:02d}{minute:02d}_{h}.png'
+            version = hashlib.sha256(resp.content).hexdigest()[:16]
+            key = f'attendee/finance-lounge/{month:02d}{day:02d}_{hour:02d}{minute:02d}_{h}_{version}.png'
+            if object_exists(key):
+                return f'{PUBLIC_MEDIA_BASE}/media/{key}'
             return upload_bytes(key, resp.content, content_type='image/png')
         except Exception as e:
             self.logger.warning(f'참석자 명단 이미지 재호스팅 실패({month}.{day} {hour}시): {e}')
