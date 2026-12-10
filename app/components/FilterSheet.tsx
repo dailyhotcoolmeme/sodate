@@ -307,7 +307,7 @@ export default function FilterSheet({ visible, onClose }: Props) {
           {/* 최근 필터 — 가로 스크롤 한 줄이라 접기 대상에서 제외 */}
           {recentFilters.length > 0 && (
             <Section title="최근 필터" styles={styles}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView horizontal disableScrollViewPanResponder showsHorizontalScrollIndicator={false}>
                 <View style={styles.chipRow}>
                   {recentFilters.map((f: FilterSnapshot) => (
                     <TouchableOpacity

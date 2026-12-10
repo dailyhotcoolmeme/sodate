@@ -12,9 +12,9 @@ beforeEach(() => {
   jest.spyOn(Animated, 'timing').mockImplementation((value: any, config: any) => ({ start: (cb?: any) => { value.setValue(config.toValue); cb?.({ finished: true }) }, stop: jest.fn(), reset: jest.fn() }))
 })
 afterEach(() => { act(() => jest.runOnlyPendingTimers()); jest.useRealTimers(); jest.restoreAllMocks() })
-function setup(contentHeight: number, busy = false) {
+function setup(contentHeight: number, busy = false, title = '테스트') {
   const close = jest.fn()
-  const screen = render(<BottomSheetFrame title="테스트" onClose={close} busy={busy} footer={<View />}><Text>본문</Text></BottomSheetFrame>)
+  const screen = render(<BottomSheetFrame title={title} onClose={close} busy={busy} footer={<View />}><Text>본문</Text></BottomSheetFrame>)
   fireEvent(screen.getByLabelText('팝업 바깥 영역 닫기').parent!, 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } })
   fireEvent(screen.getByTestId('sheet-header'), 'layout', { nativeEvent: { layout: { height: 70 } } })
   fireEvent(screen.getByTestId('sheet-footer'), 'layout', { nativeEvent: { layout: { height: 90 } } })
@@ -96,4 +96,77 @@ it('dismisses an open keyboard and the short sheet in the same downward title dr
   })
   expect(require('react-native-keyboard-controller').KeyboardController.dismiss).toHaveBeenCalled()
   expect(screen.close).toHaveBeenCalledTimes(1)
+})
+
+it('counts the downward body movement that occurred before ScrollView handed over the responder', () => {
+  const screen = setup(100, false, '프로필 이미지')
+  const sheet = screen.getByTestId('bottom-sheet')
+  const list = screen.getByTestId('sheet-scroll')
+  act(() => {
+    sheet.props.onStartShouldSetResponderCapture(touch(20, 1))
+    fireEvent(list, 'touchStart', touch(20, 1))
+    const moved = touch(140, 20)
+    expect(sheet.props.onMoveShouldSetResponderCapture(moved)).toBe(true)
+    // Native PanResponder resets dy to zero on grant. No second move is required.
+    sheet.props.onResponderGrant(moved)
+    sheet.props.onResponderRelease(moved)
+  })
+  expect(screen.close).toHaveBeenCalledTimes(1)
+})
+
+it('lets the body yield its gesture and disables native scrolling while the sheet is dragged', () => {
+  const screen = setup(650)
+  expect(screen.getByTestId('sheet-scroll').props.disableScrollViewPanResponder).toBe(true)
+  const sheet = screen.getByTestId('bottom-sheet')
+  act(() => {
+    sheet.props.onStartShouldSetResponderCapture(touch(20, 1))
+    fireEvent(screen.getByTestId('sheet-scroll'), 'touchStart', touch(20, 1))
+    sheet.props.onMoveShouldSetResponderCapture(touch(140, 20))
+    sheet.props.onResponderGrant(touch(140, 20))
+  })
+  expect(screen.getByTestId('sheet-scroll').props.scrollEnabled).toBe(false)
+  act(() => sheet.props.onResponderRelease(touch(140, 20)))
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('중간 높이')
+  expect(screen.getByTestId('sheet-scroll').props.scrollEnabled).toBe(true)
+  expect(screen.close).not.toHaveBeenCalled()
+})
+
+it('hands a scrolled list over at the top in the same gesture, without counting the consumed scroll distance', () => {
+  const screen = setup(650)
+  const sheet = screen.getByTestId('bottom-sheet'), list = screen.getByTestId('sheet-scroll')
+  act(() => {
+    fireEvent.scroll(list, { nativeEvent: { contentOffset: { y: 80 } } })
+    sheet.props.onStartShouldSetResponderCapture(touch(20, 1))
+    fireEvent(list, 'touchStart', touch(20, 1))
+    expect(sheet.props.onMoveShouldSetResponderCapture(touch(60, 10))).toBe(false)
+    fireEvent.scroll(list, { nativeEvent: { contentOffset: { y: 0 } } })
+    const moved = touch(170, 20)
+    expect(sheet.props.onMoveShouldSetResponderCapture(moved)).toBe(true)
+    sheet.props.onResponderGrant(moved)
+    sheet.props.onResponderRelease(moved)
+  })
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('중간 높이')
+  expect(screen.close).not.toHaveBeenCalled()
+})
+
+it('does not collapse for a slow gesture mostly consumed by scrolling, or steal footer button gestures', () => {
+  const screen = setup(650)
+  const sheet = screen.getByTestId('bottom-sheet'), list = screen.getByTestId('sheet-scroll')
+  act(() => {
+    fireEvent.scroll(list, { nativeEvent: { contentOffset: { y: 100 } } })
+    sheet.props.onStartShouldSetResponderCapture(touch(20, 1))
+    fireEvent(list, 'touchStart', touch(20, 1))
+    fireEvent.scroll(list, { nativeEvent: { contentOffset: { y: 0 } } })
+    const moved = touch(140, 1000)
+    expect(sheet.props.onMoveShouldSetResponderCapture(moved)).toBe(true)
+    sheet.props.onResponderGrant(moved)
+    sheet.props.onResponderRelease(moved)
+  })
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('펼침')
+  expect(screen.close).not.toHaveBeenCalled()
+  act(() => {
+    sheet.props.onStartShouldSetResponderCapture(touch(20, 30))
+    fireEvent(screen.getByTestId('sheet-footer'), 'touchStart')
+    expect(sheet.props.onMoveShouldSetResponderCapture(touch(140, 40))).toBe(false)
+  })
 })

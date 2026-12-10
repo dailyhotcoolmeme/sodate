@@ -19,10 +19,12 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
   const [detent, setDetent] = useState<SheetDetent>('expanded')
   const [keyboard, setKeyboard] = useState(false)
   const [closingUI, setClosingUI] = useState(false)
+  const [draggingUI, setDraggingUI] = useState(false)
   const position = useRef(new Animated.Value(0)).current
   const body = useRef<ScrollView>(null)
   const area = useRef<'header' | 'body' | 'footer'>('body')
   const bodyY = useRef(0), start = useRef(0), grantDy = useRef(0), dragging = useRef(false), closing = useRef(false)
+  const bodyStartY = useRef(0), capturedDy = useRef(0)
   const frame = useRef<number | null>(null), mounted = useRef(true)
   const geometry = sheetGeometry(viewport, measure.header, measure.content, footer ? measure.footer : 0)
   const ready = measure.header > 0 && measure.content > 0 && (!footer || measure.footer > 0)
@@ -38,6 +40,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (frame.current !== null) cancelAnimationFrame(frame.current); position.stopAnimation() } }, [])
   useLayoutEffect(() => {
     closing.current = false; dragging.current = false; bodyY.current = 0
+    capturedDy.current = 0; bodyStartY.current = 0; setDraggingUI(false)
     setDetent('expanded'); position.setValue(0); body.current?.scrollTo({ y: 0, animated: false })
   }, [title])
   useLayoutEffect(() => {
@@ -66,28 +69,37 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
     }
   }
   const snapRef = useRef(snap); snapRef.current = snap
+  const shouldCapture = (_: unknown, g: { dx: number; dy: number }) => {
+    const value = latest.current
+    if (dragging.current || !captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, value.busy, value.keyboard)) return false
+    // PanResponder가 grant 직전에 dy를 0으로 만든다. 넘겨받기 전 이동을 보존한다.
+    // 본문의 기존 스크롤을 맨 위로 돌리는 데 쓴 거리는 시트 이동에서 제외한다.
+    capturedDy.current = area.current === 'body' ? Math.max(0, g.dy - bodyStartY.current) : g.dy
+    return true
+  }
+  const captureRef = useRef(shouldCapture); captureRef.current = shouldCapture
   const panConfig = useRef({
-    onStartShouldSetPanResponderCapture: () => { area.current = 'body'; return false },
-    onMoveShouldSetPanResponderCapture: (_: unknown, g: { dx: number; dy: number }) => !dragging.current && captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, latest.current.busy, latest.current.keyboard),
-    onMoveShouldSetPanResponder: (_: unknown, g: { dx: number; dy: number }) => !dragging.current && captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, latest.current.busy, latest.current.keyboard),
+    onStartShouldSetPanResponderCapture: () => { area.current = 'body'; capturedDy.current = 0; bodyStartY.current = bodyY.current; return false },
+    onMoveShouldSetPanResponderCapture: (_: unknown, g: { dx: number; dy: number }) => captureRef.current(_, g),
+    onMoveShouldSetPanResponder: (_: unknown, g: { dx: number; dy: number }) => captureRef.current(_, g),
     onPanResponderGrant: (_: unknown, g: { dy: number }) => {
-      dragging.current = true; grantDy.current = g.dy
-      position.stopAnimation(value => { start.current = value })
+      dragging.current = true; setDraggingUI(true); grantDy.current = g.dy
+      position.stopAnimation(value => { start.current = value; position.setValue(movedSheetOffset(value, capturedDy.current, 0, latest.current.geometry.expanded)) })
     },
-    onPanResponderMove: (_: unknown, g: { dy: number }) => position.setValue(movedSheetOffset(start.current, g.dy, grantDy.current, latest.current.geometry.expanded)),
+    onPanResponderMove: (_: unknown, g: { dy: number }) => position.setValue(movedSheetOffset(start.current, capturedDy.current + g.dy, grantDy.current, latest.current.geometry.expanded)),
     onPanResponderRelease: (_: unknown, g: { dy: number; vy: number }) => {
-      dragging.current = false
+      dragging.current = false; setDraggingUI(false)
       const value = latest.current
       if (value.keyboard) void KeyboardController.dismiss()
-      snapRef.current(releaseSheet(value.detent, g.dy - grantDy.current, g.vy, { ...value.geometry, hasMiddle: value.hasMiddle }))
+      snapRef.current(releaseSheet(value.detent, capturedDy.current + g.dy - grantDy.current, g.vy, { ...value.geometry, hasMiddle: value.hasMiddle }))
     },
     onPanResponderTerminationRequest: () => false,
-    onPanResponderTerminate: () => { dragging.current = false; snapRef.current(latest.current.detent) },
+    onPanResponderTerminate: () => { dragging.current = false; setDraggingUI(false); snapRef.current(latest.current.detent) },
   }).current
   const pan = useRef(PanResponder.create(panConfig)).current
   const handlePan = useRef(PanResponder.create({ ...panConfig,
-    onStartShouldSetPanResponder: () => !latest.current.busy,
-    onStartShouldSetPanResponderCapture: () => !latest.current.busy,
+    onStartShouldSetPanResponder: () => { area.current = 'header'; capturedDy.current = 0; return !latest.current.busy },
+    onStartShouldSetPanResponderCapture: () => { area.current = 'header'; capturedDy.current = 0; return !latest.current.busy },
   })).current
   const close = () => { if (!busy && !closing.current) onClose() }
   const middleOffset = geometry.expanded - geometry.middle
@@ -120,7 +132,8 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
         </View>
       </View>
       <ScrollView ref={body} testID="sheet-scroll" style={{ flexShrink: 1 }} contentContainerStyle={[s.content, contentStyle, !footer && { paddingBottom: insets.bottom + 12 }]}
-        scrollEnabled={scroll || hasMiddle || measure.content > viewport * 0.85 - measure.header - measure.footer}
+        disableScrollViewPanResponder
+        scrollEnabled={!draggingUI && (scroll || hasMiddle || measure.content > viewport * 0.85 - measure.header - measure.footer)}
         onTouchStart={() => { area.current = 'body' }} onScroll={e => { bodyY.current = Math.max(0, e.nativeEvent.contentOffset.y) }} scrollEventThrottle={16}
         onContentSizeChange={(_, content) => setMeasure(m => m.content === content ? m : ({ ...m, content }))}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>{children}</ScrollView>

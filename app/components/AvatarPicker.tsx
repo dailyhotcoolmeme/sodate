@@ -1,6 +1,6 @@
 import AppPopup from '@/components/AppPopup'
 import React, { useMemo } from 'react'
-import { View, Text, StyleSheet, Modal, Pressable, TouchableOpacity, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Image } from 'expo-image'
 import { useColors } from '@/hooks/useColors'
 import type { AppColors } from '@/constants/colors'
@@ -20,8 +20,8 @@ export default function AvatarPicker({ visible, onClose }: { visible: boolean; o
           <Text style={styles.sub}>마음에 드는 프로필을 골라보세요.</Text>
           <View>
             <View style={styles.grid}>
-              {AVATARS.map((a) => (
-                <TouchableOpacity key={a.id} style={styles.cell} onPress={() => choose(a.id)} activeOpacity={0.7}>
+              {AVATARS.map((a, index) => (
+                <TouchableOpacity key={a.id} accessibilityLabel={`프로필 이미지 ${index + 1}`} style={styles.cell} onPress={() => choose(a.id)} activeOpacity={0.7}>
                   <View style={[styles.tile, avatarId === a.id && styles.tileOn]}>
                     <Image source={a.source} style={styles.img} contentFit="contain" cachePolicy="memory-disk" />
                   </View>

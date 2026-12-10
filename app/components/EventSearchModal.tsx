@@ -78,7 +78,7 @@ export default function EventSearchModal({
                   <Text style={styles.clearAll}>전체 삭제</Text>
                 </TouchableOpacity>
               </View>
-              <ScrollView style={styles.recentList} keyboardShouldPersistTaps="handled" bounces={false}>
+              <View style={styles.recentList}>
                 {recent.map((term) => (
                   <View key={term} style={styles.recentRow}>
                     <TouchableOpacity style={styles.recentTermBtn} onPress={() => submit(term)} activeOpacity={0.7}>
@@ -90,7 +90,7 @@ export default function EventSearchModal({
                     </TouchableOpacity>
                   </View>
                 ))}
-              </ScrollView>
+              </View>
             </>
           )}
     </AppPopup>
