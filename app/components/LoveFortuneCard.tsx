@@ -13,6 +13,10 @@ export function cardLines(text: string, units = 23): string[] {
   if (line.trim()) lines.push(line.trim())
   return lines
 }
+export function cardDateLabel(date: string): string {
+  const weekday = '일월화수목금토'[new Date(`${date}T00:00:00Z`).getUTCDay()]
+  return `${date.replaceAll('-', '.')} (${weekday})`
+}
 export const LoveFortuneCard = forwardRef<Svg, { card: FortuneCardData; avatarUri?: string; logoUri?: string; width: number }>(
   function LoveFortuneCard({ card, avatarUri, logoUri, width }, ref) {
     const p = card.palette === 'blue'
@@ -28,10 +32,10 @@ export const LoveFortuneCard = forwardRef<Svg, { card: FortuneCardData; avatarUr
         <Circle cx="654" cy="55" r="112" fill={p.decoration} />
         <Circle cx="696" cy="234" r="49" fill={p.decoration} /></G>
       <Text x="44" y="66" fill={p.heading} fontSize="26" fontWeight="600">오늘의 연애운</Text>
-      <Text x="44" y="104" fill={p.secondary} fontSize="22">{card.date.replaceAll('-', '.')}</Text>
+      <Text x="44" y="104" fill={p.secondary} fontSize="22">{cardDateLabel(card.date)}</Text>
       <Text x="40" y="238" fill={p.accent} fontSize="124" fontWeight="800">{card.score}</Text>
       <Text x="211" y="233" fill={p.heading} fontSize="32" fontWeight="600">점</Text>
-      {!!avatarUri && <Image href={{ uri: avatarUri }} x="424" y="106" width="222" height="196" preserveAspectRatio="xMidYMid meet" />}
+      {!!avatarUri && <Image href={{ uri: avatarUri }} x="424" y="106" width="222" height="196" opacity={0.8} preserveAspectRatio="xMidYMid meet" />}
       <Text x="44" y="323" fill={p.text} fontSize="34" fontWeight="700">{card.title}</Text>
       {card.tags.map((tag, i) => <Text key={tag} x={44 + i * 300} y="369" fill={p.heading} fontSize="24">{tag}</Text>)}
       <Line x1="44" x2="676" y1="390" y2="390" stroke={p.line} />
