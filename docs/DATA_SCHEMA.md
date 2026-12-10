@@ -358,3 +358,11 @@ const THEMES = [
   '일반',      // 기본 대화형
 ] as const;
 ```
+
+## 2026-12-10 `community_daily_votes` — 소개팅 메인 일일 참여
+
+- `owner_token text`, `participation_day date` 복합 기본키. 기기 시크릿 원문이 아닌 SHA-256 해시를 사용한다.
+- `question_key text`, `option_id text`, `created_at timestamptz default now()`.
+- RLS 활성화, public/anon/authenticated 권한 없음. service_role만 SELECT/INSERT/UPDATE/DELETE. 앱은 `board` 서버로만 접근한다.
+- 신규 마이그레이션 `20261210100008_community_daily_votes.sql`. 동일 SQL에 기존 `board_posts(owner_token, created_at desc)`의 일반 글/비공지 부분 인덱스도 생성한다.
+- 새 public 표라고 앱 전체에 권한을 열지 않는다. 자세한 참여/노출 기준은 `docs/PARTICIPATION_GATE.md` 참조.

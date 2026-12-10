@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react'
-import { View, TextInput, TouchableOpacity, StyleSheet, Keyboard, BackHandler, Platform } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Keyboard, BackHandler, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useColors } from '@/hooks/useColors'
@@ -14,7 +14,7 @@ import EmojiPicker, { insertEmojiAtSelection, type EmojiSelection } from './Emoj
 
 // Keep an unfinished message across tab switches; write only on an explicit send.
 let retainedDraft = ''
-export default function BoardComposer({ onSent }: { onSent: () => void }) {
+export default function BoardComposer({ onSent, submitLabel }: { onSent: (postId?: string) => void; submitLabel?: string }) {
   const colors = useColors()
   const router = useRouter()
   const [draft, setDraft] = useState(retainedDraft)
@@ -84,7 +84,7 @@ export default function BoardComposer({ onSent }: { onSent: () => void }) {
       setEmojiOpen(false)
       setInputHeight(40)
       Keyboard.dismiss()
-      onSent()
+      onSent(result.id)
     } catch {
       Alert.alert('알림', '등록하지 못했어요. 연결을 확인하고 다시 시도해주세요.')
     } finally {
@@ -94,7 +94,7 @@ export default function BoardComposer({ onSent }: { onSent: () => void }) {
   }
   const enabled = !!draft.trim() && !sending
   return <>
-    <View style={[s.bar, { backgroundColor: colors.background, borderTopColor: colors.divider }]}>
+    <View style={[s.bar, { backgroundColor: submitLabel ? colors.surface : colors.background, borderTopColor: submitLabel ? 'transparent' : colors.divider }]}>
       {emojiOpen && <EmojiPicker onSelect={chooseEmoji} onClose={() => setEmojiOpen(false)} disabled={sending} />}
       <View style={[s.field, { backgroundColor: `${colors.primary}${colors.background === '#0F0F0F' ? '1A' : '14'}` }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="이모지 선택" accessibilityState={{ expanded: emojiOpen, disabled: sending }}
@@ -111,12 +111,17 @@ export default function BoardComposer({ onSent }: { onSent: () => void }) {
           onContentSizeChange={e => setInputHeight(Math.max(40, Math.min(132, e.nativeEvent.contentSize.height)))}
           style={[s.input, { color: colors.textPrimary, height: inputHeight, textAlignVertical: inputHeight > 40 ? 'top' : 'center' }]}
         />
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="한마디 전송" accessibilityState={{ disabled: !enabled }}
+        {!submitLabel && <TouchableOpacity accessibilityRole="button" accessibilityLabel="한마디 전송" accessibilityState={{ disabled: !enabled }}
           disabled={!enabled} onPress={() => { void send() }} activeOpacity={0.75}
           style={[s.send, { backgroundColor: colors.primary, opacity: enabled ? 1 : 0.6 }]}>
           <Ionicons name="arrow-up" size={22} color="#fff" />
-        </TouchableOpacity>
+        </TouchableOpacity>}
       </View>
+      {!!submitLabel && <TouchableOpacity accessibilityRole="button" accessibilityLabel={submitLabel} accessibilityState={{ disabled: !enabled }}
+        disabled={!enabled} onPress={() => { void send() }} activeOpacity={0.75}
+        style={[s.labeledSend, { backgroundColor: colors.primary, opacity: enabled ? 1 : 0.6 }]}>
+        <Text style={s.labeledSendText}>{submitLabel}</Text>
+      </TouchableOpacity>}
     </View>
     <LoadingOverlay visible={sending} />
   </>
@@ -127,4 +132,6 @@ const s = StyleSheet.create({
   emojiToggle: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, fontSize: 15, lineHeight: 22, paddingVertical: 9, includeFontPadding: false },
   send: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  labeledSend: { minHeight: 46, borderRadius: 14, marginTop: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
+  labeledSendText: { color: '#fff', fontSize: 14, fontWeight: '700' },
 })

@@ -49,6 +49,10 @@ import { warmNativeAdPool, getFeedNativeAdUnitId } from '@/lib/ads'
 import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from '@/lib/eventSearchHistory'
 import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
 import { confirmFavorite } from '@/lib/confirmToggle'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { useParticipationGate } from '@/hooks/useParticipationGate'
+import HomeCommunityCard from '@/components/HomeCommunityCard'
+import { FREE_EVENT_COUNT, koreaDay } from '@/lib/participation'
 
 type SortOption = { id: FilterState['sortBy']; label: string }
 const SORT_OPTIONS: SortOption[] = [
@@ -68,6 +72,7 @@ const AD_INTERVAL_CARD = 3
 type ListRow =
   | { type: 'event'; event: import('@/lib/supabase').EventWithCompany }
   | { type: 'ad'; key: string; adIndex: number }
+  | { type: 'participation'; requiresUnlock: boolean }
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets()
@@ -76,6 +81,17 @@ export default function HomeScreen() {
   const [search, setSearch] = useState('')
   const [searchModalVisible, setSearchModalVisible] = useState(false)
   const { events, loading, loadingMore, hasMore, error, refetch, loadMore } = useEvents(search)
+  const participation = useParticipationGate()
+  const gateVisible = participation.locked && (events.length > FREE_EVENT_COUNT || (events.length === FREE_EVENT_COUNT && hasMore))
+  const gateShownDay = useRef('')
+  const gateView = useRef(({ viewableItems }: { viewableItems: any[] }) => {
+    const day = koreaDay()
+    if (gateShownDay.current !== day && viewableItems.some(v => v.isViewable && v.item?.type === 'participation' && v.item.requiresUnlock)) {
+      gateShownDay.current = day
+      track('participation_gate_view')
+    }
+  }).current
+  const gateViewConfig = useRef({ itemVisiblePercentThreshold: 25 }).current
   // 당김 표시는 다른 앱처럼 잠깐 붙잡아 둔다(거리는 iOS 기본값 그대로)
   const { refreshing, onRefresh } = useRefreshIndicator(loading, refetch)
   const [filterVisible, setFilterVisible] = useState(false)
@@ -674,21 +690,23 @@ export default function HomeScreen() {
     const interval = viewMode === 'card' ? AD_INTERVAL_CARD : AD_INTERVAL
     const FIRST_IDX = firstAfter - 1
     let adIndex = 0
-    events.forEach((ev, i) => {
+    const visibleEvents = participation.locked ? events.slice(0, FREE_EVENT_COUNT) : events
+    visibleEvents.forEach((ev, i) => {
       rows.push({ type: 'event', event: ev })
       // 첫 광고는 firstAfter번째 뒤, 이후는 그로부터 interval 간격. 마지막 항목 뒤에는 안 넣음.
       const isAdSlot = i >= FIRST_IDX && (i - FIRST_IDX) % interval === 0
-      if (isAdSlot && i < events.length - 1) {
+      if (isAdSlot && i < visibleEvents.length - 1) {
         rows.push({ type: 'ad', key: `ad-${i}`, adIndex: adIndex++ })
       }
+      if (i === Math.min(FREE_EVENT_COUNT, visibleEvents.length) - 1) rows.push({ type: 'participation', requiresUnlock: gateVisible })
     })
     // 필터 결과가 interval보다 짧으면 위 로직이 광고를 하나도 못 넣음
     // → 결과가 2개 이상인데 광고가 없으면 결과 끝에 광고 1개 보장(수익 누락 방지)
-    if (events.length >= 2 && !rows.some((r) => r.type === 'ad')) {
+    if (visibleEvents.length >= 2 && !rows.some((r) => r.type === 'ad')) {
       rows.push({ type: 'ad', key: 'ad-tail', adIndex: adIndex++ })
     }
     return rows
-  }, [events, viewMode])
+  }, [events, viewMode, participation.locked, gateVisible])
 
   return (
     <SwipeSegment current="event">
@@ -852,7 +870,13 @@ export default function HomeScreen() {
           onLayout={(e) => { if (Platform.OS === 'android') setAndroidListHeight(e.nativeEvent.layout.height) }}
           scrollEventThrottle={100}
           data={listData}
+          renderScrollComponent={props => <KeyboardAwareScrollView {...props} bottomOffset={80} />}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onViewableItemsChanged={gateView}
+          viewabilityConfig={gateViewConfig}
           renderItem={({ item }) => {
+            if (item.type === 'participation') return <HomeCommunityCard participation={participation} requiresUnlock={gateVisible} />
             if (item.type === 'ad') return <AdListItem variant={item.adIndex % 2 === 0 ? 'thumb' : 'wide'} />
             const ev = item.event
             return viewMode === 'card' ? (
@@ -869,20 +893,20 @@ export default function HomeScreen() {
               />
             )
           }}
-          keyExtractor={(item) => item.type === 'ad' ? item.key : item.event.id}
+          keyExtractor={(item) => item.type === 'ad' ? item.key : item.type === 'participation' ? 'participation-gate' : item.event.id}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           ListHeaderComponent={<BannerCarousel menu="dating" />}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponent={
-            loadingMore ? (
+            loadingMore && !gateVisible ? (
               <View style={{ paddingVertical: 24 }}>
                 <AppSpinner size={28} />
               </View>
             ) : null
           }
-          onEndReached={loadMore}
+          onEndReached={() => { if (!participation.locked || events.length < FREE_EVENT_COUNT) loadMore() }}
           onEndReachedThreshold={0.5}
           contentContainerStyle={{ paddingTop: 6, paddingBottom: insets.bottom + 16 }}
           showsVerticalScrollIndicator={true}

@@ -46,6 +46,9 @@ export type AnalyticsEventType =
   // 그래야 "몇 번 보이고 몇 번 눌렸나"가 나온다. properties: { banner_id, menu }
   | 'banner_impression'
   | 'banner_click'
+  | 'participation_gate_view'
+  | 'participation_complete'
+  | 'participation_error'
 
 interface AnalyticsPayload {
   event_type: AnalyticsEventType

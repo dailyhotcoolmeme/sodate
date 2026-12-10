@@ -27,6 +27,7 @@ it('posts the multiline message once, without a tag, and clears only on success'
   await act(async () => finish({ id: 'new' }))
   expect(screen.getByLabelText('오늘 한마디').props.value).toBe('')
   expect(sent).toHaveBeenCalledTimes(1)
+  expect(sent).toHaveBeenCalledWith('new')
 })
 it('retains the draft after errors and ignores whitespace-only sends', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
@@ -116,4 +117,8 @@ it('does not partly add an emoji when the draft reaches the maximum length', () 
   expect(screen.getByLabelText('오늘 한마디').props.value).toBe(text)
   fireEvent.press(screen.getByLabelText('이모지 선택 닫기'))
   expect(screen.queryByLabelText('이모지 선택 목록')).toBeNull()
+})
+it('uses the explicit public-post action for the participation gate and keeps the same emoji-only save behavior',async()=>{
+ ;(createPost as jest.Mock).mockResolvedValue({id:'gate-post'});const sent=jest.fn();const screen=render(<BoardComposer onSent={sent} submitLabel="익명으로 남기고 더 보기"/>);
+ fireEvent.changeText(screen.getByLabelText('오늘 한마디'),'😊');expect(screen.queryByLabelText('한마디 전송')).toBeNull();await act(async()=>fireEvent.press(screen.getByLabelText('익명으로 남기고 더 보기')));expect(createPost).toHaveBeenCalledWith({nickname:'기존 닉네임',title:'😊',content:'😊',tagId:null});expect(sent).toHaveBeenCalledTimes(1);
 })
