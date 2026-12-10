@@ -64,7 +64,6 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onMenu, onReply 
           <Text style={[s.time, { color: colors.textTertiary }]}>{relativeThreadTime(post.created_at)}</Text>
           <TouchableOpacity style={s.more} hitSlop={9} accessibilityLabel="글 메뉴" disabled={busy} onPress={() => onMenu(isMine)}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
         </View>
-        {!!post.board_tags?.label && <Text style={[s.tag, { color: colors.primary }]}>{post.board_tags.label}</Text>}
         <ThreadBody content={post.content} textStyle={[s.text, { color: colors.textPrimary }]} onPress={open} />
         {!!post.image_urls?.length && (post.content_hidden ? <Text style={[s.moreText, { color: colors.textTertiary }]}>첨부 검수 중</Text> : <TouchableOpacity onPress={open}><Image source={{ uri: post.image_urls[0] }} contentFit="cover" style={s.photo} /><Text style={[s.moreText, { color: colors.textTertiary }]}>{post.image_urls.length > 1 ? `사진 ${post.image_urls.length}장 보기` : '사진 보기'}</Text></TouchableOpacity>)}
         {!!post.content_below && <ThreadBody content={post.content_below} textStyle={[s.text, { color: colors.textPrimary }]} onPress={open} />}

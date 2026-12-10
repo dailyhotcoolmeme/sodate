@@ -7,28 +7,23 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, Modal, Pressable, 
 import { KeyboardAwareScrollView, KeyboardStickyView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Reanimated, { useAnimatedStyle } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
-import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router'
+import { Redirect, useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import LoadingOverlay from '@/components/LoadingOverlay'
 import { useColors } from '@/hooks/useColors'
 import type { AppColors } from '@/constants/colors'
-import { createPost, updatePost, getPostForEdit } from '@/lib/board'
+import { updatePost, getPostForEdit } from '@/lib/board'
 import { threadTitle } from '@/lib/threadPresentation'
-import { useBoardTags } from '@/hooks/useBoard'
 import { useBoardEditor, BoardEditorInput, BoardImageChips, useBoardLinks, BoardLinkChips, LinkInputModal } from '@/components/BoardEditor'
 import BoardRichEditor, { type RichEditorHandle } from '@/components/BoardRichEditor'
 import BoardRichToolbar, { type ToolbarButton } from '@/components/BoardRichToolbar'
 import type { RichEditorState } from '@/components/BoardRichEditorImpl'
-import PollEditor, { emptyPollDraft, durationToEndsAt, type PollDraft } from '@/components/PollEditor'
-import { createPoll } from '@/lib/boardPoll'
 import { VIDEO_ENABLED, pickCompressUploadVideo } from '@/lib/boardVideo'
 import { MAX_IMAGES, pickAndUpload, pickAndUploadMany } from '@/lib/boardImage'
 import { getLastNickname } from '@/lib/reviewIdentity'
-import { getTermsAgreed, setTermsAgreed } from '@/lib/boardIdentity'
 import { setUpdateHold } from '@/lib/appUpdates'
 import { wideContent } from '@/constants/layout'
 
-const TITLE_MAX = 60
 const CONTENT_MAX = 10000
 
 /** 커서와 키보드(도구줄 포함) 사이에 둘 여유 */
@@ -41,54 +36,24 @@ function normalizeUrl(raw: string): string {
   return /^https?:\/\//i.test(t) ? t : `https://${t}`
 }
 
-type TagOption = { id: string; label: string }
-
-/**
- * 글쓰기 · 수정. `?id=` 가 있으면 수정 모드.
- *
- * 화면 구조는 2026-08-01 조사한 실제 앱들을 따른다(네이버 카페·당근 동네생활·
- * 블라인드·에브리타임·X·페이스북 모두 같은 구조였다).
- *
- *   [상단 고정]  닫기 ·  글쓰기  ·  등록      ← 작성 전용 바. 로고·탭 없음
- *   [가운데]     닉네임 / 제목 / 내용        ← 키보드가 올라오면 이 영역만 좁아진다
- *   [맨 아래]    사진 첨부 도구줄            ← 키보드가 올라오면 그 위에 붙는다
- *
- * 키보드가 커서를 가릴 때의 규칙:
- *   · 안 가려지면 움직이지 않는다.
- *   · 가려질 때만, 가려진 만큼만 올린다.
- *   · 올린 뒤 커서는 키보드(+도구줄) 바로 위에 붙는다. 화면 가운데로 오지 않는다.
- * 예전에는 등록 바 높이까지 더해 올려서 필요보다 훨씬 많이 밀려 올라갔고, 제목·닉네임이
- * 화면 밖으로 사라졌다(2026-08-01 오너 지적).
- */
+/** Existing posts keep their editing and attachment tools. New messages use BoardComposer. */
 export default function BoardWriteScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>()
+  return id ? <BoardEditScreen id={id} /> : <Redirect href="/board" />
+}
+
+function BoardEditScreen({ id }: { id: string }) {
   const router = useRouter()
   const colors = useColors()
-  const insets = useSafeAreaInsets()
   const styles = useMemo(() => makeStyles(colors), [colors])
-  const isEdit = !!id
-
+  const insets = useSafeAreaInsets()
   const [nickname, setNickname] = useState('')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [images, setImages] = useState<string[]>([])
   const [links, setLinks] = useState<string[]>([])
-  // 말머리 — admin(board_tags)에서 등록한 것 중 사용 중인 것만 선택지로 보여준다
-  // (2026-08-12 오너 지시). 선택은 필수가 아니다.
-  const boardTags = useBoardTags()
-  const [tagId, setTagId] = useState<string | null>(null)
-  const [tagPickerOpen, setTagPickerOpen] = useState(false)
-  // 수정 화면 진입 시점의 말머리가 이미 비활성화됐을 수 있다 — 그래도 '지금 선택된 것'은
-  // 보여줘야 하니 라벨을 따로 들고 있는다(선택지 목록엔 없지만 항목 하나로 얹어준다).
-  const [editingTag, setEditingTag] = useState<{ id: string; label: string } | null>(null)
-  const tagOptions: TagOption[] = useMemo(() => {
-    const base = boardTags.map((t) => ({ id: t.id, label: t.label }))
-    if (!editingTag || base.some((t) => t.id === editingTag.id)) return base
-    return [...base, editingTag]
-  }, [boardTags, editingTag])
-  const selectedTagLabel = tagId ? (tagOptions.find((t) => t.id === tagId)?.label ?? '선택 안함') : '선택 안함'
   const [saving, setSaving] = useState(false)
-  const [loading, setLoading] = useState(isEdit)
+  const [loading, setLoading] = useState(true)
   const [toolbarH, setToolbarH] = useState(0)
   // ⚠️(2026-08-25) 입력박스(richBox) 안에 웹뷰 자체 스크롤(scrollEnabled)을 켰더니,
   // 바깥 페이지 스크롤(KeyboardAwareScrollView)이랑 동시에 터치를 붙잡으려고 해서
@@ -97,12 +62,6 @@ export default function BoardWriteScreen() {
   // 잠가서(터치 시작~끝) 그 순간엔 안쪽 스크롤만 반응하게 하고, 손을 떼면 다시
   // 바깥 스크롤이 정상 동작하게 한다 — 중첩 스크롤 충돌의 표준 해결 방식.
   const [richBoxTouching, setRichBoxTouching] = useState(false)
-  const [agreed, setAgreed] = useState(false)
-  // 화면 진입 시점에 이미 동의돼 있었는지 — 체크박스 자체를 보여줄지 말지는 이 값으로만
-  // 정한다. `agreed`로 정하면 지금 막 체크하는 순간 조건이 바뀌어 체크박스 줄 전체가
-  // 사라져 버린다(2026-08-03 오너 지적 — 체크하자마자 글이 없어짐).
-  const [initiallyAgreed, setInitiallyAgreed] = useState(false)
-  const [agreedLoaded, setAgreedLoaded] = useState(false)
   const editor = useBoardEditor(images, setImages)
   // 리치에디터(재빌드 후 활성). 본문 HTML 은 저장 시 richRef.getHTML() 로 뽑는다.
   // richText 는 서식 뺀 평문 미러 — 등록 가능 여부·글자수 판단용.
@@ -205,9 +164,6 @@ export default function BoardWriteScreen() {
       setRichUploadProgress(null)
     }
   }
-  // 투표 초안(null=없음). 글 등록 성공 후 createPoll 로 저장(신규글만).
-  const [poll, setPoll] = useState<PollDraft | null>(null)
-
   // 리치 툴바 — 사진·유튜브·굵게·기울임·밑줄·취소선·인용구·순서목록·비순서목록·
   // 체크박스목록·링크 한 줄, 키보드 바로 위에 고정(오너 지시 2026-08-25: "키보드
   // 위 방식으로 하자"). 취소선~링크는 2026-08-26 오너 승인으로 추가(아티팩트
@@ -258,13 +214,6 @@ export default function BoardWriteScreen() {
     getLastNickname().then((n) => setNickname(n || ''))
   }, []))
 
-  // 최초 게시물 등록 전 약관 동의 확인(애플 1.2, UGC 동의 절차). 한 번 동의하면
-  // 기기에 남아 다시 묻지 않는다 — 수정 화면에서는 이미 동의한 뒤라 묻지 않는다.
-  useEffect(() => {
-    if (isEdit) { setAgreedLoaded(true); return }
-    getTermsAgreed().then((v) => { setAgreed(v); setInitiallyAgreed(v); setAgreedLoaded(true) })
-  }, [isEdit])
-
   useEffect(() => {
     if (!id) return
     getPostForEdit(id).then((r) => {
@@ -274,10 +223,7 @@ export default function BoardWriteScreen() {
         setContent(r.post.content ?? '')
         setImages(r.post.image_urls ?? [])
         setLinks(r.post.link_urls ?? [])
-        setTagId(r.post.tag_id ?? null)
-        if (r.post.tag_id && r.post.tag_label) {
-          setEditingTag({ id: r.post.tag_id, label: r.post.tag_label })
-        }
+
       } else {
         Alert.alert('알림', r.error)
       }
@@ -285,13 +231,12 @@ export default function BoardWriteScreen() {
     })
   }, [id])
 
-  const needsAgreement = !isEdit && agreedLoaded && !agreed
   // 리치모드에선 본문이 에디터 안에 있으므로 richText(평문 미러)로 판단.
   const bodyFilled = richMode ? richText.trim().length > 0 : content.trim().length > 0
-  const canSave = nickname.trim().length >= 2 && bodyFilled && !needsAgreement
+  const canSave = nickname.trim().length >= 2 && bodyFilled
 
   // 쓰던 게 있으면 닫기 전에 물어본다
-  const dirty = title.trim().length > 0 || bodyFilled || images.length > 0 || links.length > 0 || poll !== null || videos.length > 0
+  const dirty = title.trim().length > 0 || bodyFilled || images.length > 0 || links.length > 0 || videos.length > 0
   // 입력 중엔 OTA 자동 새로고침을 보류 — 화면을 벗어나면(뒤로가기·등록) 즉시 풀림
   // (lib/appUpdates.ts 참고).
   useEffect(() => {
@@ -318,18 +263,9 @@ export default function BoardWriteScreen() {
       if (richMode) {
         bodyContent = (await richRef.current?.getHTML()) ?? ''
       }
-      const r = isEdit
-        ? await updatePost({ postId: id!, title: threadTitle(bodyContent), content: bodyContent, imageUrls: bodyImages, linkUrls: links, tagId })
-        : await createPost({ nickname: nickname.trim(), title: threadTitle(bodyContent), content: bodyContent, imageUrls: bodyImages, linkUrls: links, videoUrls: videos, tagId })
+      if (!id) return
+      const r = await updatePost({ postId: id, title: threadTitle(bodyContent), content: bodyContent, imageUrls: bodyImages, linkUrls: links, tagId: null })
       if ('error' in r) { Alert.alert('알림', r.error); return }
-      // 신규글에 투표가 있으면 이어서 저장(항목 2개 이상 채워졌을 때만).
-      if (!isEdit && poll && 'id' in r) {
-        const opts = poll.options.map((o) => o.trim()).filter(Boolean)
-        if (opts.length >= 2) {
-          await createPoll({ postId: r.id, question: poll.question.trim(), options: opts, allowMulti: poll.allowMulti, endsAt: durationToEndsAt(poll.durationDays) })
-        }
-      }
-      if (!isEdit) await setTermsAgreed()
       router.back()
     } catch {
       Alert.alert('알림', '저장하지 못했어요. 연결을 확인하고 다시 시도해주세요.')
@@ -344,7 +280,7 @@ export default function BoardWriteScreen() {
         <TouchableOpacity onPress={close} hitSlop={10} style={styles.headerSide}>
           <Ionicons name="close" size={24} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isEdit ? '글 수정' : '글쓰기'}</Text>
+        <Text style={styles.headerTitle}>글 수정</Text>
         <TouchableOpacity
           onPress={save}
           disabled={!canSave || saving}
@@ -352,7 +288,7 @@ export default function BoardWriteScreen() {
           style={[styles.headerSide, styles.headerRight]}
         >
           <Text style={[styles.headerAction, (!canSave || saving) && styles.headerActionOff]}>
-            {isEdit ? '완료' : '등록'}
+            완료
           </Text>
         </TouchableOpacity>
       </View>
@@ -385,7 +321,7 @@ export default function BoardWriteScreen() {
         // 비켜준다. 이보다 크게 잡으면 필요 없이 화면이 밀려 올라간다.
         bottomOffset={toolbarH + CARET_GAP}
       >
-        {/* 닉네임 · 말머리. 닉네임은 MY에서 정한 공용 닉네임을 그대로 쓴다(여기선 수정 불가,
+        {/* 닉네임. 닉네임은 MY에서 정한 공용 닉네임을 그대로 쓴다(여기선 수정 불가,
             2026-08-23 오너 지시 — 전 서비스 닉네임 통일). 바꾸려면 MY에서. */}
         <View style={styles.topRow}>
           <View style={styles.nickCol}>
@@ -396,24 +332,7 @@ export default function BoardWriteScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* 말머리 — 항상 보이게(로딩 레이스로 사라지던 문제 수정 2026-08-24). 목록 비어도 '선택 안함'. */}
-          <View style={styles.tagCol}>
-            <Text style={styles.label}>말머리</Text>
-            <TouchableOpacity style={styles.select} onPress={() => setTagPickerOpen(true)} activeOpacity={0.75}>
-              <Text style={styles.selectText} numberOfLines={1}>{selectedTagLabel}</Text>
-              <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
-            </TouchableOpacity>
-          </View>
         </View>
-
-        <TagPickerModal
-          visible={tagPickerOpen}
-          tags={tagOptions}
-          selectedId={tagId}
-          colors={colors}
-          onSelect={(v) => { setTagId(v); setTagPickerOpen(false) }}
-          onClose={() => setTagPickerOpen(false)}
-        />
 
         <View>
           <Text style={styles.label}>내용</Text>
@@ -452,38 +371,10 @@ export default function BoardWriteScreen() {
           </View>
         </View>
 
-        {/* 투표 — 신규글에만. 추가 버튼은 아래 첨부 툴바(사진·GIF·유튜브 옆)로 옮겼다
-            (2026-08-24 오너 지시: "이미지·gif·유튜브 옆에"). 여기는 켰을 때 편집블록만. */}
-        {!isEdit && poll && (
-          <PollEditor draft={poll} onChange={setPoll} onRemove={() => setPoll(null)} />
-        )}
-
         <Text style={styles.notice}>
           욕설·비방, 광고·홍보, 연락처가 담긴 글은 등록되지 않습니다.
         </Text>
 
-        {!isEdit && agreedLoaded && !initiallyAgreed && (
-          <View style={styles.agreeRow}>
-            <TouchableOpacity
-              style={styles.agreeCheck}
-              onPress={() => setAgreed((v) => !v)}
-              hitSlop={8}
-            >
-              <Ionicons
-                name={agreed ? 'checkbox' : 'square-outline'}
-                size={20}
-                color={agreed ? colors.primary : colors.textTertiary}
-              />
-            </TouchableOpacity>
-            <Text style={styles.agreeText}>
-              게시물 관련{' '}
-              <Text style={styles.agreeLink} onPress={() => router.push('/terms')}>
-                이용약관
-              </Text>
-              에 동의합니다. (무관용 원칙, 신고 접수 후 24시간 내 조치)
-            </Text>
-          </View>
-        )}
       </KeyboardAwareScrollView>
 
       {/* 사진 첨부 — 화면 맨 아랫줄. 키보드가 올라오면 그 위에 붙는다.
@@ -541,14 +432,6 @@ export default function BoardWriteScreen() {
             <Ionicons name="logo-instagram" size={21} color={colors.textSecondary} />
           </TouchableOpacity>
 
-          {/* 투표 — 신규글에만, 이미 추가했으면 다시 안 뜸(2026-08-24: 사진·GIF·유튜브 옆으로 이동). */}
-          {!isEdit && !poll && (
-            <TouchableOpacity style={styles.tool} onPress={() => setPoll(emptyPollDraft())} hitSlop={8}>
-              <Ionicons name="bar-chart-outline" size={21} color={colors.textSecondary} />
-              <Text style={styles.toolText}>투표</Text>
-            </TouchableOpacity>
-          )}
-
           {/* 동영상 — 숨김 기능(VIDEO_ENABLED=false). 압축→R2 업로드. 재빌드+승인 후 노출. */}
           {VIDEO_ENABLED && (
             <TouchableOpacity
@@ -589,7 +472,7 @@ export default function BoardWriteScreen() {
       <LinkInputModal api={linksApi} />
 
       {/* 본문 텍스트에 거는 인라인 하이퍼링크 팝업(setLink) — 위 LinkInputModal(유튜브/
-          인스타 썸네일용)과 별개, 말머리 선택 팝업과 같은 화면 가운데 카드 방식. */}
+          인스타 썸네일용)과 별개로 편집한다. */}
       <InlineLinkModal
         state={linkModal}
         colors={colors}
@@ -609,38 +492,6 @@ export default function BoardWriteScreen() {
         message={richUploadProgress ? `${richUploadProgress.current}/${richUploadProgress.total}장 올리는 중` : undefined}
       />
     </View>
-  )
-}
-
-/** 말머리 콤보박스 팝업 — 목록이 짧아 시트가 아니라 화면 가운데 카드로 둔다(답글 팝업과 같은 방식). */
-function TagPickerModal({
-  visible, tags, selectedId, colors, onSelect, onClose,
-}: {
-  visible: boolean
-  tags: TagOption[]
-  selectedId: string | null
-  colors: AppColors
-  onSelect: (id: string | null) => void
-  onClose: () => void
-}) {
-  const styles = useMemo(() => makeTagPickerStyles(colors), [colors])
-  return (
-    <AppPopup visible={visible} onClose={onClose} title="말머리 선택" scroll>
-          <View style={styles.list}>
-            <TouchableOpacity style={styles.item} onPress={() => onSelect(null)} activeOpacity={0.7}>
-              <Text style={[styles.itemText, selectedId === null && styles.itemTextOn]}>선택 안함</Text>
-              {selectedId === null && <Ionicons name="checkmark" size={18} color={colors.primary} />}
-            </TouchableOpacity>
-            {tags.map((t) => (
-              <TouchableOpacity key={t.id} style={styles.item} onPress={() => onSelect(t.id)} activeOpacity={0.7}>
-                <Text style={[styles.itemText, selectedId === t.id && styles.itemTextOn]} numberOfLines={1}>
-                  {t.label}
-                </Text>
-                {selectedId === t.id && <Ionicons name="checkmark" size={18} color={colors.primary} />}
-              </TouchableOpacity>
-            ))}
-          </View>
-    </AppPopup>
   )
 }
 
@@ -720,25 +571,6 @@ function makeLinkModalStyles(colors: AppColors) {
   })
 }
 
-function makeTagPickerStyles(colors: AppColors) {
-  return StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-    card: {
-      width: '100%', maxWidth: 360, maxHeight: '70%', borderRadius: 16, backgroundColor: colors.surface,
-      borderWidth: 1, borderColor: colors.border, paddingTop: 16, paddingBottom: 6,
-      shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16,
-      elevation: 12,
-    },
-    title: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, paddingHorizontal: 16, paddingBottom: 8 },
-    list: { paddingHorizontal: 6 },
-    item: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 16, paddingVertical: 15, borderRadius: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 10,
-    },
-    itemText: { fontSize: 15, color: colors.textPrimary },
-    itemTextOn: { color: colors.primary, fontWeight: '700' },
-  })
-}
 
 function makeStyles(colors: AppColors) {
   return StyleSheet.create({
@@ -769,14 +601,6 @@ function makeStyles(colors: AppColors) {
     counter: { fontSize: 11, color: colors.textTertiary },
     topRow: { flexDirection: 'row', gap: 10 },
     nickCol: { flex: 1 },
-    tagCol: { flex: 1 },
-    select: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      backgroundColor: colors.surfaceHigh, borderRadius: 12,
-      paddingHorizontal: 14, paddingVertical: 12,
-      borderWidth: 1, borderColor: colors.border,
-    },
-    selectText: { flex: 1, fontSize: 15, color: colors.textPrimary },
     // 닉네임 읽기전용(MY 공용) — 입력칸과 같은 높이·테두리, 연필로 MY 이동 암시.
     nickReadonly: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surfaceHigh, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: colors.border },
     nickReadonlyText: { flex: 1, fontSize: 15, color: colors.textPrimary, fontWeight: '600' },

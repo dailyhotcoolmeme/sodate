@@ -2,11 +2,12 @@ import AppPopup from '@/components/AppPopup'
 import ThreadReplySheet from '@/components/ThreadReplySheet'
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput, RefreshControl, Animated,
+  View, Text, StyleSheet, TouchableOpacity, TextInput, RefreshControl, Platform,
   Modal, Pressable, ScrollView, FlatList,
   type NativeSyntheticEvent, type NativeScrollEvent,
 } from 'react-native'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
+import BoardComposer from '@/components/BoardComposer'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -15,7 +16,6 @@ import ThreadPostCard from '@/components/ThreadPostCard'
 import ThreadItemMenu, { type ThreadMenuTarget } from '@/components/ThreadItemMenu'
 import SwipeSegment from '@/components/SwipeSegment'
 import BottomNav from '@/components/BottomNav'
-import { NEW_TABS_ENABLED } from '@/constants/features'
 import AppSpinner from '@/components/AppSpinner'
 import LoadingOverlay from '@/components/LoadingOverlay'
 import BoardBannerAd from '@/components/BoardBannerAd'
@@ -44,31 +44,14 @@ import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
  * board_settings 에서 읽어 코드 수정 없이 바꿀 수 있다.
  */
 
-// ⚠️(2026-08-13) 글쓰기 FAB는 화면(screen) 기준 고정, 배너 광고는 스크롤 콘텐츠 기준이라
-// 서로 다른 좌표계다 — 애드몹 정책상 광고 위에 다른 버튼을 겹치면 안 되므로(실수 클릭
-// 유도 금지) 겹치지 않으면서도 스크롤을 끝까지 내렸을 때 광고 바로 밑에 자연스러운
-// 간격(AD_FAB_GAP)만 남도록, 스크롤 콘텐츠의 paddingBottom을 FAB의 실제 크기 기준으로
-// 역산해서 맞춘다. 숫자 하나를 감으로 늘렸다 줄였다 하면(90→120 등) 오히려 간격이
-// 어긋난다 — 이 상수들만 바꾸면 항상 정확히 맞게 재계산된다.
-const FAB_BOTTOM_OFFSET = 18   // writeBtnAbs의 bottom
-const FAB_HEIGHT = 44          // writeBtn 실측 높이(paddingVertical 12*2 + 내용 약 20)
-const AD_FAB_GAP = 16          // 광고 바로 밑~버튼 사이 원하는 간격
-// 4탭 바텀 내비 높이(safe-area 제외한 바 자체). FAB(화면 기준 absolute)를 이만큼 더
-// 올려야 안 가린다 — 안드로이드 3버튼 내비처럼 insets.bottom 이 작은 기기에서 글쓰기
-// 버튼이 내비에 가려졌다(2026-08-24 오너 지적). BottomNav.tsx 의
-// tab paddingTop9+paddingBottom8+아이콘22+라벨 기준.
-//
-// ⚠️ 스크롤 콘텐츠의 paddingBottom(위 KeyboardAwareScrollView)에는 이 값을 넣지 않는다 —
-// BottomNav 는 FAB 와 달리 일반 flex 형제라 자기 높이만큼 스크롤뷰(flex:1)의 뷰포트를
-// 이미 줄여놓는다. 거기에 또 더하면 스크롤 맨 밑에 내비 높이만큼의 빈 공간이 두 번
-// 잡혀 하단이 휑해 보인다(2026-08-24 오너 지적: "하단 빈공간이 왜 갑자기 넓어졌지").
-const BOTTOM_NAV_H = NEW_TABS_ENABLED ? 56 : 0
 export default function BoardListScreen() {
   const router = useRouter()
   const colors = useColors()
   const insets = useSafeAreaInsets()
+  const keyboardVisible = useKeyboardState(state => state.isVisible)
   const styles = useMemo(() => makeStyles(colors), [colors])
 
+  const listRef = useRef<FlatList<BoardPostWithTag>>(null)
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   // 검색칸이 목록 맨 아래에 있던 걸 톱바 돋보기 아이콘 → 팝업 방식으로 옮겼다
@@ -168,10 +151,6 @@ export default function BoardListScreen() {
   })
   const handleBlock = (post: BoardPostWithTag) => openPostMenu(post, false, 'block')
 
-  // 글쓰기 FAB — 목록을 스크롤하면 아이콘만 남고 "글쓰기" 글자는 접힌다.
-  // 맨 위로 돌아오면 다시 펼쳐진다(오너 지시, Material 확장 FAB의 표준 동작).
-  const fabAnim = useRef(new Animated.Value(1)).current   // 1 = 글자 보임, 0 = 아이콘만
-  const fabExpandedRef = useRef(true)
   const pagingLock = useRef(false)
   useEffect(() => { if (!loading) pagingLock.current = false }, [loading])
   const onListScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -180,11 +159,7 @@ export default function BoardListScreen() {
       pagingLock.current = true
       setPage((p) => p + 1)
     }
-    const expand = e.nativeEvent.contentOffset.y <= 8
-    if (expand !== fabExpandedRef.current) {
-      fabExpandedRef.current = expand
-      Animated.timing(fabAnim, { toValue: expand ? 1 : 0, duration: 200, useNativeDriver: false }).start()
-    }
+
   }
 
   // 검색 팝업에서 검색을 실행했을 때 — 최근 검색어에 남기고 실제 검색을 적용한다.
@@ -276,6 +251,7 @@ export default function BoardListScreen() {
       />
 
 
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       {loading && posts.length === 0 ? (
         <View style={styles.center}><AppSpinner /></View>
       ) : error && posts.length === 0 ? (
@@ -304,6 +280,7 @@ export default function BoardListScreen() {
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           style={{ flex: 1 }}
           data={posts}
           keyExtractor={(post) => post.id}
@@ -311,7 +288,7 @@ export default function BoardListScreen() {
             <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} onMenu={(mine) => openPostMenu(item, mine)} onReply={() => setReplyPost(item)} />
             {(index + 1) % 5 === 0 && index < posts.length - 1 && <AdListItem slot="board-feed" variant={Math.floor(index / 5) % 2 === 0 ? 'thumb' : 'wide'} />}
           </>}
-          contentContainerStyle={[wideContent, { flexGrow: 1, paddingBottom: (NEW_TABS_ENABLED ? 0 : insets.bottom) + FAB_BOTTOM_OFFSET + FAB_HEIGHT + AD_FAB_GAP }]}
+          contentContainerStyle={[wideContent, { flexGrow: 1, paddingBottom: 16 }]}
           showsVerticalScrollIndicator={false}
           removeClippedSubviews={false}
           keyboardShouldPersistTaps="handled"
@@ -340,39 +317,13 @@ export default function BoardListScreen() {
         colors={colors}
       />
 
-      {/* 글쓰기 — 목록 위에 떠 있다. 스크롤하면 아이콘만 남는다.
-          ⚠️(2026-08-13 오너 지적) 안드로이드에서 배너 광고(네이티브 뷰)가 RN 뷰 쌓임 순서를
-          무시하고 이 버튼 위에 그려져 버튼이 광고 밑에 깔려 보였다 — 바깥 View에
-          renderToHardwareTextureAndroid를 줘서 별도 레이어로 띄우면 항상 위에 그려진다
-          (iOS는 원래 문제없어 영향 없음, 이 prop이 TouchableOpacity 타입엔 없어 View로 감쌈). */}
-      <View
-        style={[styles.writeBtnAbs, { bottom: insets.bottom + BOTTOM_NAV_H + FAB_BOTTOM_OFFSET }]}
-        renderToHardwareTextureAndroid
-      >
-        <TouchableOpacity
-          style={styles.writeBtn}
-          onPress={() => router.push('/board/write')}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="pencil" size={17} color="#fff" />
-          <Animated.View
-            style={{
-              opacity: fabAnim,
-              maxWidth: fabAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 80] }),
-              marginLeft: fabAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }),
-              overflow: 'hidden',
-            }}
-          >
-            <Text style={styles.writeBtnText} numberOfLines={1}>글쓰기</Text>
-          </Animated.View>
-        </TouchableOpacity>
-      </View>
+      <BoardComposer onSent={() => { clearSearch(); refetchAll(); listRef.current?.scrollToOffset({ offset: 0, animated: true }) }} />
+      {!keyboardVisible && <BottomNav current="board" />}
+      </KeyboardAvoidingView>
 
       {!!menuTarget && <ThreadItemMenu target={menuTarget} onClose={() => setMenuTarget(null)} onChanged={refetchAll} />}
       <LoadingOverlay visible={blocking} />
       <AuthorMenu target={authorMenu} onClose={() => setAuthorMenu(null)} />
-      {/* 4탭 바텀 내비 — NEW_TABS_ENABLED 꺼져 있으면 null(운영 무변화) */}
-      <BottomNav current="board" />
     </View>
     </SwipeSegment>
   )
@@ -395,7 +346,6 @@ function PostRow({
   const isCold = post.downvotes >= cold
   const hasImage = !!post.image_urls?.length
   const hasLink = !!post.link_urls?.length
-  const tagLabel = post.board_tags?.label
 
   return (
     <TouchableOpacity style={styles.row} onPress={onPress} onLongPress={onLongPress} activeOpacity={0.7}>
@@ -407,9 +357,6 @@ function PostRow({
           {/* 공지는 맨 앞에 [공지]를 붙여 한눈에 구분되게 한다(2026-09-01 오너 지시).
               읽음 처리로 흐려지지 않게 — 공지는 계속 눈에 띄어야 한다. */}
           {post.is_notice && <Text style={styles.rowNotice}>[공지] </Text>}
-          {/* 말머리 — admin(board_tags)에서 등록한 문자열을 그대로 붙인다(2026-08-12).
-              읽은 글이면 말머리도 연한 핑크로 — 안 읽은 말머리들과 구분되게(2026-08-13 오너 지시). */}
-          {!!tagLabel && <Text style={[styles.rowTag, isRead && styles.rowTagRead]}>{tagLabel} </Text>}
           {post.title}
         </Text>
         {/* 말머리·댓글수처럼 사진·링크 딱지도 읽은 글이면 연하게(2026-08-14 오너 지시 —
@@ -702,15 +649,6 @@ function makeStyles(colors: AppColors) {
     pgTextOn: { color: '#fff', fontWeight: '800' },
     pgTextOff: { color: colors.textTertiary, opacity: 0.4 },
 
-    // 위치(absolute)는 renderToHardwareTextureAndroid를 받는 바깥 View가 담당.
-    writeBtnAbs: { position: 'absolute', right: 18 },
-    writeBtn: {
-      flexDirection: 'row', alignItems: 'center',
-      paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999,
-      backgroundColor: colors.primary,
-      shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
-      elevation: 5,
-    },
-    writeBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+
   })
 }

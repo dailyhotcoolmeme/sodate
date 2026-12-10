@@ -1,0 +1,65 @@
+import React from 'react'
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native'
+import BoardComposer from '../components/BoardComposer'
+import { createPost } from '../lib/board'
+import { getTermsAgreed, setTermsAgreed } from '../lib/boardIdentity'
+import { AppAlert as Alert } from '../lib/appAlert'
+import { setUpdateHold } from '../lib/appUpdates'
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }))
+jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', background: '#fff', surface: '#f5f5f5' }) }))
+jest.mock('@/lib/board', () => ({ createPost: jest.fn() }))
+jest.mock('@/lib/reviewIdentity', () => ({ ensureNickname: async () => '기존 닉네임' }))
+jest.mock('@/lib/boardIdentity', () => ({ getTermsAgreed: jest.fn(), setTermsAgreed: jest.fn() }))
+jest.mock('@/lib/appUpdates', () => ({ setUpdateHold: jest.fn() }))
+jest.mock('../components/LoadingOverlay', () => () => null)
+beforeEach(() => { jest.clearAllMocks(); (getTermsAgreed as jest.Mock).mockResolvedValue(true) })
+it('posts the multiline message once, without a tag, and clears only on success', async () => {
+  let finish: any
+  ;(createPost as jest.Mock).mockImplementation(() => new Promise(r => { finish = r }))
+  const sent = jest.fn(), screen = render(<BoardComposer onSent={sent} />)
+  fireEvent.changeText(screen.getByLabelText('오늘 한마디'), ' 첫 줄\n두 번째 줄 ')
+  fireEvent.press(screen.getByLabelText('한마디 전송'))
+  fireEvent.press(screen.getByLabelText('한마디 전송'))
+  await waitFor(() => expect(createPost).toHaveBeenCalledTimes(1))
+  expect(createPost).toHaveBeenCalledWith({ nickname: '기존 닉네임', title: '첫 줄', content: '첫 줄\n두 번째 줄', tagId: null })
+  expect(screen.getByLabelText('오늘 한마디').props.value).toContain('두 번째 줄')
+  await act(async () => finish({ id: 'new' }))
+  expect(screen.getByLabelText('오늘 한마디').props.value).toBe('')
+  expect(sent).toHaveBeenCalledTimes(1)
+})
+it('retains the draft after errors and ignores whitespace-only sends', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+  ;(createPost as jest.Mock).mockResolvedValue({ error: '연결 오류' })
+  const sent = jest.fn(), screen = render(<BoardComposer onSent={sent} />)
+  fireEvent.changeText(screen.getByLabelText('오늘 한마디'), '  \n ')
+  fireEvent.press(screen.getByLabelText('한마디 전송'))
+  expect(createPost).not.toHaveBeenCalled()
+  fireEvent.changeText(screen.getByLabelText('오늘 한마디'), '보존할 글')
+  await act(async () => fireEvent.press(screen.getByLabelText('한마디 전송')))
+  expect(screen.getByLabelText('오늘 한마디').props.value).toBe('보존할 글')
+  expect(sent).not.toHaveBeenCalled()
+  alert.mockRestore()
+})
+it('does not post before first-use consent and sends only after explicit agreement', async () => {
+  ;(getTermsAgreed as jest.Mock).mockResolvedValue(false)
+  ;(createPost as jest.Mock).mockResolvedValue({ id: 'new' })
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+  const screen = render(<BoardComposer onSent={jest.fn()} />)
+  fireEvent.changeText(screen.getByLabelText('오늘 한마디'), '첫 한마디')
+  await act(async () => fireEvent.press(screen.getByLabelText('한마디 전송')))
+  expect(createPost).not.toHaveBeenCalled()
+  expect(setTermsAgreed).not.toHaveBeenCalled()
+  await act(async () => { alert.mock.calls[0][2]!.find(b => b.text === '동의하고 게시')!.onPress!() })
+  expect(setTermsAgreed).toHaveBeenCalledTimes(1)
+  expect(createPost).toHaveBeenCalledTimes(1)
+  alert.mockRestore()
+})
+it('keeps OTA held while typing instead of releasing it between keystrokes', () => {
+  const screen = render(<BoardComposer onSent={jest.fn()} />)
+  fireEvent.changeText(screen.getByLabelText('오늘 한마디'), '첫')
+  ;(setUpdateHold as jest.Mock).mockClear()
+  fireEvent.changeText(screen.getByLabelText('오늘 한마디'), '첫 문장')
+  expect(setUpdateHold).toHaveBeenCalledWith(true)
+  expect(setUpdateHold).not.toHaveBeenCalledWith(false)
+})

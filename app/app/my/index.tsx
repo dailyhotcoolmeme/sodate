@@ -198,8 +198,6 @@ export default function MyScreen() {
           글/후기에 모두 적용되고, 나이·성별은 일정 추천에 쓰인다.
           댓글·후기·글쓰기에서 닉네임을 누르면 '/my?edit=nick' 으로 넘어와 이 팝업이 바로 뜬다. */}
       <AppPopup visible={profileEdit} onClose={() => setProfileEdit(false)} title="프로필 설정" scroll>
-            {/* 한 글자만 다음 줄로 떨어지지 않게 짧게 — 긴 문장은 '요.' 만 홀로 내려간다. */}
-            <Text style={styles.mSub}>닉네임은 글·후기에, 나이·성별은 일정 추천에 쓰여요.</Text>
             <Text style={styles.mFieldLabel}>닉네임</Text>
             <View style={styles.mInputRow}>
               <TextInput
@@ -282,7 +280,6 @@ function makeStyles(colors: AppColors) {
     mOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
     mCard: { width: '100%', maxWidth: 360, borderRadius: 16, backgroundColor: colors.surface, padding: 18, gap: 10 },
     mTitle: { fontSize: 16, fontWeight: '800', color: colors.textPrimary },
-    mSub: { fontSize: 12.5, color: colors.textTertiary, marginTop: -4 },
     mInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     mInput: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceHigh, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.textPrimary, borderWidth: 1, borderColor: colors.border },
     mDice: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.border },

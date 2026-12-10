@@ -485,7 +485,6 @@ export default function BoardPostScreen() {
                 onEdit: () => router.push(`/board/write?id=${id}`),
               })}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
             </View>
-            {!!post.board_tags?.label && <Text style={styles.titleTag}>{post.board_tags.label}</Text>}
           </View>
         <View style={styles.postBody}>
           {/* 리치 글(HTML)은 서식대로, 옛 평문 글은 그대로 — PostHtmlView 가 자동 구분 */}

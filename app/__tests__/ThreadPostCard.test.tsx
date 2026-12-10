@@ -20,10 +20,11 @@ jest.mock('../components/PostHtmlView', () => {
 
 it('renders the exact submitted body without a stale title', async () => {
   const content = '요새 로소 아직 유행인거 맞아? 소개팅도 이젠\n부담스럽...\n\n'
-  const post: any = { id: '1', nickname: '수줍은귤38', title: '요새 로소 아직 유행인거 맞아?', content, content_below: '<p><strong>첨부 아래</strong></p>', upvotes: 0, comment_count: 0, created_at: new Date().toISOString() }
+  const post: any = { id: '1', nickname: '수줍은귤38', title: '요새 로소 아직 유행인거 맞아?', board_tags: {label:'예전 말머리'}, content, content_below: '<p><strong>첨부 아래</strong></p>', upvotes: 0, comment_count: 0, created_at: new Date().toISOString() }
   const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={jest.fn()} onReply={jest.fn()} onMenu={jest.fn()} />)
   await waitFor(() => expect(screen.getAllByTestId('original-body')).toHaveLength(2))
   expect(screen.queryByText(post.title)).toBeNull()
+  expect(screen.queryByText('예전 말머리')).toBeNull()
   expect(screen.getAllByTestId('original-body')[0].props.children).toBe(content)
   expect(screen.getAllByTestId('original-body')[0].props.numberOfLines).toBeUndefined()
   expect(screen.getAllByTestId('original-body')[1].props.children).toBe(post.content_below)
