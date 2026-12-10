@@ -211,7 +211,7 @@ export default function MyScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <TouchableOpacity style={styles.mDice} onPress={() => setNickDraft(generateNickname())} activeOpacity={0.7}>
+              <TouchableOpacity style={styles.mDice} onPress={() => setNickDraft(generateNickname(avatarId))} activeOpacity={0.7}>
                 <Ionicons name="dice-outline" size={18} color={colors.textSecondary} />
                 <Text style={styles.mDiceText}>랜덤</Text>
               </TouchableOpacity>
