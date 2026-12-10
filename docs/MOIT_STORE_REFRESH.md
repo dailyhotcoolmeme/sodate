@@ -402,5 +402,12 @@
 - 오너 승인으로 실제 사주 계산 기반 운세 카드, 생년월일·성별 필수/시간·국내 지역 선택, 기기 내 저장·수정·삭제, 점수·풀이·한 수·사용자 프로필 캐릭터·기존 로고·PNG 공유를 구현했다. 남성은 블루, 여성은 핑크다. 카드를 열 때 별도 캐릭터를 새로 뽑거나 프로필 이미지를 변경하지 않는다.
 - 기존 영구 참여 기록과 커뮤니티 실제 입력창 연결을 유지하고, 등록 완료 기기도 홈에서 매일 운세를 열 수 있게 했다. 상세 정본은 `docs/LOVE_FORTUNE.md`.
 - Jest 28 suites/164 tests, TypeScript, Android/iOS Hermes 전체 번들 생성 통과. 390px 라이트/320px 다크 원본 UI, 저장 복원/남성 색 변경, 실제 공개 카드 PNG 생성(외부 공유 대상은 대역), 커뮤니티 입력 포커스 확인. 실기기·실제 공유 앱 수신은 확인하지 않았다.
-- Android의 기존 바이너리에는 파일 이미지 공유 모듈이 없어 새 네이티브 의존성 `expo-sharing`이 필요하다. 구버전 모듈 미존재 시 앱 크래시 방어는 구현했다. 재빌드 승인 전이라 **OTA 게시/재빌드/스토어 업로드/심사 제출/출시는 하지 않았다.** 새 네이티브 빌드에는 새 runtime을 배정해 기존 moit2와 분리해야 한다.
+- Android의 기존 바이너리에는 파일 이미지 공유 모듈이 없어 새 네이티브 의존성 `expo-sharing`이 필요하다. 구버전 모듈 미존재 시 앱 크래시 방어를 구현했다. 당초 EAS 빌드 금지 문구를 로컬에도 잘못 적용해 대기했으나, 오너 지적을 반영해 기존 로컬 Gradle 빌드로 정정했다. 최종 결과는 아래 기록을 따른다.
 - 검증 산출물: `/Users/ourmine/dev/sodate-builds/2026-12-10-love-fortune/`. 운영 공개 테스트 글/댓글/투표·출생 정보 서버 저장은 없음.
+
+## 2026-12-10 연애운 카드 로컬 빌드·OTA 전달 완료
+
+- EAS 클라우드 빌드를 사용하지 않고 Gradle `assembleRelease`로 Android 26/arm64 APK를 생성했다. 38.8MB, 이전 서명 일치·새 SharingFileProvider/ExpoSharing·운세 번들·Android runtime `1.3.0-moit3` 포함, 추가 권한 없음 확인. 로컬 재빌드에서 app.json 버전과 runtime을 동기화하도록 기존 패치 스크립트를 보강했다.
+- APK 업로드됨: https://sodate-admin.pages.dev/media/releases/sogaetingmoa-1.3.0-26-arm64.apk . 전체 공개 다운로드 HTTP 200·원본 SHA-256 일치 검증.
+- OTA 게시 완료: iOS 그룹 `240e18e2-ba88-4c84-8c02-949c5fd2e2f3`/runtime moit2, Android 그룹 `bc05921c-a6f1-43f3-9db2-ff230e5ac5ba`/runtime moit3. 실제 수신 ID·HTTP 200·번들 SHA-256·로컬 export 일치 확인. iOS는 기존 앱 OTA, Android는 새 APK 설치 후 해당 runtime OTA를 받는다.
+- 실기기 조작/설치/실제 공유 대상 수신 및 스토어/테스트 트랙/심사 제출/출시는 하지 않았다. 상세 정본 `docs/LOVE_FORTUNE.md`와 빌드 폴더 검증 JSON을 따른다.

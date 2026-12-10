@@ -44,3 +44,12 @@
 - 공유 파일은 외부 앱 전송을 대역으로 바꾼 상태에서 실제 PNG 생성·MIME·크기·블루 픽셀·출생 정보 미포함을 확인한다. 산출물은 `/Users/ourmine/dev/sodate-builds/2026-12-10-love-fortune/`에 보관한다.
 
 참고: https://github.com/6tail/lunar-javascript · https://github.com/usingsky/korean_lunar_calendar_js · https://astro.kasi.re.kr/kor/life/pageView/8 · https://docs.expo.dev/versions/v55.0.0/sdk/sharing/
+
+## 최종 전달·검증 결과 (2026-12-10)
+
+- 로컬 Gradle Android 26, arm64 APK 38,785,698바이트. 이전 25와 서명 일치, 추가 권한 없음, manifest SharingFileProvider·DEX ExpoSharing·운세 코드·runtime moit3 포함을 확인했다. 클라우드 빌드/실기기 조작은 하지 않았다.
+- 설치 URL: https://sodate-admin.pages.dev/media/releases/sogaetingmoa-1.3.0-26-arm64.apk . 공개 URL HTTP 200과 전체 다운로드 SHA-256이 로컬 APK와 일치한다. 기존 Android는 이 APK를 업데이트 설치해야 이미지 공유 모듈이 생긴다.
+- iOS OTA 그룹 `240e18e2-ba88-4c84-8c02-949c5fd2e2f3`, runtime `1.3.0-moit2`, update `01a25fef-144f-7c6f-9c7a-a2bbd0538cf5`. 기존 iOS 설치본에 전달된다.
+- Android OTA 그룹 `bc05921c-a6f1-43f3-9db2-ff230e5ac5ba`, runtime `1.3.0-moit3`, update `01a25fef-144f-7b9a-992b-e4ab9e133cf1`. 새 Android APK용으로 분리했다.
+- 두 플랫폼 production 실제 업데이트 응답 HTTP 200, 게시 ID·런타임·SHA-256·로컬 export 일치 및 운세·사용자 캐릭터·공용 팝업 드래그 코드 포함을 확인했다. 실기기 실행이나 공유 대상 앱의 실제 이미지 수신을 확인한 것은 아니다.
+- 앱 소스 `7a77ca1`. 상태는 APK 업로드됨·OTA 게시 완료이며 스토어/테스트 트랙/심사 제출/출시는 없다.
