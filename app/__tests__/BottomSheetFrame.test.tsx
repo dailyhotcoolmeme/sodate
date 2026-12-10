@@ -58,9 +58,9 @@ it('copies native layout values before React reuses the event', () => {
   expect(screen.getByText('본문')).toBeTruthy()
 })
 
-it('accepts a drag starting on the title, not only on the small handle', () => {
+it.each(['title', 'handle'])('accepts a native touch drag starting on the %s', (area) => {
   const screen = setup(100)
-  const title = screen.getByTestId('sheet-title-drag')
+  const title = area === 'title' ? screen.getByTestId('sheet-title-drag') : screen.getByLabelText('팝업 높이 조절')
   act(() => {
     expect(title.props.onStartShouldSetResponderCapture(touch(20, 1))).toBe(true)
     title.props.onResponderGrant(touch(20, 1))
