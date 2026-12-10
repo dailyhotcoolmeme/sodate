@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
 import { deleteComment, deletePost, report } from '@/lib/board'
 import { blockAuthor } from '@/lib/boardIdentity'
@@ -30,7 +28,6 @@ type Props = {
 /** 피드·본문·답글에서 같은 메뉴와 확인 흐름을 사용한다. */
 export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }: Props) {
   const colors = useColors()
-  const insets = useSafeAreaInsets()
   const [visible, setVisible] = useState(true)
   const [mode, setMode] = useState<'menu' | 'delete' | 'block'>(target.initialAction ?? 'menu')
   const [busy, setBusy] = useState(false)
@@ -77,11 +74,10 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
       setBusy(false)
     }
   }
-  const row = (label: string, icon: React.ComponentProps<typeof Ionicons>['name'], action: () => void, destructive = false) => (
+  const row = (label: string, action: () => void, destructive = false) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={action} disabled={busy}
       style={({ pressed }) => [s.row, { backgroundColor: pressed ? colors.surfaceHigh : colors.surface }]}>
       <Text style={[s.label, { color: destructive ? colors.error : colors.textPrimary }]}>{label}</Text>
-      <Ionicons name={icon} size={21} color={destructive ? colors.error : colors.textPrimary} />
     </Pressable>
   )
   const openReport = (type: 'post' | 'comment' | 'content') => dismiss(() => setReportTarget({ type, id: target.id }))
@@ -92,17 +88,17 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
       onRequestClose={() => dismiss()} onDismiss={flushDismiss}>
       <View style={s.overlay} accessibilityViewIsModal onAccessibilityEscape={() => dismiss()}>
         <Pressable accessibilityRole="button" accessibilityLabel="메뉴 바깥 영역 닫기" style={StyleSheet.absoluteFill} onPress={() => dismiss()} disabled={busy} />
-        <View style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={s.popup}>
           <View style={[s.group, { backgroundColor: colors.surface }]}>
             {mode === 'menu' ? (target.mine ? <>
-              {row('수정', 'create-outline', () => dismiss(() => { onClose(); target.onEdit?.() }))}
+              {row('수정', () => dismiss(() => { onClose(); target.onEdit?.() }))}
               <View style={[s.divider, { backgroundColor: colors.divider }]} />
-              {row('삭제', 'trash-outline', () => setMode('delete'), true)}
+              {row('삭제', () => setMode('delete'), true)}
             </> : <>
-              {row('신고', 'flag-outline', () => openReport(target.type))}
-              {target.hasAttachments && <><View style={[s.divider, { backgroundColor: colors.divider }]} />{row('첨부 신고', 'images-outline', () => openReport('content'))}</>}
+              {row('신고', () => openReport(target.type))}
+              {target.hasAttachments && <><View style={[s.divider, { backgroundColor: colors.divider }]} />{row('첨부 신고', () => openReport('content'))}</>}
               <View style={[s.divider, { backgroundColor: colors.divider }]} />
-              {row('작성자 차단', 'person-remove-outline', () => setMode('block'), true)}
+              {row('작성자 차단', () => setMode('block'), true)}
             </>) : <>
               <View style={s.confirmText}>
                 <Text accessibilityRole="header" style={[s.title, { color: colors.textPrimary }]}>{deleting ? `${subject}을 삭제할까요?` : `${target.nickname}님을 차단할까요?`}</Text>
@@ -112,13 +108,17 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
                 {!!error && <Text accessibilityRole="alert" style={[s.description, { color: colors.error }]}>{error}</Text>}
               </View>
               <View style={[s.divider, { backgroundColor: colors.divider }]} />
-              {row(deleting ? '삭제하기' : '차단하기', deleting ? 'trash-outline' : 'person-remove-outline', confirm, true)}
+              <View style={s.confirmActions}>
+                <Pressable accessibilityRole="button" onPress={() => dismiss()} disabled={busy} style={s.confirmButton}>
+                  <Text style={[s.label, { color: colors.textSecondary }]}>취소</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={confirm} disabled={busy} style={s.confirmButton}>
+                  <Text style={[s.label, { color: colors.error }]}>{deleting ? '삭제하기' : '차단하기'}</Text>
+                </Pressable>
+              </View>
             </>}
           </View>
-          <Pressable accessibilityRole="button" onPress={() => dismiss()} disabled={busy}
-            style={({ pressed }) => [s.cancel, { backgroundColor: pressed ? colors.surfaceHigh : colors.surface }]}>
-            <Text style={[s.label, { color: colors.textPrimary }]}>취소</Text>
-          </Pressable>
+
         </View>
         {busy && <View style={s.busy} accessibilityLabel="처리 중"><AppSpinner size={48} /></View>}
       </View>
@@ -129,15 +129,16 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
 }
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 12, gap: 8 },
-  group: { borderRadius: 20, overflow: 'hidden' },
-  row: { minHeight: 58, paddingHorizontal: 20, paddingVertical: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  label: { fontSize: 16, fontWeight: '600' },
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20 },
-  cancel: { borderRadius: 20, minHeight: 54, justifyContent: 'center', alignItems: 'center' },
-  confirmText: { padding: 22, gap: 10 },
-  title: { fontSize: 18, fontWeight: '700' },
-  description: { fontSize: 14, lineHeight: 21 },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.32)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  popup: { width: 264, maxWidth: '100%' },
+  group: { borderRadius: 12, overflow: 'hidden' },
+  row: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 13, justifyContent: 'center' },
+  label: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
+  divider: { height: StyleSheet.hairlineWidth },
+  confirmText: { padding: 20, gap: 8 },
+  confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 8 },
+  confirmButton: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 16, fontWeight: '600' },
+  description: { fontSize: 13, lineHeight: 20 },
   busy: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
 })

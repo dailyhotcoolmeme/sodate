@@ -24,16 +24,16 @@ function setup(target = other) {
 it('shows only relevant actions and opens reporting directly', async () => {
   const screen = setup()
   expect(screen.queryByText('글 보기')).toBeNull()
+  expect(screen.queryByText('취소')).toBeNull()
   expect(screen.queryByText('수정')).toBeNull()
   expect(screen.queryByText('첨부 신고')).toBeNull()
   fireEvent.press(screen.getByText('신고'))
   expect(screen.getByText('신고 대상 post:post1')).toBeTruthy()
   expect(screen.close).not.toHaveBeenCalled()
 })
-it.each(['backdrop', 'cancel', 'android-back', 'accessibility-escape'])('dismisses without mutation via %s', async (method) => {
+it.each(['backdrop', 'android-back', 'accessibility-escape'])('dismisses without mutation via %s', async (method) => {
   const screen = setup()
   if (method === 'backdrop') fireEvent.press(screen.getByLabelText('메뉴 바깥 영역 닫기'))
-  else if (method === 'cancel') fireEvent.press(screen.getByText('취소'))
   else if (method === 'android-back') act(() => screen.UNSAFE_getByType(Modal).props.onRequestClose())
   else fireEvent(screen.getByLabelText('메뉴 바깥 영역 닫기').parent!, 'accessibilityEscape')
   expect(screen.close).toHaveBeenCalledTimes(1)
