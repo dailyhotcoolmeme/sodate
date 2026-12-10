@@ -1,4 +1,5 @@
-import { Alert } from 'react-native'
+import { AppAlert as Alert } from '@/lib/appAlert'
+
 
 /**
  * 즐겨찾기/스크랩 — 예전엔 하트·북마크를 누르는 즉시 바로 적용됐는데, 실수로 누르는

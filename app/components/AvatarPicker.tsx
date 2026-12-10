@@ -1,3 +1,4 @@
+import AppPopup from '@/components/AppPopup'
 import React, { useMemo } from 'react'
 import { View, Text, StyleSheet, Modal, Pressable, TouchableOpacity, ScrollView } from 'react-native'
 import { Image } from 'expo-image'
@@ -15,11 +16,7 @@ export default function AvatarPicker({ visible, onClose }: { visible: boolean; o
   const choose = (id: string) => { setAvatarId(id); onClose() }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.card}>
-          <Text style={styles.title}>프로필 이미지</Text>
+    <AppPopup visible={visible} onClose={onClose} title="프로필 이미지">
           <Text style={styles.sub}>마음에 드는 프로필을 골라보세요.</Text>
           <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
             <View style={styles.grid}>
@@ -32,12 +29,8 @@ export default function AvatarPicker({ visible, onClose }: { visible: boolean; o
               ))}
             </View>
           </ScrollView>
-          <TouchableOpacity style={styles.done} onPress={onClose} activeOpacity={0.85}>
-            <Text style={styles.doneText}>완료</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
+
+    </AppPopup>
   )
 }
 
@@ -58,7 +51,7 @@ function makeStyles(colors: AppColors) {
     },
     tileOn: { borderColor: colors.primary },
     img: { width: '100%', height: '100%' },
-    done: { marginTop: 14, paddingVertical: 13, borderRadius: 12, alignItems: 'center', backgroundColor: colors.primary },
-    doneText: { fontSize: 15, fontWeight: '800', color: '#fff' },
+    done: { minHeight: 50, paddingVertical: 15, borderRadius: 14, alignItems: 'center', backgroundColor: colors.primary },
+    doneText: { fontSize: 16, fontWeight: '700', color: '#fff' },
   })
 }

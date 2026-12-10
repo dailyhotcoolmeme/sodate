@@ -1,5 +1,5 @@
 import React from 'react'
-import { Alert } from 'react-native'
+import { AppAlert as Alert } from '../lib/appAlert'
 import { render, fireEvent, act, waitFor } from '@testing-library/react-native'
 import ThreadReplySheet from '../components/ThreadReplySheet'
 import { createComment } from '../lib/board'

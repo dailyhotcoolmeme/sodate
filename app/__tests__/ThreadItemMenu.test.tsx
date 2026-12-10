@@ -5,6 +5,7 @@ import ThreadItemMenu, { type ThreadMenuTarget } from '../components/ThreadItemM
 import { deletePost, deleteComment, report } from '../lib/board'
 import { blockAuthor } from '../lib/boardIdentity'
 
+jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 24 }) }))
 jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ surface: '#fff', error: '#f44', textPrimary: '#111' }) }))
@@ -24,7 +25,7 @@ function setup(target = other) {
 it('shows only relevant actions and opens reporting directly', async () => {
   const screen = setup()
   expect(screen.queryByText('글 보기')).toBeNull()
-  expect(screen.queryByText('취소')).toBeNull()
+  expect(screen.getByText('취소')).toBeTruthy()
   expect(screen.queryByText('수정')).toBeNull()
   expect(screen.queryByText('첨부 신고')).toBeNull()
   fireEvent.press(screen.getByText('신고'))

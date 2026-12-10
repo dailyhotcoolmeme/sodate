@@ -1,3 +1,4 @@
+import AppPopup from './AppPopup'
 import { useEffect, useState } from 'react'
 import {
   Modal,
@@ -8,7 +9,6 @@ import {
   Keyboard,
   Platform,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
 import { useProfileStore } from '@/stores/profileStore'
 import { useProfileSheetStore } from '@/stores/profileSheetStore'
@@ -19,58 +19,19 @@ import { useProfileSheetStore } from '@/stores/profileSheetStore'
  */
 export default function ProfileSheet() {
   const colors = useColors()
-  const insets = useSafeAreaInsets()
   const { myAge, myGender, setMyAge, setMyGender } = useProfileStore()
   const open = useProfileSheetStore((s) => s.open)
   const close = useProfileSheetStore((s) => s.closeSheet)
   const [ageInput, setAgeInput] = useState(myAge ? String(myAge) : '')
-  // 키보드 높이만큼 시트를 올려 입력칸 가림 방지
-  const [kb, setKb] = useState(0)
 
   // 열릴 때 현재 저장값으로 입력칸 동기화
   useEffect(() => {
     if (open) setAgeInput(myAge ? String(myAge) : '')
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!open) {
-      setKb(0)
-      return
-    }
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
-    const s = Keyboard.addListener(showEvt, (e) => setKb(e.endCoordinates.height))
-    const h = Keyboard.addListener(hideEvt, () => setKb(0))
-    return () => {
-      s.remove()
-      h.remove()
-    }
-  }, [open])
-
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
-      <TouchableOpacity
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}
-        activeOpacity={1}
-        onPress={close}
-      >
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            padding: 24,
-            paddingBottom: insets.bottom + 24,
-            marginBottom: kb,
-            gap: 20,
-          }}
-          onStartShouldSetResponder={() => true}
-        >
-          {/* 핸들 */}
-          <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border }} />
-
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.textPrimary }}>내 정보 설정</Text>
-          <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: -12 }}>
+    <AppPopup visible={open} title="내 정보 설정" scroll onClose={close}>
+          <Text style={{ fontSize: 13, color: colors.textSecondary }}>
             설정하면 나에게 맞는 이벤트만 보여드려요
           </Text>
 
@@ -157,8 +118,6 @@ export default function ProfileSheet() {
               {[myAge !== null ? `${myAge}세` : '', myGender ? (myGender === 'male' ? '남성' : '여성') : ''].filter(Boolean).join(' · ')} 기준으로 필터링 중
             </Text>
           )}
-        </View>
-      </TouchableOpacity>
-    </Modal>
+    </AppPopup>
   )
 }

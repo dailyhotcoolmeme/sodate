@@ -1,6 +1,8 @@
 import React from 'react'
 import { render, waitFor, fireEvent, act } from '@testing-library/react-native'
 import ThreadPostCard from '../components/ThreadPostCard'
+import { useAppAlertStore } from '../lib/appAlert'
+import { toggleScrap } from '../lib/board'
 
 const mockPush = jest.fn()
 let mockMine: string[] = []
@@ -39,4 +41,20 @@ it.each([true, false])('opens the shared menu with resolved ownership (%s)', asy
   expect(menu).toHaveBeenCalledWith(mine)
   expect(mockPush).not.toHaveBeenCalled()
   mockMine = []
+})
+
+it('requires the same scrap confirmation in the feed before changing it', async () => {
+  useAppAlertStore.setState({ current: null, queue: [], dismissId: 0 })
+  ;(toggleScrap as jest.Mock).mockResolvedValue({ scrapped: true })
+  const post: any = { id: 'scrap-post', nickname: '작성자', content: '글', upvotes: 0, created_at: new Date().toISOString() }
+  const screen = render(<ThreadPostCard post={post} onBlock={jest.fn()} onBusy={jest.fn()} onReply={jest.fn()} onMenu={jest.fn()} />)
+  await act(async () => {})
+  fireEvent.press(screen.getByLabelText('스크랩'))
+  expect(toggleScrap).not.toHaveBeenCalled()
+  const request = useAppAlertStore.getState().current!
+  expect(request.title).toBe('스크랩')
+  await act(async () => { await request.buttons.find(b => b.text === '스크랩')!.onPress!() })
+  expect(toggleScrap).toHaveBeenCalledWith('scrap-post')
+  expect(screen.getByLabelText('스크랩 해제')).toBeTruthy()
+  useAppAlertStore.setState({ current: null, queue: [] })
 })

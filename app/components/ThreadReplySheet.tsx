@@ -1,5 +1,7 @@
+import AppPopup from './AppPopup'
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useEffect, useRef, useState } from 'react'
-import { Modal, View, Text, TextInput, TouchableOpacity, ScrollView, Alert, StyleSheet, Platform } from 'react-native'
+import { Modal, View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Platform} from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
@@ -32,14 +34,8 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
     } catch { Alert.alert('알림', '답글을 등록하지 못했어요. 연결을 확인하고 다시 시도해주세요.') }
     finally { sendingRef.current = false; setSending(false) }
   }
-  return <Modal visible transparent animationType="slide" statusBarTranslucent onRequestClose={close} onShow={() => input.current?.focus()}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.backdrop}>
-      <TouchableOpacity style={s.dismiss} onPress={close} accessibilityLabel="답글 닫기" />
-      <View style={[s.sheet, { backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 24) }]}>
-        <View style={[s.header, { borderBottomColor: colors.divider }]}>
-          <TouchableOpacity onPress={close} accessibilityLabel="취소"><Text style={{ color: colors.textSecondary }}>취소</Text></TouchableOpacity>
-          <Text style={{ color: colors.textPrimary, fontWeight: '700', fontSize: 16 }}>{isSecret ? '비밀 답글' : '답글'}</Text><View style={{ width: 28 }} />
-        </View>
+  return <AppPopup visible title={isSecret ? '비밀 답글' : '답글'} onClose={close} busy={sending}
+    onShow={() => input.current?.focus()} cardStyle={{ paddingHorizontal: 0, paddingTop: 0 }}>
         <ScrollView keyboardShouldPersistTaps="handled" style={s.content} contentContainerStyle={s.contentInset}>
           <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{post.nickname}</Text>
           <Text style={{ color: colors.textSecondary, lineHeight: 22, marginTop: 5 }} numberOfLines={3}>{threadPlainText(post.content)}</Text>
@@ -52,10 +48,7 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
             </View>
           </View>
         </ScrollView>
-        <LoadingOverlay visible={sending} />
-      </View>
-    </KeyboardAvoidingView>
-  </Modal>
+  </AppPopup>
 }
 const s = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' },
@@ -63,7 +56,7 @@ const s = StyleSheet.create({
   sheet: { maxHeight: '88%', borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   header: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   content: { flexGrow: 0, flexShrink: 1 },
-  contentInset: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 4 },
+  contentInset: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
   reply: { marginTop: 12, marginLeft: 4, borderLeftWidth: 2, paddingLeft: 14 },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   input: { flex: 1, fontSize: 15, lineHeight: 22, paddingVertical: 0, includeFontPadding: false },

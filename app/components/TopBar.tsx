@@ -1,3 +1,4 @@
+import AppPopup from './AppPopup'
 import React, { useMemo, useState, useEffect, useRef } from 'react'
 import { View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Animated } from 'react-native'
 import { Image } from 'expo-image'
@@ -349,9 +350,7 @@ export default function TopBar({
         </View>
       </View>
 
-      <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => setMenuVisible(false)}>
-        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={() => setMenuVisible(false)}>
-          <TouchableOpacity activeOpacity={1} onPress={() => {}} style={[styles.menuCard, { top: insets.top + 48 }]}>
+      <AppPopup visible={menuVisible} title="메뉴" onClose={() => setMenuVisible(false)}>
             {MENU.map((m) => (
               <TouchableOpacity key={m.label} style={styles.menuItem}
                 onPress={() => { setMenuVisible(false); onBeforeNavigate?.(); m.action() }}>
@@ -364,9 +363,7 @@ export default function TopBar({
                 )}
               </TouchableOpacity>
             ))}
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      </AppPopup>
     </View>
   )
 }

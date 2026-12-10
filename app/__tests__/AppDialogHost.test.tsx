@@ -1,0 +1,63 @@
+import React from 'react'
+import { Modal, Platform, Text } from 'react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
+import AppDialogHost from '../components/AppDialogHost'
+import AppPopup from '../components/AppPopup'
+import { AppAlert, useAppAlertStore } from '../lib/appAlert'
+import { confirmFavorite } from '../lib/confirmToggle'
+jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 24 }) }))
+jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', surface: '#fff', error: '#f44' }) }))
+jest.mock('../components/AppSpinner', () => () => null)
+beforeEach(() => { Platform.OS = 'android'; useAppAlertStore.setState({ current: null, queue: [], dismissId: 0 }) })
+it('runs favorite confirmation once and only after the selected action', () => {
+  const screen = render(<AppDialogHost />), save = jest.fn()
+  act(() => confirmFavorite(false, save))
+  expect(screen.getByText('즐겨찾기에 담을까요?')).toBeTruthy()
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.press(screen.getByText('담기'))
+  expect(save).toHaveBeenCalledTimes(1)
+})
+it('outside dismissal cancels without saving or deleting anything', () => {
+  const screen = render(<AppDialogHost />), destroy = jest.fn(), cancelled = jest.fn()
+  act(() => AppAlert.alert('삭제', '삭제할까요?', [{ text: '취소', style: 'cancel', onPress: cancelled }, { text: '삭제하기', onPress: destroy }]))
+  fireEvent.press(screen.getByLabelText('팝업 바깥 영역 닫기'))
+  expect(cancelled).toHaveBeenCalledTimes(1)
+  expect(destroy).not.toHaveBeenCalled()
+  expect(useAppAlertStore.getState().current).toBeNull()
+})
+it('waits for iOS modal dismissal before running a navigation or mutation callback', () => {
+  Platform.OS = 'ios'
+  const screen = render(<AppDialogHost />), action = jest.fn()
+  act(() => AppAlert.alert('확인', '계속할까요?', [{ text: '계속', onPress: action }]))
+  const modal = screen.UNSAFE_getByType(Modal)
+  fireEvent.press(screen.getByText('계속'))
+  expect(action).not.toHaveBeenCalled()
+  act(() => { modal.props.onDismiss(); modal.props.onDismiss() })
+  expect(action).toHaveBeenCalledTimes(1)
+})
+it('displays a draft discard confirmation inside the current popup and preserves its parent on cancel', () => {
+  const close = jest.fn()
+  const screen = render(<><AppDialogHost /><AppPopup visible title="답글" onClose={close}><Text>작성 중인 답글</Text></AppPopup></>)
+  act(() => AppAlert.alert('작성 취소', '내용이 사라집니다', [{ text: '계속 쓰기', style: 'cancel' }, { text: '나가기', onPress: close }]))
+  expect(useAppAlertStore.getState().current?.host).not.toBe('root')
+  expect(screen.getByText('내용이 사라집니다')).toBeTruthy()
+  fireEvent.press(screen.getByText('계속 쓰기'))
+  expect(close).not.toHaveBeenCalled()
+  expect(screen.getByText('작성 중인 답글')).toBeTruthy()
+  act(() => AppAlert.alert('작성 취소', '내용이 사라집니다', [{ text: '계속 쓰기', style: 'cancel' }, { text: '나가기', onPress: close }]))
+  act(() => screen.UNSAFE_getByType(Modal).props.onRequestClose())
+  expect(close).not.toHaveBeenCalled()
+  expect(useAppAlertStore.getState().current).toBeNull()
+})
+it('queues notifications and preserves their callback order', () => {
+  const screen = render(<AppDialogHost />), calls: string[] = []
+  act(() => {
+    AppAlert.alert('첫 번째', undefined, [{ text: '첫 확인', onPress: () => calls.push('first') }])
+    AppAlert.alert('두 번째', undefined, [{ text: '둘째 확인', onPress: () => calls.push('second') }])
+  })
+  fireEvent.press(screen.getByText('첫 확인'))
+  expect(screen.getByText('두 번째')).toBeTruthy()
+  fireEvent.press(screen.getByText('둘째 확인'))
+  expect(calls).toEqual(['first', 'second'])
+})

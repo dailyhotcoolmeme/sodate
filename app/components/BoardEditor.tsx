@@ -1,5 +1,7 @@
+import AppPopup from '@/components/AppPopup'
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo, useRef, useState } from 'react'
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert, Modal, Pressable } from 'react-native'
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Modal, Pressable} from 'react-native'
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/hooks/useColors'
@@ -267,11 +269,8 @@ export function LinkInputModal({ api }: { api: BoardLinksApi }) {
   const styles = useMemo(() => makeLinkStyles(colors), [colors])
   const isYoutube = api.mode === 'youtube'
   return (
-    <Modal visible={api.modalVisible} transparent animationType="fade" onRequestClose={api.cancel} statusBarTranslucent>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={api.cancel} />
-        <View style={styles.modalCard}>
-          <Text style={styles.modalTitle}>{isYoutube ? '유튜브 링크 추가' : '인스타그램 링크 추가'}</Text>
+    <AppPopup visible={api.modalVisible} onClose={api.cancel} title={isYoutube ? '유튜브 링크 추가' : '인스타그램 링크 추가'}
+      footer={<TouchableOpacity style={[styles.modalBtn, styles.modalBtnPrimary]} onPress={api.confirmAdd} activeOpacity={0.85}><Text style={[styles.modalBtnText, styles.modalBtnTextPrimary]}>추가</Text></TouchableOpacity>}>
           <TextInput
             style={styles.modalInput}
             value={api.input}
@@ -283,17 +282,8 @@ export function LinkInputModal({ api }: { api: BoardLinksApi }) {
             keyboardType="url"
           />
           {!!api.error && <Text style={styles.modalError}>{api.error}</Text>}
-          <View style={styles.modalBtnRow}>
-            <TouchableOpacity style={styles.modalBtn} onPress={api.cancel} activeOpacity={0.75}>
-              <Text style={styles.modalBtnText}>취소</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.modalBtn, styles.modalBtnPrimary]} onPress={api.confirmAdd} activeOpacity={0.85}>
-              <Text style={[styles.modalBtnText, styles.modalBtnTextPrimary]}>추가</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </Modal>
+
+    </AppPopup>
   )
 }
 
@@ -336,7 +326,7 @@ function makeLinkStyles(colors: AppColors) {
       backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.border,
     },
     modalBtnPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
-    modalBtnText: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+    modalBtnText: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
     modalBtnTextPrimary: { color: '#fff' },
   })
 }

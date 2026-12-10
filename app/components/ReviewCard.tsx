@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { openOutlink } from '@/lib/outlink'

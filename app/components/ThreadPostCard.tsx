@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useEffect, useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet} from 'react-native'
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -7,6 +8,7 @@ import { useColors } from '@/hooks/useColors'
 import { getAvatar } from '@/lib/avatars'
 import { relativeThreadTime } from '@/lib/threadPresentation'
 import { vote, toggleScrap } from '@/lib/board'
+import { confirmScrap } from '@/lib/confirmToggle'
 import { getMyVotes, getScrappedIds, getMyPostIds } from '@/lib/boardIdentity'
 import ThreadBody from './ThreadBody'
 import type { BoardPostWithTag } from '@/hooks/useBoard'
@@ -70,7 +72,7 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onMenu, onReply 
         <View style={s.actions}>
           <TouchableOpacity disabled={busy} onPress={() => mutate('vote')} style={s.action} accessibilityLabel="추천" accessibilityState={{ selected: myVote === 1 }}><Ionicons name={myVote === 1 ? 'heart' : 'heart-outline'} size={21} color={myVote === 1 ? colors.primary : colors.textSecondary} /><Text style={[s.count, { color: colors.textSecondary }]}>{count}</Text></TouchableOpacity>
           <TouchableOpacity onPress={onReply} style={s.action} accessibilityLabel={`답글 남기기 · 댓글 ${post.comment_count}개`}><Ionicons name="chatbubble-outline" size={19} color={colors.textSecondary} /><Text style={[s.count, { color: colors.textSecondary }]}>{post.comment_count}</Text></TouchableOpacity>
-          <TouchableOpacity disabled={busy} onPress={() => mutate('scrap')} style={s.action} accessibilityLabel={scrapped ? '스크랩 해제' : '스크랩'}><Ionicons name={scrapped ? 'bookmark' : 'bookmark-outline'} size={19} color={scrapped ? colors.primary : colors.textSecondary} /></TouchableOpacity>
+          <TouchableOpacity disabled={busy} onPress={() => confirmScrap(scrapped, () => { void mutate('scrap') })} style={s.action} accessibilityLabel={scrapped ? '스크랩 해제' : '스크랩'}><Ionicons name={scrapped ? 'bookmark' : 'bookmark-outline'} size={19} color={scrapped ? colors.primary : colors.textSecondary} /></TouchableOpacity>
         </View>
       </View>
     </View>

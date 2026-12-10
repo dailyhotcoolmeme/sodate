@@ -1,5 +1,6 @@
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Linking, Dimensions, Alert } from 'react-native'
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Linking, Dimensions} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -353,9 +354,6 @@ export default function PlaceDetailScreen() {
         reviewId={reportTarget}
         placeReview
         onClose={() => setReportTarget(null)}
-        onReported={(already) => {
-          Alert.alert('신고되었습니다', already ? '이미 신고한 후기입니다.' : '검토 후 조치하겠습니다.')
-        }}
       />
       <PartnerNotice
         visible={partnerNotice}

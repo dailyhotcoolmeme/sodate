@@ -1,3 +1,4 @@
+import AppPopup from './AppPopup'
 import React, { useMemo } from 'react'
 import { View, Text, StyleSheet, Modal, Pressable, Dimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -71,12 +72,7 @@ export default function AuthorMenu({
   }
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      {/* 바깥 아무 데나 누르면 닫힌다 */}
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        {/* 메뉴 안을 눌렀을 때 배경까지 눌리지 않게 막는다 */}
-        <Pressable style={[styles.menu, { left, top }]} onPress={() => {}}>
-          <Text style={styles.nick} numberOfLines={1}>{target.nickname}</Text>
+    <AppPopup visible title={target.nickname} onClose={onClose}>
           <Pressable
             style={({ pressed }) => [styles.item, pressed && styles.itemOn]}
             onPress={() => go('post')}
@@ -91,9 +87,7 @@ export default function AuthorMenu({
             <Ionicons name="chatbubble-outline" size={15} color={colors.textSecondary} />
             <Text style={styles.itemText}>댓글 보기</Text>
           </Pressable>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </AppPopup>
   )
 }
 

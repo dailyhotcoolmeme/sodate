@@ -73,8 +73,8 @@ export default function PartnerNotice({
   const b = (benefit ?? '').trim()
 
   return (
-    <AppPopup visible={visible} onClose={onClose} cardStyle={styles.card}>
-          <Text style={styles.title}>모잇 할인</Text>
+    <AppPopup visible={visible} title="모잇 할인" onClose={onClose} cardStyle={styles.card}
+      footer={<TouchableOpacity style={styles.ok} onPress={onClose} activeOpacity={0.85}><Text style={styles.okText}>확인</Text></TouchableOpacity>}>
           <Text style={styles.action}>
             {partnerActionParts(kind).map((part, i) => (
               <Text key={i} style={part.em ? styles.actionEm : undefined}>{part.text}</Text>
@@ -85,9 +85,7 @@ export default function PartnerNotice({
               <Text style={styles.benefitText}>{b}</Text>
             </View>
           )}
-          <TouchableOpacity style={styles.ok} onPress={onClose} activeOpacity={0.85}>
-            <Text style={styles.okText}>확인</Text>
-          </TouchableOpacity>
+
     </AppPopup>
   )
 }
@@ -96,7 +94,6 @@ function makeStyles(colors: AppColors) {
   return StyleSheet.create({
     // MY 팝업(mCard)과 같은 규격 — 앱 안에서 팝업 생김새를 하나로 유지한다.
     card: {
-      padding: 22,
       alignItems: 'center',
       gap: 14,
     },

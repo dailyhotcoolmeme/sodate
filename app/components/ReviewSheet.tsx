@@ -1,3 +1,4 @@
+import AppDialogHost from './AppDialogHost'
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react'
 import {
   View,
@@ -484,6 +485,7 @@ export default function ReviewSheet({ visible, onClose, companyId, eventId, plac
         </Animated.View>
       </Animated.View>
       <LoadingOverlay visible={submitting} />
+      <AppDialogHost host="ReviewSheet" inline active={visible} />
     </Modal>
   )
 }

@@ -1,31 +1,11 @@
-import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  Pressable,
-  ScrollView,
-  TextInput,
-  Animated,
-  PanResponder,
-  Dimensions,
-  Keyboard,
-  Platform,
-  type KeyboardEvent,
-} from 'react-native'
+import AppPopup from './AppPopup'
+import React, { useRef, useEffect, useState, useMemo } from 'react'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import LoadingOverlay from '@/components/LoadingOverlay'
 import { useColors } from '@/hooks/useColors'
 import { reportReview } from '@/lib/reviews'
 import { reportPlaceReview } from '@/lib/placeReviews'
 import { report as reportBoard } from '@/lib/board'
-
-const SCREEN_HEIGHT = Dimensions.get('window').height
-const SHEET_MAX_HEIGHT = SCREEN_HEIGHT * 0.85
-const DISMISS_THRESHOLD = 80
 
 // 시중 표준 신고 사유 + 기타(직접 입력)
 const REASONS = ['스팸/광고', '욕설·비방', '허위 정보', '음란·부적절한 내용', '기타'] as const
@@ -50,11 +30,11 @@ interface Props {
 }
 
 export default function ReportSheet({ visible, onClose, reviewId, board, placeReview, onReported }: Props) {
-  const insets = useSafeAreaInsets()
   const colors = useColors()
-  const translateY = useRef(new Animated.Value(SHEET_MAX_HEIGHT)).current
-  const kbHeight = useRef(new Animated.Value(0)).current
 
+  const submittingRef = useRef(false)
+  const completedRef = useRef(false)
+  const [success, setSuccess] = useState<{ already: boolean } | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [detail, setDetail] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -63,6 +43,9 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
   // 열릴 때 초기화
   useEffect(() => {
     if (visible) {
+      setSuccess(null)
+      submittingRef.current = false
+      completedRef.current = false
       setSelected(null)
       setDetail('')
       setError(null)
@@ -70,52 +53,11 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
     }
   }, [visible])
 
-  // 키보드 추적(기타 입력 시 시트 밀어올림)
-  useEffect(() => {
-    if (!visible) return
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
-    const onShow = (e: KeyboardEvent) => {
-      Animated.timing(kbHeight, { toValue: e.endCoordinates.height, duration: e.duration || 250, useNativeDriver: false }).start()
-    }
-    const onHide = (e: KeyboardEvent) => {
-      Animated.timing(kbHeight, { toValue: 0, duration: e?.duration || 200, useNativeDriver: false }).start()
-    }
-    const s = Keyboard.addListener(showEvt, onShow)
-    const h = Keyboard.addListener(hideEvt, onHide)
-    return () => { s.remove(); h.remove() }
-  }, [visible, kbHeight])
-
-  const openSheet = useCallback(() => {
-    Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 20, stiffness: 200 }).start()
-  }, [translateY])
-
-  const closeSheet = useCallback(() => {
-    Keyboard.dismiss()
-    Animated.timing(translateY, { toValue: SHEET_MAX_HEIGHT, duration: 220, useNativeDriver: true }).start(() => onClose())
-  }, [translateY, onClose])
-
-  useEffect(() => {
-    if (visible) {
-      translateY.setValue(SHEET_MAX_HEIGHT)
-      openSheet()
-    }
-  }, [visible, openSheet, translateY])
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dy) > 5,
-      onPanResponderMove: (_, gs) => { if (gs.dy > 0) translateY.setValue(gs.dy) },
-      onPanResponderRelease: (_, gs) => {
-        if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.8) {
-          closeSheet()
-        } else {
-          Animated.spring(translateY, { toValue: 0, useNativeDriver: true, damping: 20, stiffness: 200 }).start()
-        }
-      },
-    })
-  ).current
+  const closeSheet = () => {
+    if (submittingRef.current) return
+    if (success && !completedRef.current) { completedRef.current = true; onReported?.(success.already) }
+    onClose()
+  }
 
   const isEtc = selected !== null && REASONS[selected] === ETC
   const detailTrim = detail.trim()
@@ -131,40 +73,24 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
   const sheetTitle = `${subject} 신고`
 
   const handleSubmit = async () => {
-    if (submitting || (!reviewId && !board)) return
+    if (submittingRef.current || (!reviewId && !board)) return
     if (selected === null) { setError('신고 사유를 선택해주세요.'); return }
     if (isEtc && detailTrim.length < 2) { setError('기타 사유를 2자 이상 입력해주세요.'); return }
-    const reason = isEtc ? detailTrim : REASONS[selected]
-    setSubmitting(true)
-    setError(null)
-    const result = board
-      ? await reportBoard(board.type, board.id, reason)
-      : placeReview
-        ? await reportPlaceReview(reviewId!)
-        : await reportReview(reviewId!, reason)
-    if ('error' in result) {
-      setError(result.error)
-      setSubmitting(false)
-      return
-    }
-    setSubmitting(false)
-    onReported?.(('already' in result && result.already) === true)
-    closeSheet()
+    submittingRef.current = true
+    setSubmitting(true); setError(null)
+    try {
+      const reason = isEtc ? detailTrim : REASONS[selected]
+      const result = board ? await reportBoard(board.type, board.id, reason)
+        : placeReview ? await reportPlaceReview(reviewId!) : await reportReview(reviewId!, reason)
+      if ('error' in result) { setError(result.error); return }
+      setSuccess({ already: ('already' in result && result.already) === true })
+    } catch { setError('연결을 확인하고 다시 시도해주세요') }
+    finally { submittingRef.current = false; setSubmitting(false) }
   }
 
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-        sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: SHEET_MAX_HEIGHT },
-        handleArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 4 },
-        handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border },
-        headerRow: {
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-          paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.divider,
-        },
-        headerTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-        cancelText: { fontSize: 14, color: colors.textSecondary, fontWeight: '500' },
         scrollContent: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 10 },
         guide: { fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginBottom: 4 },
         // 사유 행 — 선택은 테두리·배경으로 표시(직선 체크 우측)
@@ -185,7 +111,6 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
         counterText: { fontSize: 12, color: colors.textTertiary },
         errorBox: { backgroundColor: colors.error + '18', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, marginTop: 4 },
         errorText: { fontSize: 13, color: colors.error, lineHeight: 19 },
-        footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider },
         submitBtn: {
           backgroundColor: colors.error, borderRadius: 14, paddingVertical: 15,
           alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8,
@@ -198,30 +123,19 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
   )
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={closeSheet} statusBarTranslucent>
-      <Animated.View style={[styles.overlay, { paddingBottom: kbHeight }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
-        <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
-          {/* 드래그 핸들 + 헤더 (여기서만 스와이프 다운 닫기) */}
-          <View {...panResponder.panHandlers}>
-            <View style={styles.handleArea}>
-              <View style={styles.handle} />
-            </View>
-            <View style={styles.headerRow}>
-              <Text style={styles.headerTitle}>{sheetTitle}</Text>
-              <TouchableOpacity onPress={closeSheet} hitSlop={8} disabled={submitting}>
-                <Text style={styles.cancelText}>취소</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <ScrollView
+    <AppPopup visible={visible} title={success ? '신고 완료' : sheetTitle} cancelText={success ? '닫기' : '취소'} onClose={closeSheet} busy={submitting}
+      cardStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }}
+      footer={<TouchableOpacity style={[styles.submitBtn, !success && !canSubmit && styles.submitBtnDisabled]}
+        onPress={success ? closeSheet : handleSubmit} disabled={(!success && !canSubmit) || submitting} activeOpacity={0.85}>
+        <Text style={[styles.submitBtnText, !success && !canSubmit && styles.submitBtnTextDisabled]}>{success ? '확인' : '신고하기'}</Text>
+      </TouchableOpacity>}>
+      {success ? <Text style={[styles.guide, { paddingHorizontal: 20, paddingVertical: 16 }]}>{success.already ? '이미 신고한 대상입니다' : '신고가 접수되었습니다. 검토 후 조치하겠습니다'}</Text> : <ScrollView
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             bounces={false}
           >
-            <Text style={styles.guide}>부적절한 {subject}를 신고해주세요. 신고 사유는 관리자 검토에 사용됩니다.</Text>
+            <Text style={styles.guide}>부적절한 {subject}{subject === '댓글' || subject === '게시글' ? '을' : '를'} 신고해주세요. 신고 사유는 관리자 검토에 사용됩니다.</Text>
 
             {REASONS.map((r, i) => {
               const active = selected === i
@@ -263,23 +177,8 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             )}
-          </ScrollView>
+          </ScrollView>}
 
-          <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-            <TouchableOpacity
-              style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
-              onPress={handleSubmit}
-              disabled={submitting}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.submitBtnText, !canSubmit && styles.submitBtnTextDisabled]}>
-                신고하기
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      </Animated.View>
-      <LoadingOverlay visible={submitting} />
-    </Modal>
+    </AppPopup>
   )
 }

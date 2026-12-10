@@ -1,4 +1,5 @@
-import { Alert } from 'react-native'
+import { AppAlert as Alert } from '@/lib/appAlert'
+
 
 /**
  * 내 위치 얻기(내 주변 정렬용). expo-location 은 네이티브 모듈이라 재빌드 전 바이너리엔

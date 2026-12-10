@@ -1,11 +1,11 @@
+import { AppAlert as Alert } from '@/lib/appAlert'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ThreadReplySheet from '@/components/ThreadReplySheet'
 import { getAvatar } from '@/lib/avatars'
 import { relativeThreadTime } from '@/lib/threadPresentation'
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Alert, RefreshControl, Modal, Pressable, Dimensions,
-} from 'react-native'
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, RefreshControl, Modal, Pressable, Dimensions} from 'react-native'
 // 키보드가 올라오면 '내용 영역 자체가 줄어든다'. 애플이 keyboard layout guide 로
 // 설명하는 방식이다 — 보던 자리는 그대로 있고 목록 끝까지 접근할 수 있다.
 // 입력줄만 띄우고 목록을 그대로 두면 아래쪽 댓글이 덮여 손이 닿지 않는다

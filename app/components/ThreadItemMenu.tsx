@@ -76,7 +76,7 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
   }
   const row = (label: string, action: () => void, destructive = false) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={action} disabled={busy}
-      style={({ pressed }) => [s.row, { backgroundColor: pressed ? colors.surfaceHigh : colors.surface }]}>
+      style={({ pressed }) => [s.row, { backgroundColor: pressed ? colors.surfaceHigh : colors.surface, borderColor: colors.border }]}>
       <Text style={[s.label, { color: destructive ? colors.error : colors.textPrimary }]}>{label}</Text>
     </Pressable>
   )
@@ -84,38 +84,26 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
   const deleting = mode === 'delete'
   const subject = target.type === 'post' ? '글' : '답글'
   return <>
-    <AppPopup visible={visible} animationType="none" onClose={() => dismiss()} onDismiss={flushDismiss}
-      busy={busy} backdropLabel="메뉴 바깥 영역 닫기" cardStyle={s.popup}>
-          <View style={[s.group, { backgroundColor: colors.surface }]}>
-            {mode === 'menu' ? (target.mine ? <>
-              {row('수정', () => dismiss(() => { onClose(); target.onEdit?.() }))}
-              <View style={[s.divider, { backgroundColor: colors.divider }]} />
-              {row('삭제', () => setMode('delete'), true)}
-            </> : <>
-              {row('신고', () => openReport(target.type))}
-              {target.hasAttachments && <><View style={[s.divider, { backgroundColor: colors.divider }]} />{row('첨부 신고', () => openReport('content'))}</>}
-              <View style={[s.divider, { backgroundColor: colors.divider }]} />
-              {row('작성자 차단', () => setMode('block'), true)}
-            </>) : <>
-              <View style={s.confirmText}>
-                <Text accessibilityRole="header" style={[s.title, { color: colors.textPrimary }]}>{deleting ? `${subject}을 삭제할까요?` : `${target.nickname}님을 차단할까요?`}</Text>
-                <Text style={[s.description, { color: colors.textSecondary }]}>{deleting
-                  ? target.type === 'post' ? '이 글에 달린 답글도 함께 삭제됩니다' : target.replyCount ? `이 답글에 달린 답글 ${target.replyCount}개도 함께 삭제됩니다` : '삭제한 답글은 복구할 수 없습니다'
-                  : '이 작성자의 글과 답글이 이 기기에서 숨겨지고 운영자에게 신고됩니다'}</Text>
-                {!!error && <Text accessibilityRole="alert" style={[s.description, { color: colors.error }]}>{error}</Text>}
-              </View>
-              <View style={[s.divider, { backgroundColor: colors.divider }]} />
-              <View style={s.confirmActions}>
-                <Pressable accessibilityRole="button" onPress={() => dismiss()} disabled={busy} style={s.confirmButton}>
-                  <Text style={[s.label, { color: colors.textSecondary }]}>취소</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={confirm} disabled={busy} style={s.confirmButton}>
-                  <Text style={[s.label, { color: colors.error }]}>{deleting ? '삭제하기' : '차단하기'}</Text>
-                </Pressable>
-              </View>
-            </>}
-          </View>
-
+    <AppPopup visible={visible} onClose={() => dismiss()} onDismiss={flushDismiss}
+      title={mode === 'menu' ? `${subject} 메뉴` : deleting ? `${subject} 삭제` : '작성자 차단'}
+      busy={busy} backdropLabel="메뉴 바깥 영역 닫기"
+      footer={mode !== 'menu' ? <Pressable accessibilityRole="button" onPress={confirm} disabled={busy}
+        style={[s.confirmButton, { backgroundColor: colors.error }]}>
+        <Text style={s.confirmButtonText}>{deleting ? '삭제하기' : '차단하기'}</Text>
+      </Pressable> : undefined}>
+      {mode === 'menu' ? (target.mine ? <>
+        {row('수정', () => dismiss(() => { onClose(); target.onEdit?.() }))}
+        {row('삭제', () => setMode('delete'), true)}
+      </> : <>
+        {row('신고', () => openReport(target.type))}
+        {target.hasAttachments && row('첨부 신고', () => openReport('content'))}
+        {row('작성자 차단', () => setMode('block'), true)}
+      </>) : <>
+        <Text style={[s.description, { color: colors.textSecondary }]}>{deleting
+          ? target.type === 'post' ? '이 글에 달린 답글도 함께 삭제됩니다' : target.replyCount ? `이 답글에 달린 답글 ${target.replyCount}개도 함께 삭제됩니다` : '삭제한 답글은 복구할 수 없습니다'
+          : '이 작성자의 글과 답글이 이 기기에서 숨겨지고 운영자에게 신고됩니다'}</Text>
+        {!!error && <Text accessibilityRole="alert" style={[s.description, { color: colors.error }]}>{error}</Text>}
+      </>}
     </AppPopup>
     {!!reportTarget && <ReportSheet visible reviewId={null} board={reportTarget}
       onClose={onClose} onReported={onChanged} />}
@@ -123,14 +111,9 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
 }
 
 const s = StyleSheet.create({
-  popup: { width: 264, maxWidth: '100%' },
-  group: { borderRadius: 16, overflow: 'hidden' },
-  row: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 13, justifyContent: 'center' },
-  label: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
-  divider: { height: StyleSheet.hairlineWidth },
-  confirmText: { padding: 20, gap: 8 },
-  confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 8 },
-  confirmButton: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '600' },
+  row: { minHeight: 50, paddingHorizontal: 16, paddingVertical: 15, justifyContent: 'center', borderRadius: 12, borderWidth: 1 },
+  label: { fontSize: 15, fontWeight: '500' },
+  confirmButton: { minHeight: 50, paddingVertical: 15, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  confirmButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   description: { fontSize: 13, lineHeight: 20 },
 })

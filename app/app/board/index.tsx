@@ -1,3 +1,4 @@
+import AppPopup from '@/components/AppPopup'
 import ThreadReplySheet from '@/components/ThreadReplySheet'
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import {
@@ -494,10 +495,7 @@ function BoardSearchModal({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.card}>
+    <AppPopup visible={visible} onClose={onClose} title="검색">
           <View style={styles.inputRow}>
             <Ionicons name="search-outline" size={18} color={colors.textTertiary} />
             <TextInput
@@ -540,9 +538,7 @@ function BoardSearchModal({
               </ScrollView>
             </>
           )}
-        </View>
-      </View>
-    </Modal>
+    </AppPopup>
   )
 }
 

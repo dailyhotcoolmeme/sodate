@@ -1,3 +1,4 @@
+import AppDialogHost from './AppDialogHost'
 import React, { useRef, useEffect, useCallback } from 'react'
 import {
   View,
@@ -343,6 +344,7 @@ export default function ParticipantStatsSheet({ visible, onClose, stats }: Props
           </ScrollView>
         </Animated.View>
       </View>
+      <AppDialogHost host="ParticipantStatsSheet" inline active={visible} />
     </Modal>
   )
 }

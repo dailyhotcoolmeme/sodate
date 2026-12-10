@@ -1,5 +1,7 @@
+import AppPopup from '@/components/AppPopup'
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo, useState, useCallback, useEffect } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Linking, Alert, Modal, Pressable, TextInput } from 'react-native'
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Linking, Modal, Pressable, TextInput} from 'react-native'
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router'
@@ -197,11 +199,7 @@ export default function MyScreen() {
       {/* 프로필 설정 — 닉네임·나이·성별을 한 번에. 닉네임은 커뮤·소개팅·소셜링·혼술바
           글/후기에 모두 적용되고, 나이·성별은 일정 추천에 쓰인다.
           댓글·후기·글쓰기에서 닉네임을 누르면 '/my?edit=nick' 으로 넘어와 이 팝업이 바로 뜬다. */}
-      <Modal visible={profileEdit} transparent animationType="fade" onRequestClose={() => setProfileEdit(false)} statusBarTranslucent>
-        <View style={styles.mOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setProfileEdit(false)} />
-          <View style={styles.mCard}>
-            <Text style={styles.mTitle}>프로필 설정</Text>
+      <AppPopup visible={profileEdit} onClose={() => setProfileEdit(false)} title="프로필 설정" scroll>
             {/* 한 글자만 다음 줄로 떨어지지 않게 짧게 — 긴 문장은 '요.' 만 홀로 내려간다. */}
             <Text style={styles.mSub}>닉네임은 글·후기에, 나이·성별은 일정 추천에 쓰여요.</Text>
             <Text style={styles.mFieldLabel}>닉네임</Text>
@@ -254,13 +252,8 @@ export default function MyScreen() {
                 </TouchableOpacity>
               ))}
             </View>
-            <View style={styles.mBtns}>
-              <TouchableOpacity style={styles.mCancel} onPress={() => setProfileEdit(false)}><Text style={styles.mCancelText}>취소</Text></TouchableOpacity>
-              <TouchableOpacity style={styles.mSave} onPress={saveProfile}><Text style={styles.mSaveText}>저장</Text></TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+
+    </AppPopup>
 
       {/* 프로필 아바타 선택(동물 캐릭터 20종) */}
       <AvatarPicker visible={avatarPick} onClose={() => setAvatarPick(false)} />
@@ -305,8 +298,8 @@ function makeStyles(colors: AppColors) {
     mBtns: { flexDirection: 'row', gap: 8, marginTop: 4 },
     mCancel: { flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: 'center', backgroundColor: colors.surfaceHigh },
     mCancelText: { fontSize: 15, fontWeight: '700', color: colors.textSecondary },
-    mSave: { flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: 'center', backgroundColor: colors.primary },
-    mSaveText: { fontSize: 15, fontWeight: '800', color: '#fff' },
+    mSave: { minHeight: 50, paddingVertical: 15, borderRadius: 14, alignItems: 'center', backgroundColor: colors.primary },
+    mSaveText: { fontSize: 16, fontWeight: '700', color: '#fff' },
     // 그룹 라벨
     grpLabel: {
       fontSize: 12, fontWeight: '600', color: colors.textTertiary,

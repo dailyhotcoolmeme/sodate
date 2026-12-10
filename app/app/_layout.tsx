@@ -19,6 +19,7 @@ import { usePushNotification } from '@/hooks/usePushNotification'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { initAppUpdateChecker } from '@/lib/appUpdates'
 import ProfileSheet from '@/components/ProfileSheet'
+import AppDialogHost from '@/components/AppDialogHost'
 
 // 네이티브 아이콘 화면을 유지해 별도의 글자 로고가 끼어들지 않게 한다.
 SplashScreen.preventAutoHideAsync().catch(() => {})
@@ -173,6 +174,7 @@ export default function RootLayout() {
 
       {/* 내 정보(나이·성별) 시트 — 전역 마운트. 어느 화면에서든 TopBar '내 정보'로 그 자리에서 열림 */}
       <ProfileSheet />
+      <AppDialogHost />
 
     </SafeAreaProvider>
     </KeyboardProvider>

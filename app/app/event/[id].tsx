@@ -1,3 +1,4 @@
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo, useEffect, useState, useCallback, useRef } from 'react'
 import AppSpinner from '@/components/AppSpinner'
 import EventThumbnail from '@/components/EventThumbnail'
@@ -14,9 +15,7 @@ import {
   StyleSheet,
   ScrollView,
   RefreshControl,
-  TouchableOpacity,
-  Alert,
-} from 'react-native'
+  TouchableOpacity} from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
@@ -727,9 +726,6 @@ export default function EventDetailScreen() {
       visible={reportTarget !== null}
       reviewId={reportTarget}
       onClose={() => setReportTarget(null)}
-      onReported={(already) => {
-        Alert.alert('신고되었습니다', already ? '이미 신고한 후기입니다.' : '검토 후 조치하겠습니다.')
-      }}
     />
     <PartnerNotice
       visible={partnerNotice}

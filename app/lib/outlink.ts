@@ -1,4 +1,5 @@
-import { Linking, Alert } from 'react-native'
+import { AppAlert as Alert } from '@/lib/appAlert'
+import { Linking} from 'react-native'
 import { isAllowedOutlink } from './security'
 
 // 아웃링크(신청하기·업체사이트·인스타·알림)는 인앱 브라우저가 아니라

@@ -1,5 +1,7 @@
+import AppPopup from '@/components/AppPopup'
+import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, Modal, Pressable, ScrollView, Keyboard } from 'react-native'
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Modal, Pressable, ScrollView, Keyboard} from 'react-native'
 // 커서가 키보드에 가릴 때만, 가린 만큼만 올려주는 컴포넌트.
 // RN 기본 KeyboardAvoidingView 는 여러 줄 입력에서 동작하지 않는다(react-native#16826).
 import { KeyboardAwareScrollView, KeyboardStickyView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
@@ -623,11 +625,7 @@ function TagPickerModal({
 }) {
   const styles = useMemo(() => makeTagPickerStyles(colors), [colors])
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.card}>
-          <Text style={styles.title}>말머리 선택</Text>
+    <AppPopup visible={visible} onClose={onClose} title="말머리 선택">
           <ScrollView style={styles.list} bounces={false}>
             <TouchableOpacity style={styles.item} onPress={() => onSelect(null)} activeOpacity={0.7}>
               <Text style={[styles.itemText, selectedId === null && styles.itemTextOn]}>선택 안함</Text>
@@ -642,9 +640,7 @@ function TagPickerModal({
               </TouchableOpacity>
             ))}
           </ScrollView>
-        </View>
-      </View>
-    </Modal>
+    </AppPopup>
   )
 }
 
@@ -663,11 +659,16 @@ function InlineLinkModal({
 }) {
   const styles = useMemo(() => makeLinkModalStyles(colors), [colors])
   return (
-    <Modal visible={state.visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} />
-        <View style={styles.card}>
-          <Text style={styles.title}>링크 삽입</Text>
+    <AppPopup visible={state.visible} onClose={onCancel} title="링크 삽입" footer={<View style={styles.btnRow}>
+            {state.wasActive && (
+              <TouchableOpacity style={[styles.btn, styles.btnDanger]} onPress={onRemove} activeOpacity={0.75}>
+                <Text style={[styles.btnText, styles.btnDangerText]}>링크 삭제</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={onConfirm} activeOpacity={0.85}>
+              <Text style={[styles.btnText, styles.btnTextPrimary]}>확인</Text>
+            </TouchableOpacity>
+          </View>}>
           <Text style={styles.label}>표시할 텍스트</Text>
           <TextInput
             style={styles.input}
@@ -688,22 +689,8 @@ function InlineLinkModal({
             keyboardType="url"
           />
           {!!state.error && <Text style={styles.error}>{state.error}</Text>}
-          <View style={styles.btnRow}>
-            {state.wasActive && (
-              <TouchableOpacity style={[styles.btn, styles.btnDanger]} onPress={onRemove} activeOpacity={0.75}>
-                <Text style={[styles.btnText, styles.btnDangerText]}>링크 삭제</Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity style={styles.btn} onPress={onCancel} activeOpacity={0.75}>
-              <Text style={styles.btnText}>취소</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={onConfirm} activeOpacity={0.85}>
-              <Text style={[styles.btnText, styles.btnTextPrimary]}>확인</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </Modal>
+
+    </AppPopup>
   )
 }
 
@@ -724,10 +711,10 @@ function makeLinkModalStyles(colors: AppColors) {
     },
     error: { fontSize: 12, color: '#ff5f5f', marginTop: -6, marginBottom: 10 },
     btnRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
-    btn: { flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: 'center', backgroundColor: colors.surfaceHigh },
+    btn: { flex: 1, minHeight: 50, paddingVertical: 15, borderRadius: 14, alignItems: 'center', backgroundColor: colors.surfaceHigh },
     btnPrimary: { backgroundColor: colors.primary },
     btnDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#ff5f5f' },
-    btnText: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+    btnText: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
     btnTextPrimary: { color: '#fff' },
     btnDangerText: { color: '#ff5f5f' },
   })
@@ -746,7 +733,7 @@ function makeTagPickerStyles(colors: AppColors) {
     list: { paddingHorizontal: 6 },
     item: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 10, paddingVertical: 13, borderRadius: 10,
+      paddingHorizontal: 16, paddingVertical: 15, borderRadius: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 10,
     },
     itemText: { fontSize: 15, color: colors.textPrimary },
     itemTextOn: { color: colors.primary, fontWeight: '700' },
