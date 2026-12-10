@@ -1,6 +1,6 @@
 import AppPopup from '@/components/AppPopup'
 import { AppAlert as Alert } from '@/lib/appAlert'
-import React, { useMemo, useState, useCallback, useEffect } from 'react'
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Linking, Modal, Pressable, TextInput} from 'react-native'
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
@@ -79,6 +79,8 @@ export default function MyScreen() {
   // 나눠 열게 할 이유가 없고, 댓글·후기에서 닉네임을 고치러 넘어온 사람이 그 자리에서
   // 나이·성별까지 한 번에 끝낼 수 있다.
   const [profileEdit, setProfileEdit] = useState(false)
+  const [profileSaving, setProfileSaving] = useState(false)
+  const profileSavingRef = useRef(false)
   const [nickDraft, setNickDraft] = useState('')
   // 새 캐릭터 30종 — 초기 무작위 배정/기존 프로필 전환은 avatarStore에서 한 번만 처리.
   const { avatarId } = useAvatarStore()
@@ -120,14 +122,24 @@ export default function MyScreen() {
   }, [edit, nickname, openProfileEdit, router])
 
   const saveProfile = async () => {
+    if (profileSavingRef.current) return
     const v = nickDraft.trim()
     if (v.length < 2 || v.length > 20) { Alert.alert('알림', '닉네임은 2~20자로 입력해주세요.'); return }
-    await setLastNickname(v)
-    setNickname(v)
-    const age = parseInt(ageDraft, 10)
-    setMyAge(!isNaN(age) && age > 0 && age < 100 ? age : null)
-    setMyGender(genderDraft)
-    setProfileEdit(false)
+    profileSavingRef.current = true
+    setProfileSaving(true)
+    try {
+      await setLastNickname(v)
+      setNickname(v)
+      const age = parseInt(ageDraft, 10)
+      setMyAge(!isNaN(age) && age > 0 && age < 100 ? age : null)
+      setMyGender(genderDraft)
+      setProfileEdit(false)
+    } catch {
+      Alert.alert('알림', '프로필을 저장하지 못했어요. 다시 시도해주세요.')
+    } finally {
+      profileSavingRef.current = false
+      setProfileSaving(false)
+    }
   }
 
   // 관심 — 소개팅/소셜링/혼술바 각각 카운트
@@ -197,10 +209,15 @@ export default function MyScreen() {
       {/* 프로필 설정 — 닉네임·나이·성별을 한 번에. 닉네임은 커뮤·소개팅·소셜링·혼술바
           글/후기에 모두 적용되고, 나이·성별은 일정 추천에 쓰인다.
           댓글·후기·글쓰기에서 닉네임을 누르면 '/my?edit=nick' 으로 넘어와 이 팝업이 바로 뜬다. */}
-      <AppPopup visible={profileEdit} onClose={() => setProfileEdit(false)} title="프로필 설정" scroll>
+      <AppPopup visible={profileEdit} onClose={() => { if (!profileSavingRef.current) setProfileEdit(false) }} title="프로필 설정" scroll busy={profileSaving}
+        footer={<TouchableOpacity accessibilityRole="button" accessibilityLabel="프로필 저장" style={styles.mSave}
+          disabled={profileSaving} onPress={saveProfile} activeOpacity={0.8}>
+          <Text style={styles.mSaveText}>저장</Text>
+        </TouchableOpacity>}>
             <Text style={styles.mFieldLabel}>닉네임</Text>
             <View style={styles.mInputRow}>
               <TextInput
+                accessibilityLabel="프로필 닉네임"
                 style={styles.mInput}
                 value={nickDraft}
                 onChangeText={setNickDraft}
@@ -219,6 +236,7 @@ export default function MyScreen() {
             <Text style={styles.mFieldLabel}>나이</Text>
             <View style={styles.mInputRow}>
               <TextInput
+                accessibilityLabel="프로필 나이"
                 style={styles.mInput}
                 value={ageDraft}
                 onChangeText={setAgeDraft}
