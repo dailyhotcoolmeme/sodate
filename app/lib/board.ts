@@ -1,6 +1,8 @@
 import { supabase, type BoardPostRow, type BoardCommentRow, type BoardSettingsRow, type BoardTagRow } from '@/lib/supabase'
 import { getOrCreateToken, setLastNickname } from '@/lib/reviewIdentity'
 import { normalizeEditorHtml } from '@/lib/richText'
+import { getAvatar } from '@/lib/avatars'
+import { useAvatarStore } from '@/stores/avatarStore'
 import {
   addMyPostId, removeMyPostId, addMyCommentId, removeMyCommentId, setMyVote,
   setScrapped,
@@ -55,6 +57,21 @@ async function call(body: Record<string, unknown>): Promise<any | { error: strin
   return data ?? {}
 }
 
+let avatarHydration: Promise<void> | null = null
+/** 생성 요청만 현재 프로필을 전달한다. 토큰/네트워크 대기 전에 한 번 캡처한다. */
+async function creationAvatarId(): Promise<string> {
+  if (!useAvatarStore.persist.hasHydrated()) {
+    if (!avatarHydration) {
+      avatarHydration = Promise.resolve(useAvatarStore.persist.rehydrate()).then(() => {
+        if (!useAvatarStore.persist.hasHydrated()) throw new Error('프로필을 불러오지 못했어요. 다시 시도해주세요.')
+      }).finally(() => { avatarHydration = null })
+    }
+    await avatarHydration
+  }
+  // null/옛 저장값도 MY에서 실제로 보이는 것과 같은 현재 캐릭터 ID로 정규화한다.
+  return getAvatar(useAvatarStore.getState().avatarId).id
+}
+
 // ── 글 ──
 export async function createPost(p: {
   nickname: string
@@ -70,8 +87,9 @@ export async function createPost(p: {
   /** 말머리 id. 안 고르면 undefined — 서버는 "선택 안 함"으로 처리한다. */
   tagId?: string | null
 }): Promise<{ id: string } | { error: string }> {
+  const avatarId = await creationAvatarId()
   // 에디터가 한글을 숫자 코드로 내보내는 걸 여기서 되돌린다(lib/richText.ts 참고).
-  const r = await call({ action: 'createPost', ...p, content: normalizeEditorHtml(p.content) })
+  const r = await call({ action: 'createPost', ...p, content: normalizeEditorHtml(p.content), avatarId })
   if ('error' in r) return r
   // 닉네임은 후기와 같은 저장소를 쓴다 — 한 번 쓰면 다음부터 자동으로 채워진다.
   await setLastNickname(p.nickname)
@@ -127,7 +145,8 @@ export async function createComment(p: {
   /** 비밀 댓글 — 글쓴이·본인·(대댓글이면) 원 댓글 작성자만 볼 수 있다 */
   isSecret?: boolean
 }): Promise<{ id: string } | { error: string }> {
-  const r = await call({ action: 'createComment', ...p })
+  const avatarId = await creationAvatarId()
+  const r = await call({ action: 'createComment', ...p, avatarId })
   if ('error' in r) return r
   await setLastNickname(p.nickname)
   if (r.comment?.id) await addMyCommentId(r.comment.id)
