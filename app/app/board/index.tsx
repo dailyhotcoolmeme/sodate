@@ -1,7 +1,7 @@
 import ThreadReplySheet from '@/components/ThreadReplySheet'
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput, RefreshControl, Animated, Alert,
+  View, Text, StyleSheet, TouchableOpacity, TextInput, RefreshControl, Animated,
   Modal, Pressable, ScrollView, FlatList,
   type NativeSyntheticEvent, type NativeScrollEvent,
 } from 'react-native'
@@ -11,6 +11,7 @@ import { useRouter, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import TopBar from '@/components/TopBar'
 import ThreadPostCard from '@/components/ThreadPostCard'
+import ThreadItemMenu, { type ThreadMenuTarget } from '@/components/ThreadItemMenu'
 import SwipeSegment from '@/components/SwipeSegment'
 import BottomNav from '@/components/BottomNav'
 import { NEW_TABS_ENABLED } from '@/constants/features'
@@ -28,9 +29,8 @@ import {
   type MyPostNewCommentGroup, type BoardPostWithTag,
 } from '@/hooks/useBoard'
 import { wideContent } from '@/constants/layout'
-import { report } from '@/lib/board'
 import {
-  blockAuthor, markCommentsSeen, getReadPostIds, markBoardVisited,
+  markCommentsSeen, getReadPostIds, markBoardVisited,
   getToggleTip, setToggleTip,
 } from '@/lib/boardIdentity'
 import { consumeBoardEntry } from '@/lib/boardEntry'
@@ -159,25 +159,13 @@ export default function BoardListScreen() {
   // 닉네임을 누르면 바로 이동하지 않고 그 자리에 작은 메뉴를 띄운다
   // (2026-08-19 오너 지적 — 스치기만 해도 화면이 통째로 바뀌면 안 된다).
   const [authorMenu, setAuthorMenu] = useState<AuthorMenuTarget | null>(null)
-  const handleBlock = (post: BoardPostWithTag) => {
-    Alert.alert(
-      `'${post.nickname}' 차단`,
-      '이 작성자의 글·댓글이 이 기기에서 더 이상 보이지 않습니다. 운영자에게도 신고로 접수됩니다.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '차단', style: 'destructive',
-          onPress: async () => {
-            setBlocking(true)
-            await blockAuthor(post.owner_token, post.nickname)
-            await report('post', post.id, '사용자 차단')
-            setBlocking(false)
-            refetch()
-          },
-        },
-      ]
-    )
-  }
+  const [menuTarget, setMenuTarget] = useState<ThreadMenuTarget | null>(null)
+  const openPostMenu = (post: BoardPostWithTag, mine: boolean, initialAction?: 'block') => setMenuTarget({
+    type: 'post', id: post.id, nickname: post.nickname, ownerToken: post.owner_token, mine,
+    hasAttachments: !!(post.image_urls?.length || post.link_urls?.length || (post as any).video_urls?.length),
+    onEdit: () => router.push(`/board/write?id=${post.id}`), initialAction,
+  })
+  const handleBlock = (post: BoardPostWithTag) => openPostMenu(post, false, 'block')
 
   // 글쓰기 FAB — 목록을 스크롤하면 아이콘만 남고 "글쓰기" 글자는 접힌다.
   // 맨 위로 돌아오면 다시 펼쳐진다(오너 지시, Material 확장 FAB의 표준 동작).
@@ -319,7 +307,7 @@ export default function BoardListScreen() {
           data={posts}
           keyExtractor={(post) => post.id}
           renderItem={({ item, index }) => <>
-            <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} onChanged={refetchAll} onReply={() => setReplyPost(item)} />
+            <ThreadPostCard post={item} onBlock={() => handleBlock(item)} onBusy={setBlocking} onMenu={(mine) => openPostMenu(item, mine)} onReply={() => setReplyPost(item)} />
             {(index + 1) % 5 === 0 && index < posts.length - 1 && <AdListItem slot="board-feed" variant={Math.floor(index / 5) % 2 === 0 ? 'thumb' : 'wide'} />}
           </>}
           contentContainerStyle={[wideContent, { flexGrow: 1, paddingBottom: (NEW_TABS_ENABLED ? 0 : insets.bottom) + FAB_BOTTOM_OFFSET + FAB_HEIGHT + AD_FAB_GAP }]}
@@ -379,6 +367,7 @@ export default function BoardListScreen() {
         </TouchableOpacity>
       </View>
 
+      {!!menuTarget && <ThreadItemMenu target={menuTarget} onClose={() => setMenuTarget(null)} onChanged={refetchAll} />}
       <LoadingOverlay visible={blocking} />
       <AuthorMenu target={authorMenu} onClose={() => setAuthorMenu(null)} />
       {/* 4탭 바텀 내비 — NEW_TABS_ENABLED 꺼져 있으면 null(운영 무변화) */}

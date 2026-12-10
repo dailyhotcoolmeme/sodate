@@ -19,7 +19,7 @@ import TopBar from '@/components/TopBar'
 import BottomNav from '@/components/BottomNav'
 import { confirmScrap } from '@/lib/confirmToggle'
 import AppSpinner from '@/components/AppSpinner'
-import ReportSheet from '@/components/ReportSheet'
+import ThreadItemMenu, { type ThreadMenuTarget } from '@/components/ThreadItemMenu'
 import LoadingOverlay from '@/components/LoadingOverlay'
 import AuthorMenu, { AUTHOR_MENU_ENABLED, type AuthorMenuTarget } from '@/components/AuthorMenu'
 import PostHtmlView from '@/components/PostHtmlView'
@@ -29,11 +29,11 @@ import { useColors } from '@/hooks/useColors'
 import type { AppColors } from '@/constants/colors'
 import { useBoardPost } from '@/hooks/useBoard'
 import {
-  vote, deletePost, createComment, updateComment, deleteComment, markViewed, report,
+  vote, createComment, updateComment, markViewed,
   displayViewCount, toggleScrap,
 } from '@/lib/board'
 import { getLastNickname } from '@/lib/reviewIdentity'
-import { blockAuthor, markCommentsSeen, getMyPostIds, markPostRead, isScrapped } from '@/lib/boardIdentity'
+import { markCommentsSeen, getMyPostIds, markPostRead, isScrapped } from '@/lib/boardIdentity'
 import { NEW_TABS_ENABLED } from '@/constants/features'
 import { wideContent } from '@/constants/layout'
 import { openOutlink } from '@/lib/outlink'
@@ -134,7 +134,7 @@ export default function BoardPostScreen() {
   const [secret, setSecret] = useState(false)
   const [editing, setEditing] = useState<BoardComment | null>(null)
   const [sending, setSending] = useState(false)
-  const [reportTarget, setReportTarget] = useState<{ type: 'post' | 'comment' | 'content'; id: string } | null>(null)
+  const [menuTarget, setMenuTarget] = useState<ThreadMenuTarget | null>(null)
   const scrollY = useRef(0)
   const [composing, setComposing] = useState(false)   // 입력칸을 만졌는가(닉네임 줄 펼침)
   // 댓글 입력칸 높이를 직접 정한다. `minHeight` 는 최솟값일 뿐이라 iOS 는 내부
@@ -152,8 +152,7 @@ export default function BoardPostScreen() {
   // 글 삭제·차단·댓글 삭제 — 규칙(등록·수정·삭제는 전부 화면 전체 중앙 스피너)에서
   // 빠져 있던 세 곳(2026-08-14 오너 지적 — 댓글 등록 스피너가 버튼 근처처럼 보인다고
   // 전수조사 요청, 조사해보니 이 셋은 로딩 표시 자체가 아예 없었다).
-  const [deletingPost, setDeletingPost] = useState(false)
-  const [blockingAuthor, setBlockingAuthor] = useState(false)
+
   // 닉네임을 누르면 **바로 이동하지 않고** 그 자리에 작은 메뉴를 띄운다
   // (게시글 보기 / 댓글 보기). 2026-08-19 오너 지적 — 글을 읽다 닉네임에 손이
   // 스치기만 해도 화면이 통째로 바뀌면 안 되고, 무엇을 보러 갈지 고를 수 있어야 한다.
@@ -163,7 +162,6 @@ export default function BoardPostScreen() {
   const openAuthor = useCallback((ownerToken: string, nick: string, x: number, y: number) => {
     setAuthorMenu({ token: ownerToken, nickname: nick, x, y })
   }, [])
-  const [deletingComment, setDeletingComment] = useState(false)
   const [replyModal, setReplyModal] = useState<BoardComment | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
   const [replyNickname, setReplyNickname] = useState('')
@@ -283,51 +281,6 @@ export default function BoardPostScreen() {
   // 누르자마자 바로 적용하지 않고 팝업으로 한 번 확인받고 적용한다(2026-08-25 오너 지시).
   const handleScrap = () => confirmScrap(scrapOn, doScrap)
 
-  const handleDelete = () => {
-    Alert.alert('글 삭제', '이 글을 삭제할까요? 댓글도 함께 사라집니다.', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '삭제', style: 'destructive',
-        onPress: async () => {
-          setDeletingPost(true)
-          try {
-            const r = await deletePost(id)
-            if ('error' in r) { Alert.alert('알림', r.error); return }
-            router.back()
-          } catch { Alert.alert('알림', '연결을 확인하고 다시 시도해주세요') }
-          finally { setDeletingPost(false) }
-        },
-      },
-    ])
-  }
-
-  // 작성자 차단(애플 1.2 요건) — 이 기기에서만 해당 작성자의 글·댓글을 가린다. 차단 자체가
-  // 운영자 신고로도 접수돼야 한다는 게 애플의 명시 요구라(2026-08-04 반려 재확인,
-  // "blocking should also notify the developer"), 신고와 분리해뒀던 걸 여기서 합친다.
-  const handleBlockAuthor = (
-    targetNickname: string, ownerToken: string, andGoBack: boolean,
-    targetType: 'post' | 'comment', targetId: string
-  ) => {
-    Alert.alert(
-      `'${targetNickname}' 차단`,
-      '이 작성자의 글·댓글이 이 기기에서 더 이상 보이지 않습니다. 운영자에게도 신고로 접수됩니다.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '차단', style: 'destructive',
-          onPress: async () => {
-            setBlockingAuthor(true)
-            await blockAuthor(ownerToken, targetNickname)
-            await report(targetType, targetId, '사용자 차단')
-            setBlockingAuthor(false)
-            if (andGoBack) router.back()
-            else refetch()
-          },
-        },
-      ]
-    )
-  }
-
   const submitComment = async () => {
     const text = draft.trim()
     if (!text || sending) return
@@ -415,30 +368,11 @@ export default function BoardPostScreen() {
     refetch()
   }
 
-  const removeComment = (c: BoardComment) => {
-    // 원 댓글을 지우면 DB cascade 로 남이 단 답글까지 함께 사라진다. 그 사실을 안 알려주면
-    // 비밀 답글로 주고받던 연락처까지 통째로 날아간다(2026-08-13 감사).
-    const replyCount = comments.filter((x) => x.parent_id === c.id).length
-    Alert.alert(
-      '댓글 삭제',
-      replyCount > 0
-        ? `이 댓글에 달린 답글 ${replyCount}개도 함께 삭제됩니다. 삭제할까요?`
-        : '이 댓글을 삭제할까요?',
-      [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '삭제', style: 'destructive',
-        onPress: async () => {
-          setDeletingComment(true)
-          const r = await deleteComment(c.id)
-          setDeletingComment(false)
-          if ('error' in r) { Alert.alert('알림', r.error); return }
-          refetch()
-        },
-      },
-      ]
-    )
-  }
+  const openCommentMenu = (c: BoardComment) => setMenuTarget({
+    type: 'comment', id: c.id, nickname: c.nickname, ownerToken: c.owner_token,
+    mine: myCommentIds.includes(c.id), replyCount: comments.filter(x => x.parent_id === c.id).length,
+    onEdit: () => { setEditing(c); setDraft(c.content); commentInputRef.current?.focus() },
+  })
 
   if (loading && !post) {
     return (
@@ -544,9 +478,11 @@ export default function BoardPostScreen() {
           <View style={styles.head}>
             <View style={styles.metaRow}>
               <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: '700', flexShrink: 1 }}>{post.nickname} <Text style={{ color: colors.textTertiary, fontSize: 12, fontWeight: '400' }}>{relativeThreadTime(post.created_at)}</Text></Text>
-              <TouchableOpacity accessibilityLabel="글 메뉴" hitSlop={10} onPress={() => Alert.alert('글 메뉴', undefined, isMine ? [
-                { text: '수정', onPress: () => router.push(`/board/write?id=${id}`) }, { text: '삭제', style: 'destructive', onPress: handleDelete }, { text: '취소', style: 'cancel' },
-              ] : [ { text: '신고', onPress: () => setReportTarget({ type: 'post', id }) }, { text: '첨부 신고', onPress: () => setReportTarget({ type: 'content', id }) }, { text: '작성자 차단', style: 'destructive', onPress: () => handleBlockAuthor(post.nickname, post.owner_token, true, 'post', id) }, { text: '취소', style: 'cancel' } ])}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
+              <TouchableOpacity accessibilityLabel="글 메뉴" hitSlop={10} onPress={() => setMenuTarget({
+                type: 'post', id, nickname: post.nickname, ownerToken: post.owner_token, mine: isMine,
+                hasAttachments: !!(post.image_urls?.length || post.link_urls?.length || (post as any).video_urls?.length),
+                onEdit: () => router.push(`/board/write?id=${id}`),
+              })}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
             </View>
             {!!post.board_tags?.label && <Text style={styles.titleTag}>{post.board_tags.label}</Text>}
           </View>
@@ -639,10 +575,7 @@ export default function BoardPostScreen() {
               // 부모를 잃고 올라온 답글은 답글 표시를 유지한다(답글에는 다시 답글을 못 단다)
               reply={!!c.parent_id}
               onReply={c.parent_id ? undefined : () => openReply(c)}
-              onEdit={() => { setEditing(c); setDraft(c.content); commentInputRef.current?.focus() }}
-              onDelete={() => removeComment(c)}
-              onReport={() => setReportTarget({ type: 'comment', id: c.id })}
-              onBlock={() => handleBlockAuthor(c.nickname, c.owner_token, false, 'comment', c.id)}
+              onMenu={() => openCommentMenu(c)}
               onAuthorPress={(x, y) => openAuthor(c.owner_token, c.nickname, x, y)}
             />
             {repliesOf(c.id).map((r) => (
@@ -650,10 +583,7 @@ export default function BoardPostScreen() {
                 key={r.id} c={r} reply mine={myCommentIds.includes(r.id)} styles={styles} colors={colors}
                 byAuthor={isAuthorComment(r)}
                 onLayout={(y) => { commentY.current[r.id] = (commentY.current[c.id] ?? 0) + y }}
-                onEdit={() => { setEditing(r); setDraft(r.content); commentInputRef.current?.focus() }}
-                onDelete={() => removeComment(r)}
-                onReport={() => setReportTarget({ type: 'comment', id: r.id })}
-                onBlock={() => handleBlockAuthor(r.nickname, r.owner_token, false, 'comment', r.id)}
+                onMenu={() => openCommentMenu(r)}
                 onAuthorPress={(x, y) => openAuthor(r.owner_token, r.nickname, x, y)}
               />
             ))}
@@ -706,21 +636,13 @@ export default function BoardPostScreen() {
       </View>
       </KeyboardAvoidingView>
 
-      <LoadingOverlay visible={sending || voting || deletingPost || blockingAuthor || deletingComment || replySending} />
+      <LoadingOverlay visible={sending || voting || replySending} />
       <AuthorMenu target={authorMenu} onClose={() => setAuthorMenu(null)} />
 
       {!!replyModal && <ThreadReplySheet post={{ ...post, nickname: replyModal.nickname, content: replyModal.content }} parentId={replyModal.parent_id || replyModal.id} isSecret={!!replyModal.is_secret} onClose={() => setReplyModal(null)} onSent={() => { setReplyModal(null); refetch() }} />}
 
-      <ReportSheet
-        visible={reportTarget !== null}
-        reviewId={null}
-        board={reportTarget}
-        onClose={() => setReportTarget(null)}
-        onReported={(already) => {
-          Alert.alert('신고되었습니다', already ? '이미 신고한 대상입니다.' : '검토 후 조치하겠습니다.')
-          refetch()
-        }}
-      />
+      {!!menuTarget && <ThreadItemMenu target={menuTarget} onClose={() => setMenuTarget(null)} onChanged={refetch}
+        onRemoved={menuTarget.type === 'post' ? () => router.back() : undefined} />}
       <BottomNav current="board" route={`/board/${id}`} />
     </View>
   )
@@ -732,7 +654,7 @@ export default function BoardPostScreen() {
  * 입력줄 위로 맞출 필요가 없다.
  */
 function CommentRow({
-  c, reply = false, mine, byAuthor = false, styles, colors, onReply, onEdit, onDelete, onReport, onBlock, onAuthorPress, onLayout,
+  c, reply = false, mine, byAuthor = false, styles, colors, onReply, onMenu, onAuthorPress, onLayout,
 }: {
   c: BoardComment
   reply?: boolean
@@ -742,10 +664,7 @@ function CommentRow({
   styles: ReturnType<typeof makeStyles>
   colors: AppColors
   onReply?: () => void
-  onEdit: () => void
-  onDelete: () => void
-  onReport: () => void
-  onBlock: () => void
+  onMenu: () => void
   onAuthorPress: (x: number, y: number) => void
   /** 답글의 부모 안에서의 세로 위치 */
   onLayout?: (y: number) => void
@@ -759,7 +678,7 @@ function CommentRow({
     <View style={{ flex: 1, minWidth: 0 }}>
       <View style={styles.commentMetaRow}>
         <Text style={{ flexShrink: 1, color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>{c.nickname} {byAuthor && <Text style={{ color: colors.primary, fontSize: 11 }}>작성자 </Text>}<Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: '400' }}>{relativeThreadTime(c.created_at)}</Text></Text>
-        <TouchableOpacity accessibilityLabel="답글 메뉴" hitSlop={10} onPress={() => Alert.alert('답글 메뉴', undefined, mine ? [{ text: '수정', onPress: onEdit }, { text: '삭제', style: 'destructive', onPress: onDelete }, { text: '취소', style: 'cancel' }] : [{ text: '신고', onPress: onReport }, { text: '작성자 차단', style: 'destructive', onPress: onBlock }, { text: '취소', style: 'cancel' }])}><Ionicons name="ellipsis-horizontal" size={18} color={colors.textTertiary} /></TouchableOpacity>
+        <TouchableOpacity accessibilityLabel="답글 메뉴" hitSlop={10} onPress={onMenu}><Ionicons name="ellipsis-horizontal" size={18} color={colors.textTertiary} /></TouchableOpacity>
       </View>
       {locked ? <Text style={styles.secretLockText}>비밀 답글입니다</Text> : <Text style={styles.commentBody}>{c.is_secret ? '🔒 ' : ''}{c.content}</Text>}
       {!!onReply && !locked && <TouchableOpacity onPress={onReply} accessibilityLabel={`${c.nickname}님에게 답글`} style={styles.commentActions}><Ionicons name="chatbubble-outline" size={17} color={colors.textTertiary} /><Text style={styles.commentAct}>답글</Text></TouchableOpacity>}

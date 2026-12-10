@@ -6,17 +6,17 @@ import { useRouter } from 'expo-router'
 import { useColors } from '@/hooks/useColors'
 import { getAvatar } from '@/lib/avatars'
 import { relativeThreadTime } from '@/lib/threadPresentation'
-import { vote, toggleScrap, deletePost } from '@/lib/board'
+import { vote, toggleScrap } from '@/lib/board'
 import { getMyVotes, getScrappedIds, getMyPostIds } from '@/lib/boardIdentity'
 import ThreadBody from './ThreadBody'
 import type { BoardPostWithTag } from '@/hooks/useBoard'
 
-export default function ThreadPostCard({ post, onBlock, onBusy, onChanged, onReply }: {
+export default function ThreadPostCard({ post, onBlock, onBusy, onMenu, onReply }: {
   post: BoardPostWithTag
   onBlock: () => void
   onBusy: (busy: boolean) => void
   onReply: () => void
-  onChanged: () => void
+  onMenu: (isMine: boolean) => void
 }) {
   const colors = useColors()
   const router = useRouter()
@@ -35,29 +35,6 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onChanged, onRep
   }, [post.id])
   const avatar = getAvatar((post as BoardPostWithTag & { avatar_id?: string }).avatar_id)
   const open = () => router.push(`/board/${post.id}`)
-  const confirmDelete = () => Alert.alert('글 삭제', '이 글을 삭제할까요? 댓글도 함께 사라집니다.', [
-    { text: '취소', style: 'cancel' },
-    { text: '삭제', style: 'destructive', onPress: async () => {
-      if (busy) return
-      setBusy(true); onBusy(true)
-      try {
-        const result = await deletePost(post.id)
-        if ('error' in result) Alert.alert('알림', result.error)
-        else onChanged()
-      } catch { Alert.alert('알림', '연결을 확인하고 다시 시도해주세요') }
-      finally { setBusy(false); onBusy(false) }
-    } },
-  ])
-  const showMenu = () => Alert.alert('글 메뉴', undefined, isMine ? [
-    { text: '수정', onPress: () => router.push(`/board/write?id=${post.id}`) },
-    { text: '삭제', style: 'destructive', onPress: confirmDelete },
-    { text: '취소', style: 'cancel' },
-  ] : [
-    { text: '글 보기', onPress: open },
-    { text: '신고', onPress: open },
-    { text: '작성자 차단', style: 'destructive', onPress: onBlock },
-    { text: '취소', style: 'cancel' },
-  ])
   const mutate = async (kind: 'vote' | 'scrap') => {
     if (busy) return
     setBusy(true); onBusy(true)
@@ -83,7 +60,7 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onChanged, onRep
         <View style={s.meta}>
           <Text style={[s.nickname, { color: colors.textPrimary }]} numberOfLines={1}>{post.nickname}</Text>
           <Text style={[s.time, { color: colors.textTertiary }]}>{relativeThreadTime(post.created_at)}</Text>
-          <TouchableOpacity style={s.more} hitSlop={9} accessibilityLabel="글 메뉴" disabled={busy} onPress={showMenu}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
+          <TouchableOpacity style={s.more} hitSlop={9} accessibilityLabel="글 메뉴" disabled={busy} onPress={() => onMenu(isMine)}><Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} /></TouchableOpacity>
         </View>
         {!!post.board_tags?.label && <Text style={[s.tag, { color: colors.primary }]}>{post.board_tags.label}</Text>}
         <ThreadBody content={post.content} textStyle={[s.text, { color: colors.textPrimary }]} onPress={open} />
