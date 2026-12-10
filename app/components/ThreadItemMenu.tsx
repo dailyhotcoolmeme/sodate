@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import { deleteComment, deletePost, report } from '@/lib/board'
 import { blockAuthor } from '@/lib/boardIdentity'
-import AppSpinner from './AppSpinner'
+import AppPopup from './AppPopup'
 import ReportSheet from './ReportSheet'
 
 export type ThreadMenuTarget = {
@@ -84,11 +84,8 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
   const deleting = mode === 'delete'
   const subject = target.type === 'post' ? '글' : '답글'
   return <>
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent navigationBarTranslucent
-      onRequestClose={() => dismiss()} onDismiss={flushDismiss}>
-      <View style={s.overlay} accessibilityViewIsModal onAccessibilityEscape={() => dismiss()}>
-        <Pressable accessibilityRole="button" accessibilityLabel="메뉴 바깥 영역 닫기" style={StyleSheet.absoluteFill} onPress={() => dismiss()} disabled={busy} />
-        <View style={s.popup}>
+    <AppPopup visible={visible} animationType="none" onClose={() => dismiss()} onDismiss={flushDismiss}
+      busy={busy} backdropLabel="메뉴 바깥 영역 닫기" cardStyle={s.popup}>
           <View style={[s.group, { backgroundColor: colors.surface }]}>
             {mode === 'menu' ? (target.mine ? <>
               {row('수정', () => dismiss(() => { onClose(); target.onEdit?.() }))}
@@ -119,19 +116,15 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
             </>}
           </View>
 
-        </View>
-        {busy && <View style={s.busy} accessibilityLabel="처리 중"><AppSpinner size={48} /></View>}
-      </View>
-    </Modal>
+    </AppPopup>
     {!!reportTarget && <ReportSheet visible reviewId={null} board={reportTarget}
       onClose={onClose} onReported={onChanged} />}
   </>
 }
 
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.32)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   popup: { width: 264, maxWidth: '100%' },
-  group: { borderRadius: 12, overflow: 'hidden' },
+  group: { borderRadius: 16, overflow: 'hidden' },
   row: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 13, justifyContent: 'center' },
   label: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
   divider: { height: StyleSheet.hairlineWidth },
@@ -140,5 +133,4 @@ const s = StyleSheet.create({
   confirmButton: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '600' },
   description: { fontSize: 13, lineHeight: 20 },
-  busy: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
 })

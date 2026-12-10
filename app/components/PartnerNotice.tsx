@@ -1,5 +1,6 @@
+import AppPopup from './AppPopup'
 import React, { useMemo } from 'react'
-import { Modal, View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import type { AppColors } from '@/constants/colors'
 
@@ -72,11 +73,7 @@ export default function PartnerNotice({
   const b = (benefit ?? '').trim()
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.overlay}>
-        {/* 바깥을 눌러도 닫힌다 — 확인만 누르게 가두면 팝업이 함정처럼 느껴진다. */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.card}>
+    <AppPopup visible={visible} onClose={onClose} cardStyle={styles.card}>
           <Text style={styles.title}>모잇 할인</Text>
           <Text style={styles.action}>
             {partnerActionParts(kind).map((part, i) => (
@@ -91,27 +88,14 @@ export default function PartnerNotice({
           <TouchableOpacity style={styles.ok} onPress={onClose} activeOpacity={0.85}>
             <Text style={styles.okText}>확인</Text>
           </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
+    </AppPopup>
   )
 }
 
 function makeStyles(colors: AppColors) {
   return StyleSheet.create({
-    overlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.55)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 24,
-    },
     // MY 팝업(mCard)과 같은 규격 — 앱 안에서 팝업 생김새를 하나로 유지한다.
     card: {
-      width: '100%',
-      maxWidth: 360,
-      borderRadius: 16,
-      backgroundColor: colors.surface,
       padding: 22,
       alignItems: 'center',
       gap: 14,
