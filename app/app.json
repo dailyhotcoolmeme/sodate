@@ -37,7 +37,8 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 25
+      "versionCode": 26,
+      "runtimeVersion": "1.3.0-moit3"
     },
     "plugins": [
       "expo-router",

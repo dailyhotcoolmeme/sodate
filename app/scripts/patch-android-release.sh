@@ -14,6 +14,27 @@ cd "$(dirname "$0")/.."
 MANIFEST=android/app/src/main/AndroidManifest.xml
 GRADLE=android/app/build.gradle
 
+# 기존 android/ 를 재사용하는 로컬 빌드에서도 플랫폼별 runtime·버전이 app.json과 같아야 한다.
+python3 - "$GRADLE" android/app/src/main/res/values/strings.xml <<'PY'
+import json, re, sys
+from pathlib import Path
+config = json.loads(Path('app.json').read_text())['expo']
+runtime = config['android'].get('runtimeVersion', config.get('runtimeVersion'))
+if not isinstance(runtime, str):
+    raise SystemExit('고정 문자열 Android runtimeVersion이 필요합니다.')
+gradle = Path(sys.argv[1]); strings = Path(sys.argv[2])
+source = gradle.read_text()
+source = re.sub(r'\bversionCode \d+', 'versionCode ' + str(config['android']['versionCode']), source)
+source = re.sub(r'\bversionName "[^"]+"', 'versionName "' + config['version'] + '"', source)
+gradle.write_text(source)
+source = strings.read_text()
+source, count = re.subn(r'(<string name="expo_runtime_version">)[^<]+(</string>)', lambda m: m[1] + runtime + m[2], source)
+if count != 1:
+    raise SystemExit('Android runtime 문자열을 찾지 못했습니다.')
+strings.write_text(source)
+print('✓ Android 버전·runtime을 app.json과 동기화')
+PY
+
 if ! grep -q 'UPDATES_CONFIGURATION_REQUEST_HEADERS_KEY' "$MANIFEST"; then
   python3 - "$MANIFEST" <<'PY'
 import sys, re
