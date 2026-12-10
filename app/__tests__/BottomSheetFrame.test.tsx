@@ -43,6 +43,13 @@ it('uses 닫기 on the header and blocks dismissal while saving', () => {
   expect(screen.close).not.toHaveBeenCalled()
 })
 
+it('still dismisses after a committed close when the visual animation is interrupted', () => {
+  jest.spyOn(Animated, 'timing').mockImplementation(() => ({ start: (callback?: any) => callback?.({ finished: false }), stop: jest.fn(), reset: jest.fn() }))
+  const screen = setup(100)
+  fireEvent(screen.getByLabelText('팝업 높이 조절'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+  expect(screen.close).toHaveBeenCalledTimes(1)
+})
+
 it('copies native layout values before React reuses the event', () => {
   const screen = setup(650)
   const header = screen.getByTestId('sheet-header')
@@ -71,12 +78,26 @@ it.each(['title', 'handle'])('accepts a native touch drag starting on the %s', (
 })
 
 function touch(y: number, time: number) {
-  return { nativeEvent: { touches: [{}] }, touchHistory: { numberActiveTouches: 1,
+  return { nativeEvent: { pageY: y, timestamp: time, touches: [{ pageY: y }] }, touchHistory: { numberActiveTouches: 1,
     indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time, touchBank: [{ touchActive: true,
       startPageX: 20, startPageY: 20, startTimeStamp: 1,
       currentPageX: 20, currentPageY: y, currentTimeStamp: time,
       previousPageX: 20, previousPageY: 20, previousTimeStamp: 1 }] } }
 }
+
+it.each(['title', 'handle'])('tracks %s using public page coordinates without PanResponder touch-history internals', (area) => {
+  const screen = setup(100)
+  const target = area === 'title' ? screen.getByTestId('sheet-title-drag') : screen.getByLabelText('팝업 높이 조절')
+  const event = (pageY: number, timestamp: number) => ({ nativeEvent: { pageY, timestamp } })
+  act(() => {
+    expect(target.props.onStartShouldSetResponderCapture(event(20, 1))).toBe(true)
+    target.props.onResponderGrant(event(20, 1))
+    target.props.onResponderMove(event(80, 20))
+    target.props.onResponderMove(event(140, 40))
+    target.props.onResponderRelease(event(140, 45))
+  })
+  expect(screen.close).toHaveBeenCalledTimes(1)
+})
 
 
 it('dismisses an open keyboard and the short sheet in the same downward title drag', () => {

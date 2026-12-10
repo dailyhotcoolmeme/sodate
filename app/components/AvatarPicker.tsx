@@ -16,7 +16,7 @@ export default function AvatarPicker({ visible, onClose }: { visible: boolean; o
   const choose = (id: string) => { setAvatarId(id); onClose() }
 
   return (
-    <AppPopup visible={visible} onClose={onClose} title="프로필 이미지" scroll>
+    <AppPopup visible={visible} onClose={onClose} title="프로필 이미지" scroll unifiedListDrag>
           <Text style={styles.sub}>마음에 드는 프로필을 골라보세요.</Text>
           <View>
             <View style={styles.grid}>

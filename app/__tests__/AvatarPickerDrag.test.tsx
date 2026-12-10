@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(() => { act(() => jest.runOnlyPendingTimers()); jest.useRealTimers(); jest.restoreAllMocks() })
 
 function touch(y: number, time: number) {
-  return { nativeEvent: { touches: [{}] }, touchHistory: { numberActiveTouches: 1,
+  return { nativeEvent: { pageY: y, timestamp: time, touches: [{ pageY: y }] }, touchHistory: { numberActiveTouches: 1,
     indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time, touchBank: [{ touchActive: true,
       startPageX: 20, startPageY: 20, startTimeStamp: 1,
       currentPageX: 20, currentPageY: y, currentTimeStamp: time,
@@ -78,4 +78,32 @@ it('uses a single vertical scroll owner for the search popup even with many rece
   fireEvent.press(screen.getByText('검색어 19'))
   expect(search).toHaveBeenCalledWith('검색어 19')
   expect(close).toHaveBeenCalledTimes(1)
+})
+
+it('does not give native ScrollView the gesture: list scrolling, top handoff, and dismissal share one responder', async () => {
+  const close = jest.fn()
+  const screen = render(<AvatarPicker visible onClose={close} />)
+  await act(async () => {})
+  fireEvent(screen.getByLabelText('팝업 바깥 영역 닫기').parent!, 'layout', { nativeEvent: { layout: { height: 800 } } })
+  fireEvent(screen.getByTestId('sheet-header'), 'layout', { nativeEvent: { layout: { height: 70 } } })
+  fireEvent(screen.getByTestId('sheet-scroll'), 'contentSizeChange', 360, 900)
+  expect(screen.getByTestId('sheet-scroll').props.scrollEnabled).toBe(false)
+  const drag = (dy: number) => act(() => {
+    const sheet = screen.getByTestId('bottom-sheet')
+    sheet.props.onStartShouldSetResponderCapture(touch(20, 1))
+    fireEvent(screen.getByTestId('sheet-scroll'), 'touchStart', touch(20, 1))
+    const moved = touch(20 + dy, 50)
+    expect(sheet.props.onMoveShouldSetResponderCapture(moved)).toBe(true)
+    sheet.props.onResponderGrant(moved)
+    sheet.props.onResponderRelease(moved)
+  })
+  drag(-200)
+  drag(50)
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('펼침')
+  expect(close).not.toHaveBeenCalled()
+  drag(230)
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('중간 높이')
+  drag(120)
+  expect(close).toHaveBeenCalledTimes(1)
+  expect(useAvatarStore.getState().avatarId).toBe('bitti_13')
 })

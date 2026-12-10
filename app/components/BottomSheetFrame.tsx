@@ -3,15 +3,15 @@ import { Animated, Keyboard, PanResponder, Platform, Pressable, ScrollView, Styl
 import { KeyboardAvoidingView, KeyboardController } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
-import { captureSheetDrag, movedSheetOffset, releaseSheet, sheetGeometry, type SheetDetent } from '@/lib/sheetMotion'
+import { captureSheetDrag, movedSheetOffset, releaseSheet, sheetGeometry, sheetListMotion, type SheetDetent } from '@/lib/sheetMotion'
 import AppSpinner from './AppSpinner'
 
 /** 본문 스크롤·중간 높이·닫기를 한 공통 시트에서 처리한다. */
 export default function BottomSheetFrame({ title, onClose, children, footer, headerActions, busy = false, contentStyle,
-  backdropLabel = '팝업 바깥 영역 닫기', overlay, avoidKeyboard = true, scroll = false, underlayHidden = false,
+  backdropLabel = '팝업 바깥 영역 닫기', overlay, avoidKeyboard = true, scroll = false, underlayHidden = false, unifiedListDrag = false,
 }: {
   title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; headerActions?: React.ReactNode; busy?: boolean
-  contentStyle?: StyleProp<ViewStyle>; backdropLabel?: string; cancelText?: string; overlay?: React.ReactNode; avoidKeyboard?: boolean; scroll?: boolean; underlayHidden?: boolean
+  contentStyle?: StyleProp<ViewStyle>; backdropLabel?: string; cancelText?: string; overlay?: React.ReactNode; avoidKeyboard?: boolean; scroll?: boolean; underlayHidden?: boolean; unifiedListDrag?: boolean
 }) {
   const colors = useColors(), insets = useSafeAreaInsets(), window = useWindowDimensions()
   const [viewport, setViewport] = useState(window.height)
@@ -29,8 +29,8 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
   const geometry = sheetGeometry(viewport, measure.header, measure.content, footer ? measure.footer : 0)
   const ready = measure.header > 0 && measure.content > 0 && (!footer || measure.footer > 0)
   const hasMiddle = ready && geometry.hasMiddle && !keyboard
-  const latest = useRef({ onClose, busy, keyboard, geometry, hasMiddle, detent })
-  latest.current = { onClose, busy, keyboard, geometry, hasMiddle, detent }
+  const latest = useRef({ onClose, busy, keyboard, geometry, hasMiddle, detent, unifiedListDrag, measure, footer: !!footer })
+  latest.current = { onClose, busy, keyboard, geometry, hasMiddle, detent, unifiedListDrag, measure, footer: !!footer }
 
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true))
@@ -53,8 +53,10 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
     if (value.busy || closing.current) return
     if (target === 'closed') {
       closing.current = true; setClosingUI(true)
-      Animated.timing(position, { toValue: value.geometry.expanded, duration: 200, useNativeDriver: false }).start(({ finished }) => {
-        if (!finished || !mounted.current) { closing.current = false; return }
+      Animated.timing(position, { toValue: value.geometry.expanded, duration: 200, useNativeDriver: false }).start(() => {
+        // 닫기로 확정한 동작을 애니메이션의 finished 값으로 취소하지 않는다.
+        // 중단된 애니메이션 때문에 닫힘도 터치 복구도 되지 않던 상태를 방지한다.
+        if (!mounted.current) { closing.current = false; return }
         if (latest.current.busy) { closing.current = false; setClosingUI(false); position.setValue(0); return }
         value.onClose()
         // 작성 취소 확인이 열려 부모 시트가 유지되면 입력 내용을 그대로 복원한다.
@@ -69,8 +71,24 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
     }
   }
   const snapRef = useRef(snap); snapRef.current = snap
+  const moveListAndSheet = (dy: number) => {
+    const value = latest.current
+    const next = sheetListMotion(start.current, bodyStartY.current, dy,
+      { ...value.geometry, hasMiddle: value.hasMiddle }, value.measure.content,
+      value.measure.header + (value.footer ? value.measure.footer : 0))
+    bodyY.current = next.scrollOffset
+    body.current?.scrollTo({ y: next.scrollOffset, animated: false })
+    position.setValue(next.sheetOffset)
+    return next.sheetOffset - start.current
+  }
+  const moveListRef = useRef(moveListAndSheet); moveListRef.current = moveListAndSheet
   const shouldCapture = (_: unknown, g: { dx: number; dy: number }) => {
     const value = latest.current
+    if (value.unifiedListDrag && area.current === 'body') {
+      if (dragging.current || value.busy || Math.abs(g.dy) <= 8 || Math.abs(g.dy) <= Math.abs(g.dx)) return false
+      capturedDy.current = g.dy
+      return true
+    }
     if (dragging.current || !captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, value.busy, value.keyboard)) return false
     // PanResponder가 grant 직전에 dy를 0으로 만든다. 넘겨받기 전 이동을 보존한다.
     // 본문의 기존 스크롤을 맨 위로 돌리는 데 쓴 거리는 시트 이동에서 제외한다.
@@ -84,23 +102,57 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
     onMoveShouldSetPanResponder: (_: unknown, g: { dx: number; dy: number }) => captureRef.current(_, g),
     onPanResponderGrant: (_: unknown, g: { dy: number }) => {
       dragging.current = true; setDraggingUI(true); grantDy.current = g.dy
-      position.stopAnimation(value => { start.current = value; position.setValue(movedSheetOffset(value, capturedDy.current, 0, latest.current.geometry.expanded)) })
+      position.stopAnimation(value => {
+        start.current = value
+        if (latest.current.unifiedListDrag && area.current === 'body') moveListRef.current(capturedDy.current)
+        else position.setValue(movedSheetOffset(value, capturedDy.current, 0, latest.current.geometry.expanded))
+      })
     },
-    onPanResponderMove: (_: unknown, g: { dy: number }) => position.setValue(movedSheetOffset(start.current, capturedDy.current + g.dy, grantDy.current, latest.current.geometry.expanded)),
+    onPanResponderMove: (_: unknown, g: { dy: number }) => {
+      const dy = capturedDy.current + g.dy - grantDy.current
+      if (latest.current.unifiedListDrag && area.current === 'body') moveListRef.current(dy)
+      else position.setValue(movedSheetOffset(start.current, dy, 0, latest.current.geometry.expanded))
+    },
     onPanResponderRelease: (_: unknown, g: { dy: number; vy: number }) => {
       dragging.current = false; setDraggingUI(false)
       const value = latest.current
       if (value.keyboard) void KeyboardController.dismiss()
-      snapRef.current(releaseSheet(value.detent, capturedDy.current + g.dy - grantDy.current, g.vy, { ...value.geometry, hasMiddle: value.hasMiddle }))
+      const dy = capturedDy.current + g.dy - grantDy.current
+      const sheetDy = value.unifiedListDrag && area.current === 'body' ? moveListRef.current(dy) : dy
+      snapRef.current(releaseSheet(value.detent, sheetDy, g.vy, { ...value.geometry, hasMiddle: value.hasMiddle }))
     },
     onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: () => { dragging.current = false; setDraggingUI(false); snapRef.current(latest.current.detent) },
   }).current
   const pan = useRef(PanResponder.create(panConfig)).current
-  const handlePan = useRef(PanResponder.create({ ...panConfig,
-    onStartShouldSetPanResponder: () => { area.current = 'header'; capturedDy.current = 0; return !latest.current.busy },
-    onStartShouldSetPanResponderCapture: () => { area.current = 'header'; capturedDy.current = 0; return !latest.current.busy },
-  })).current
+  // 제목/손잡이는 ScrollView와 별도로 실제 pageY를 받아 손가락을 따라 움직인다.
+  // PanResponder의 현재 응답기 capture/move 중복 필터에 의존하지 않는다.
+  const headerTouch = useRef({ start: 0, y: 0, time: 0, velocity: 0 })
+  const point = (event: any) => ({
+    y: event.nativeEvent.pageY ?? event.nativeEvent.changedTouches?.[0]?.pageY ?? headerTouch.current.y,
+    time: event.nativeEvent.timestamp ?? event.timeStamp ?? Date.now(),
+  })
+  const handleHandlers = {
+    onStartShouldSetResponderCapture: () => !latest.current.busy && !closing.current,
+    onResponderGrant: (event: any) => {
+      const p = point(event)
+      headerTouch.current = { start: p.y, y: p.y, time: p.time, velocity: 0 }
+      area.current = 'header'; capturedDy.current = 0
+      panConfig.onPanResponderGrant(event, { dy: 0 })
+    },
+    onResponderMove: (event: any) => {
+      const p = point(event), previous = headerTouch.current
+      previous.velocity = (p.y - previous.y) / Math.max(1, p.time - previous.time)
+      previous.y = p.y; previous.time = p.time
+      panConfig.onPanResponderMove(event, { dy: p.y - previous.start })
+    },
+    onResponderRelease: (event: any) => {
+      const p = point(event), previous = headerTouch.current
+      panConfig.onPanResponderRelease(event, { dy: p.y - previous.start, vy: p.time - previous.time > 100 ? 0 : previous.velocity })
+    },
+    onResponderTerminationRequest: () => false,
+    onResponderTerminate: () => panConfig.onPanResponderTerminate(),
+  }
   const close = () => { if (!busy && !closing.current) onClose() }
   const middleOffset = geometry.expanded - geometry.middle
   const sheetHeight = hasMiddle ? position.interpolate({ inputRange: [0, middleOffset, geometry.expanded], outputRange: [geometry.expanded, geometry.middle, geometry.middle], extrapolate: 'clamp' }) : undefined
@@ -113,7 +165,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
       accessibilityElementsHidden={underlayHidden} importantForAccessibility={underlayHidden ? 'no-hide-descendants' : 'auto'}
       style={[s.sheet, { backgroundColor: colors.surface, maxHeight: viewport * 0.85, height: sheetHeight, transform: [{ translateY: translation }] }]}>
       <View testID="sheet-header" onLayout={e => { const height = e.nativeEvent.layout.height; setMeasure(m => m.header === height ? m : ({ ...m, header: height })) }} onTouchStart={() => { area.current = 'header' }}>
-        <View {...handlePan.panHandlers} style={s.handleArea} accessible accessibilityRole="adjustable" accessibilityLabel="팝업 높이 조절"
+        <View {...handleHandlers} style={s.handleArea} accessible accessibilityRole="adjustable" accessibilityLabel="팝업 높이 조절"
           accessibilityValue={{ text: hasMiddle && detent === 'middle' ? '중간 높이' : '펼침' }}
           accessibilityActions={[{ name: 'increment', label: '펼치기' }, { name: 'decrement', label: '아래로 내리기' }, { name: 'escape', label: '닫기' }]}
           onAccessibilityAction={e => {
@@ -122,7 +174,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
             else if (e.nativeEvent.actionName === 'escape') close()
           }}><View style={[s.handle, { backgroundColor: colors.border }]} /></View>
         <View style={[s.header, { borderBottomColor: colors.divider }]}>
-          <View {...handlePan.panHandlers} testID="sheet-title-drag" style={s.titleDrag}>
+          <View {...handleHandlers} testID="sheet-title-drag" style={s.titleDrag}>
             <Text accessibilityRole="header" style={[s.title, { color: colors.textPrimary }]}>{title}</Text>
           </View>
           {headerActions}
@@ -133,8 +185,8 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
       </View>
       <ScrollView ref={body} testID="sheet-scroll" style={{ flexShrink: 1 }} contentContainerStyle={[s.content, contentStyle, !footer && { paddingBottom: insets.bottom + 12 }]}
         disableScrollViewPanResponder
-        scrollEnabled={!draggingUI && (scroll || hasMiddle || measure.content > viewport * 0.85 - measure.header - measure.footer)}
-        onTouchStart={() => { area.current = 'body' }} onScroll={e => { bodyY.current = Math.max(0, e.nativeEvent.contentOffset.y) }} scrollEventThrottle={16}
+        scrollEnabled={!unifiedListDrag && !draggingUI && (scroll || hasMiddle || measure.content > viewport * 0.85 - measure.header - measure.footer)}
+        onTouchStart={() => { area.current = 'body' }} onScroll={e => { if (!unifiedListDrag || !dragging.current) bodyY.current = Math.max(0, e.nativeEvent.contentOffset.y) }} scrollEventThrottle={16}
         onContentSizeChange={(_, content) => setMeasure(m => m.content === content ? m : ({ ...m, content }))}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>{children}</ScrollView>
       {!!footer && <View testID="sheet-footer" onTouchStart={() => { area.current = 'footer' }}

@@ -20,3 +20,15 @@ export function releaseSheet(current: SheetDetent, dy: number, velocity: number,
 export function movedSheetOffset(start: number, dy: number, grantDy: number, expanded: number): number {
   return Math.max(0, Math.min(expanded, start + dy - grantDy))
 }
+
+/** 프로필처럼 선택 항목만 있는 목록은 시트와 스크롤을 한 응답기에서 이동한다. */
+export function sheetListMotion(sheet: number, scroll: number, dy: number, geometry: SheetGeometry,
+  content: number, chrome: number) {
+  const sheetOffset = Math.max(0, Math.min(geometry.expanded,
+    dy >= 0 ? sheet + Math.max(0, dy - scroll) : sheet + dy))
+  const visible = geometry.hasMiddle ? Math.max(geometry.middle, geometry.expanded - sheetOffset) : geometry.expanded
+  const limit = Math.max(0, content - Math.max(0, visible - chrome))
+  const scrollOffset = Math.min(limit, Math.max(0,
+    dy >= 0 ? scroll - dy : scroll + Math.max(0, -dy - sheet)))
+  return { sheetOffset, scrollOffset }
+}
