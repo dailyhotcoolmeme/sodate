@@ -81,17 +81,17 @@ export default function ParticipationPopup({ visible, onClose, continueToHome = 
     style={[s.primary, { backgroundColor: colors.primary }]}><Text style={s.primaryLabel}>{editing && fortune.profile ? '저장하고 연애운 보기' : '오늘의 연애운 보기'}</Text></TouchableOpacity>
     : fortune.card && !editing ? <View style={s.actions}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="연애운 카드 공유" disabled={busy || !art} onPress={share}
-        style={[s.share, { backgroundColor: colors.surfaceHigh, opacity: art ? 1 : .5 }]}>
-        <Ionicons name="share-outline" size={18} color={colors.textPrimary} /><Text style={{ color: colors.textPrimary, fontWeight: '600', fontSize: 14 }}>카드 공유</Text>
+        style={[s.share, { backgroundColor: colors.primary, opacity: art ? 1 : .5 }]}>
+        <Ionicons name="share-outline" size={18} color="#fff" /><Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>카드 공유</Text>
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" onPress={continueDating} disabled={busy}
-        style={[s.primary, { flex: 1, backgroundColor: colors.primary }]}><Text style={[s.primaryLabel, { fontSize: 14 }]}>소개팅 계속 보기</Text></TouchableOpacity>
+        style={s.continue}><Text style={{ color: colors.textSecondary, fontSize: 14, fontWeight: '600' }}>소개팅 계속 보기</Text></TouchableOpacity>
     </View> : undefined
   const displayError = error || fortune.calculationError
   const footer = footerAction ? <View style={{ gap: 8 }}>{!!displayError && <Text accessibilityRole="alert" style={{ color: colors.error, fontSize: 13 }}>{displayError}</Text>}{footerAction}</View> : undefined
   return <AppPopup visible={visible} title="오늘의 연애운" scroll busy={busy} onClose={onClose} onDismiss={finishDismiss}
     footer={footer}
-    headerActions={fortune.card && !editing ? <TouchableOpacity accessibilityRole="button" onPress={() => { setEditing(true); setError('') }} disabled={busy} style={[s.editPill, { backgroundColor: colors.surfaceHigh }]}><Text style={{ color: colors.textSecondary, fontSize: 13 }}>정보 수정</Text></TouchableOpacity> : undefined}>
+    headerActions={fortune.card && !editing ? <TouchableOpacity accessibilityRole="button" onPress={() => { setEditing(true); setError('') }} disabled={busy} style={[s.editPill, { backgroundColor: colors.surfaceHigh }]}><Text style={{ color: colors.textSecondary, fontSize: 13 }}>다시보기</Text></TouchableOpacity> : undefined}>
     {!fortune.loaded ? <View style={s.pending}>{fortune.error ? <><Text style={{ color: colors.error }}>{fortune.error}</Text><TouchableOpacity onPress={() => { void fortune.hydrate() }} style={s.retry}><Text style={{ color: colors.primaryDark }}>다시 불러오기</Text></TouchableOpacity>
       <TouchableOpacity onPress={() => setEditing(true)} style={s.retry}><Text style={{ color: colors.textSecondary }}>다시 입력</Text></TouchableOpacity>
       {editing && <FortuneProfileForm ref={form} profile={null} busy={busy} onSave={save} onError={setError} />}</> : <AppSpinner />}</View>
@@ -111,6 +111,7 @@ const s = StyleSheet.create({
   editPill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginRight: 4 },
   actions: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   share: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 14 },
+  continue: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
   primary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 14 },
   primaryLabel: { color: '#fff', fontSize: 15, fontWeight: '700' },
   pending: { alignItems: 'center', padding: 24 }, error: { marginTop: 12, fontSize: 13 }, retry: { alignItems: 'center', padding: 12 },

@@ -47,7 +47,7 @@ it('restores the result without a composer, posting action or community navigati
  expect(screen.getByText('카드 공유')).toBeTruthy();expect(screen.getByText('소개팅 계속 보기')).toBeTruthy()
 })
 it('editing is a draft and returning without save preserves the existing profile',async()=>{
- useFortuneStore.setState({profile,viewedDay:fortuneDay()});const screen=render(<Host/>);await act(async()=>{});fireEvent.press(screen.getByText('정보 수정'))
+ useFortuneStore.setState({profile,viewedDay:fortuneDay()});const screen=render(<Host/>);await act(async()=>{});fireEvent.press(screen.getByText('다시보기'))
  fireEvent.changeText(screen.getByLabelText('생년월일'),'19970521');fireEvent.press(screen.getByText('돌아가기'));await act(async()=>{})
  expect(useFortuneStore.getState().profile).toEqual(profile);expect(screen.queryByLabelText('생년월일')).toBeNull()
 })
