@@ -94,7 +94,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
     <Animated.View {...pan.panHandlers} testID="bottom-sheet" pointerEvents={underlayHidden || closingUI ? 'none' : 'auto'}
       accessibilityElementsHidden={underlayHidden} importantForAccessibility={underlayHidden ? 'no-hide-descendants' : 'auto'}
       style={[s.sheet, { backgroundColor: colors.surface, maxHeight: viewport * 0.85, height: sheetHeight, transform: [{ translateY: translation }] }]}>
-      <View testID="sheet-header" onLayout={e => setMeasure(m => m.header === e.nativeEvent.layout.height ? m : ({ ...m, header: e.nativeEvent.layout.height }))} onTouchStart={() => { area.current = 'header' }}>
+      <View testID="sheet-header" onLayout={e => { const height = e.nativeEvent.layout.height; setMeasure(m => m.header === height ? m : ({ ...m, header: height })) }} onTouchStart={() => { area.current = 'header' }}>
         <View style={s.handleArea} accessible accessibilityRole="adjustable" accessibilityLabel="팝업 높이 조절"
           accessibilityValue={{ text: hasMiddle && detent === 'middle' ? '중간 높이' : '펼침' }}
           accessibilityActions={[{ name: 'increment', label: '펼치기' }, { name: 'decrement', label: '아래로 내리기' }, { name: 'escape', label: '닫기' }]}
@@ -116,7 +116,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
         onContentSizeChange={(_, content) => setMeasure(m => m.content === content ? m : ({ ...m, content }))}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>{children}</ScrollView>
       {!!footer && <View testID="sheet-footer" onTouchStart={() => { area.current = 'footer' }}
-        onLayout={e => setMeasure(m => m.footer === e.nativeEvent.layout.height ? m : ({ ...m, footer: e.nativeEvent.layout.height }))}
+        onLayout={e => { const height = e.nativeEvent.layout.height; setMeasure(m => m.footer === height ? m : ({ ...m, footer: height })) }}
         style={[s.footer, { borderTopColor: colors.divider, paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
     </Animated.View>
     {busy && <View style={s.busy} accessibilityLabel="처리 중"><AppSpinner size={48} /></View>}

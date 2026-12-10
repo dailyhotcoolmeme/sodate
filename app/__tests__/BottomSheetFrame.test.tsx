@@ -42,3 +42,18 @@ it('uses 닫기 on the header and blocks dismissal while saving', () => {
   fireEvent(screen.getByLabelText('팝업 높이 조절'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
   expect(screen.close).not.toHaveBeenCalled()
 })
+
+it('copies native layout values before React reuses the event', () => {
+  const screen = setup(650)
+  const header = screen.getByTestId('sheet-header')
+  const footer = screen.getByTestId('sheet-footer')
+  act(() => {
+    const first: any = { nativeEvent: { layout: { height: 71 } } }
+    const second: any = { nativeEvent: { layout: { height: 91 } } }
+    header.props.onLayout(first)
+    footer.props.onLayout(second)
+    first.nativeEvent = null
+    second.nativeEvent = null
+  })
+  expect(screen.getByText('본문')).toBeTruthy()
+})
