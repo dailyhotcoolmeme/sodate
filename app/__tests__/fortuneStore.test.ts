@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { FORTUNE_PROFILE_KEY, useFortuneStore } from '../stores/fortuneStore'
 import type { FortuneProfile } from '../lib/loveFortune'
 const profile: FortuneProfile = { birthday: '1996-05-21', gender: 'female', calendar: 'solar', leapMonth: false, birthTime: null, region: null }
-beforeEach(async () => { await AsyncStorage.clear(); useFortuneStore.setState({ profile: null, loaded: false, error: '' }) })
+beforeEach(async () => { await AsyncStorage.clear(); useFortuneStore.setState({ profile: null, viewedDay: null, loaded: false, error: '' }) })
 afterEach(() => jest.restoreAllMocks())
 it('saves explicitly and restores on next launch without resubmission', async () => {
   await useFortuneStore.getState().save(profile)
@@ -31,4 +31,14 @@ it('shows an error rather than pretending that a failed load was an empty profil
   expect(useFortuneStore.getState().error).toBeTruthy()
   await useFortuneStore.getState().hydrate()
   expect(useFortuneStore.getState().loaded).toBe(true)
+})
+
+it('records a successful lookup and restores it independently from community posting',async()=>{
+ await useFortuneStore.getState().view(profile);const day=useFortuneStore.getState().viewedDay;expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);useFortuneStore.setState({profile:null,viewedDay:null,loaded:false});await useFortuneStore.getState().hydrate();expect(useFortuneStore.getState().viewedDay).toBe(day);expect(useFortuneStore.getState().profile).toEqual(profile)
+})
+it('does not create a lookup record when saving the lookup fails',async()=>{
+ await useFortuneStore.getState().save(profile);jest.spyOn(AsyncStorage,'setItem').mockRejectedValueOnce(new Error('storage full'));await expect(useFortuneStore.getState().view(profile)).rejects.toThrow();expect(useFortuneStore.getState().viewedDay).toBeNull()
+})
+it('migrates old flat birth information without inventing a lookup',async()=>{
+ await AsyncStorage.setItem(FORTUNE_PROFILE_KEY,JSON.stringify(profile));await useFortuneStore.getState().hydrate();expect(useFortuneStore.getState().profile).toEqual(profile);expect(useFortuneStore.getState().viewedDay).toBeNull()
 })

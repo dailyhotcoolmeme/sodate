@@ -411,3 +411,9 @@
 - APK 업로드됨: https://sodate-admin.pages.dev/media/releases/sogaetingmoa-1.3.0-26-arm64.apk . 전체 공개 다운로드 HTTP 200·원본 SHA-256 일치 검증.
 - OTA 게시 완료: iOS 그룹 `240e18e2-ba88-4c84-8c02-949c5fd2e2f3`/runtime moit2, Android 그룹 `bc05921c-a6f1-43f3-9db2-ff230e5ac5ba`/runtime moit3. 실제 수신 ID·HTTP 200·번들 SHA-256·로컬 export 일치 확인. iOS는 기존 앱 OTA, Android는 새 APK 설치 후 해당 runtime OTA를 받는다.
 - 실기기 조작/설치/실제 공유 대상 수신 및 스토어/테스트 트랙/심사 제출/출시는 하지 않았다. 상세 정본 `docs/LOVE_FORTUNE.md`와 빌드 폴더 검증 JSON을 따른다.
+
+## 2026-12-10 후속 수정: 연애운 조회가 소개팅 이어보기 조건
+
+- 기존 커뮤니티 글 등록 여부에 따른 잠금을 제거하고, 기기별 한국 날짜의 실제 연애운 조회 성공 여부로 교체한다. 기존 출생정보는 채워주되 조회한 것으로 간주하지 않는다. 조회 성공 후 결과 팝업을 유지하고 ‘더 보기’로 이어본다. 당일 재진입 유지·다음 날 재조회. 한마디는 선택.
+- 입력 항목 전체 표시, 조회 버튼 하단 고정. 풀이 안내는 오너의 최종 정정대로 결과에서만 글자 펼치기/접기로 표시한다. ‘재미로 보는’·불필요한 설명·문자 chevron을 제거했다. 출처/라이선스는 마이페이지 맨 아래로 이동.
+- 네이티브 변경 없이 기존 Android moit3/iOS moit2 OTA 경로를 사용한다. 자세한 검사/최종 게시 결과는 `docs/LOVE_FORTUNE.md`.

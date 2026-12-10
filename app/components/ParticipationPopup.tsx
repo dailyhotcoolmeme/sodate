@@ -6,8 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useColors } from '@/hooks/useColors'
 import { useDailyFortune } from '@/hooks/useDailyFortune'
-import type { useParticipationGate } from '@/hooks/useParticipationGate'
-import { calculateLoveFortune, type FortuneProfile } from '@/lib/loveFortune'
+import type { FortuneProfile } from '@/lib/loveFortune'
 import { getAvatar } from '@/lib/avatars'
 import { useAvatarStore } from '@/stores/avatarStore'
 import { AppAlert } from '@/lib/appAlert'
@@ -15,12 +14,12 @@ import { setUpdateHold } from '@/lib/appUpdates'
 import { captureFortuneCard, imageDataUri, shareFortuneImage } from '@/lib/fortuneShare'
 import AppPopup from './AppPopup'
 import AppSpinner from './AppSpinner'
-import FortuneProfileForm from './FortuneProfileForm'
+import FortuneProfileForm, { type FortuneProfileFormHandle } from './FortuneProfileForm'
 import { LoveFortuneCard } from './LoveFortuneCard'
 import FortuneMethodInfo from './FortuneMethodInfo'
 
-export default function ParticipationPopup({ visible, participation, onClose }: {
-  visible: boolean; participation: ReturnType<typeof useParticipationGate>; onClose: () => void
+export default function ParticipationPopup({ visible, onClose }: {
+  visible: boolean; onClose: () => void
 }) {
   const colors = useColors(), router = useRouter(), fortune = useDailyFortune(), { width } = useWindowDimensions()
   const avatarId = useAvatarStore(s => s.avatarId), svg = useRef<Svg>(null)
@@ -29,16 +28,17 @@ export default function ParticipationPopup({ visible, participation, onClose }: 
   const [artError, setArtError] = useState(false), [artAttempt, setArtAttempt] = useState(0)
   const navigateAfterDismiss = useRef(false), opening = useRef(false), working = useRef(false), alive = useRef(true)
   const holding = useRef(false)
+  const form = useRef<FortuneProfileFormHandle>(null)
   const closeRef = useRef(onClose); closeRef.current = onClose
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   useFocusEffect(useCallback(() => () => { closeRef.current() }, []))
   useEffect(() => { if (visible) { opening.current = false; setEditing(false); setError('') } }, [visible])
   // 입력·저장 중 자동 OTA 재시작으로 초안이 사라지지 않도록 보류한다.
   useEffect(() => {
-    const next = visible && (editing || !fortune.profile || busy)
+    const next = visible && (editing || !fortune.card || busy)
     if (next) { holding.current = true; setUpdateHold(true) }
     else if (holding.current) { holding.current = false; setUpdateHold(false) }
-  }, [visible, editing, !!fortune.profile, busy])
+  }, [visible, editing, !!fortune.card, busy])
   useEffect(() => () => { if (holding.current) setUpdateHold(false) }, [])
   useEffect(() => {
     if (!visible || !fortune.card || editing) return
@@ -66,7 +66,7 @@ export default function ParticipationPopup({ visible, participation, onClose }: 
     catch (e) { if (alive.current && (e as Error)?.name !== 'AbortError') setError(e instanceof Error ? e.message : '다시 시도해주세요.') }
     finally { working.current = false; if (alive.current) setBusy(false) }
   }
-  const save = (profile: FortuneProfile) => { void run(async () => { calculateLoveFortune(profile); await fortune.save(profile); if (alive.current) setEditing(false) }) }
+  const save = (profile: FortuneProfile) => { void run(async () => { await fortune.view(profile); if (alive.current) setEditing(false) }) }
   const remove = () => AppAlert.alert('저장 정보 삭제', '이 기기에 저장한 출생 정보를 삭제할까요?', [
     { text: '닫기', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: () => { void run(async () => { await fortune.clear(); if (alive.current) setEditing(false) }) } },
   ])
@@ -78,15 +78,22 @@ export default function ParticipationPopup({ visible, participation, onClose }: 
     style={[s.field, { backgroundColor: `${colors.primary}14` }]}>
     <Ionicons name="happy-outline" size={23} color={colors.primaryDark} />
     <Text style={{ fontSize: 15, color: colors.primaryDark }}>오늘 한마디</Text>
-    <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} style={{ marginLeft: 'auto' }} />
   </TouchableOpacity> : undefined
+  const formVisible = (fortune.loaded || (editing && !!fortune.error)) && (!fortune.card || editing)
+  const footerAction = formVisible ? <TouchableOpacity accessibilityRole="button" onPress={() => form.current?.submit()} disabled={busy}
+    style={[s.primary, { backgroundColor: colors.primary }]}><Text style={s.primaryLabel}>{editing && fortune.profile ? '저장하고 연애운 보기' : '오늘의 연애운 보기'}</Text></TouchableOpacity>
+    : fortune.card && !editing ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><View style={{ flex: 1 }}>{messageEntry}</View>
+      <TouchableOpacity accessibilityRole="button" onPress={onClose} disabled={busy}
+        style={[s.primary, { backgroundColor: colors.primary, minWidth: 88, paddingHorizontal: 16 }]}><Text style={s.primaryLabel}>더 보기</Text></TouchableOpacity></View> : undefined
+  const displayError = error || fortune.calculationError
+  const footer = footerAction ? <View style={{ gap: 8 }}>{!!displayError && <Text accessibilityRole="alert" style={{ color: colors.error, fontSize: 13 }}>{displayError}</Text>}{footerAction}</View> : undefined
   return <AppPopup visible={visible} title="오늘의 연애운" scroll busy={busy} onClose={onClose} onDismiss={finishDismiss}
-    footer={messageEntry}
-    headerActions={fortune.profile && !editing ? <TouchableOpacity onPress={() => { setEditing(true); setError('') }} disabled={busy} style={{ padding: 8 }}><Text style={{ color: colors.textSecondary, fontSize: 13 }}>정보 수정</Text></TouchableOpacity> : undefined}>
+    footer={footer}
+    headerActions={fortune.card && !editing ? <TouchableOpacity accessibilityRole="button" onPress={() => { setEditing(true); setError('') }} disabled={busy} style={{ padding: 8 }}><Text style={{ color: colors.textSecondary, fontSize: 13 }}>정보 수정</Text></TouchableOpacity> : undefined}>
     {!fortune.loaded ? <View style={s.pending}>{fortune.error ? <><Text style={{ color: colors.error }}>{fortune.error}</Text><TouchableOpacity onPress={() => { void fortune.hydrate() }} style={s.retry}><Text style={{ color: colors.primaryDark }}>다시 불러오기</Text></TouchableOpacity>
       <TouchableOpacity onPress={() => setEditing(true)} style={s.retry}><Text style={{ color: colors.textSecondary }}>다시 입력</Text></TouchableOpacity>
-      {editing && <FortuneProfileForm profile={null} busy={busy} onSave={save} />}</> : <AppSpinner />}</View>
-      : !fortune.profile || editing || !fortune.card ? <FortuneProfileForm profile={fortune.profile} busy={busy} onSave={save}
+      {editing && <FortuneProfileForm ref={form} profile={null} busy={busy} onSave={save} onError={setError} />}</> : <AppSpinner />}</View>
+      : !fortune.profile || editing || !fortune.card ? <FortuneProfileForm ref={form} profile={fortune.profile} busy={busy} onSave={save} onError={setError}
         onCancel={fortune.card ? () => { setEditing(false); setError('') } : undefined} onDelete={fortune.profile ? remove : undefined} />
         : <View style={s.result}>
           <LoveFortuneCard ref={svg} card={fortune.card} width={Math.max(240, Math.min(480, width - 40))} avatarUri={art?.avatar} logoUri={art?.logo} />
@@ -95,17 +102,16 @@ export default function ParticipationPopup({ visible, participation, onClose }: 
             <Ionicons name="share-outline" size={18} color={colors.textPrimary} /><Text style={{ color: colors.textPrimary, fontWeight: '600' }}>{art ? '카드 공유' : artError ? '카드 이미지 불러오기 실패' : '카드 이미지 불러오는 중'}</Text>
           </TouchableOpacity>
           {artError && <TouchableOpacity accessibilityRole="button" onPress={() => setArtAttempt(v => v + 1)} style={s.retry}><Text style={{ color: colors.primaryDark }}>카드 이미지 다시 불러오기</Text></TouchableOpacity>}
-          <Text style={[s.basis, { color: colors.textSecondary }]}>{fortune.card.basis}</Text>
-          <FortuneMethodInfo />
+          <FortuneMethodInfo basis={fortune.card.basis} />
         </View>}
-    {!!(error || fortune.calculationError) && <Text accessibilityRole="alert" style={[s.error, { color: colors.error }]}>{error || fortune.calculationError}</Text>}
-    {!!participation.error && <TouchableOpacity style={s.retry} onPress={() => { void participation.refresh() }}><Text style={{ color: colors.textSecondary }}>등록 이력 다시 확인</Text></TouchableOpacity>}
+    {!footer && !!displayError && <Text accessibilityRole="alert" style={[s.error, { color: colors.error }]}>{displayError}</Text>}
   </AppPopup>
 }
 const s = StyleSheet.create({
   result: { alignItems: 'center', paddingTop: 8, paddingBottom: 12, gap: 12 },
   field: { width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, paddingHorizontal: 14 },
   share: { minHeight: 44, width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 12 },
-  basis: { fontSize: 11, lineHeight: 17, alignSelf: 'flex-start' },
+  primary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14, paddingVertical: 14 },
+  primaryLabel: { color: '#fff', fontSize: 15, fontWeight: '700' },
   pending: { alignItems: 'center', padding: 24 }, error: { marginTop: 12, fontSize: 13 }, retry: { alignItems: 'center', padding: 12 },
 })

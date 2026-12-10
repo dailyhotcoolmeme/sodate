@@ -48,15 +48,19 @@ it('keeps the feed free of inline cards and waits for an intentional forward ges
 })
 it('remembers completed participation when the user returns, without automatic navigation or scrolling',()=>{
  const scroll=jest.spyOn(FlatList.prototype,'scrollToIndex').mockImplementation(()=>{});
- try { const screen=render(<HomeScreen/>);fireEvent.press(screen.getByLabelText('소개팅 더 보기'));expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));
+ try { const screen=render(<HomeScreen/>);fireEvent.press(screen.getByLabelText('연애운 조회하고 더 보기'));expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));
  mockLocked=false;screen.rerender(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.queryByTestId('popup')).toBeNull();fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1);expect(scroll).not.toHaveBeenCalled()
  }finally{scroll.mockRestore()}
 })
 it('does not gate complete short results, and fetches enough matches to reach four',()=>{
- mockCount=4;mockHasMore=false;const screen=render(<HomeScreen/>);expect(screen.queryByLabelText('소개팅 더 보기')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull()
+ mockCount=4;mockHasMore=false;const screen=render(<HomeScreen/>);expect(screen.queryByLabelText('연애운 조회하고 더 보기')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull()
  mockCount=3;mockHasMore=true;screen.rerender(<HomeScreen/>);fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1)
 })
 
 it('offers the fortune card to completed devices without locking the remaining events',()=>{
  mockLocked=false;const screen=render(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);fireEvent.press(screen.getByText('오늘의 연애운 열기'));expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));expect(screen.getAllByTestId('event')).toHaveLength(8)
+})
+
+it('keeps the fortune result popup open when a successful lookup unlocks the list',()=>{
+ const screen=render(<HomeScreen/>);fireEvent.press(screen.getByLabelText('연애운 조회하고 더 보기'));expect(screen.getByTestId('popup')).toBeTruthy();mockLocked=false;screen.rerender(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));expect(screen.queryByTestId('popup')).toBeNull()
 })

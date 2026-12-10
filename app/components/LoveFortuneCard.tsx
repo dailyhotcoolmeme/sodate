@@ -45,7 +45,6 @@ export const LoveFortuneCard = forwardRef<Svg, { card: FortuneCardData; avatarUr
       </Text>
       {!!logoUri ? <Image href={{ uri: logoUri }} x="44" y={height - 64} width="232" height="40" preserveAspectRatio="xMinYMid meet" />
         : <Text x="44" y={height - 33} fill={p.accent} fontSize="28" fontWeight="800">소개팅모아</Text>}
-      <Text x="676" y={height - 33} textAnchor="end" fill={p.secondary} fontSize="20">재미로 보는 오늘의 운세</Text>
     </Svg>
   },
 )

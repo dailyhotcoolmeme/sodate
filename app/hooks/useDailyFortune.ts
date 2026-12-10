@@ -7,6 +7,7 @@ import { calculateLoveFortune, fortuneDay } from '@/lib/loveFortune'
 
 export function useDailyFortune() {
   const state = useFortuneStore(), [day, setDay] = useState(fortuneDay)
+  const today = fortuneDay()
   useEffect(() => { void state.hydrate() }, [state.hydrate])
   const refresh = useCallback(() => { setDay(fortuneDay()) }, [])
   useFocusEffect(refresh)
@@ -16,9 +17,9 @@ export function useDailyFortune() {
     return () => { listener.remove(); clearInterval(tick) }
   }, [refresh])
   const result = useMemo(() => {
-    if (!state.profile) return { card: null, calculationError: '' }
-    try { return { card: calculateLoveFortune(state.profile, day), calculationError: '' } }
+    if (!state.loaded || !state.profile || state.viewedDay !== today) return { card: null, calculationError: '' }
+    try { return { card: calculateLoveFortune(state.profile, today), calculationError: '' } }
     catch { return { card: null, calculationError: '출생 정보를 다시 확인해주세요.' } }
-  }, [state.profile, day])
-  return { ...state, ...result }
+  }, [state.loaded, state.profile, state.viewedDay, day, today])
+  return { ...state, ...result, viewedToday: !!result.card && state.viewedDay === today }
 }

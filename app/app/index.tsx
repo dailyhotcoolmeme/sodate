@@ -104,6 +104,8 @@ export default function HomeScreen() {
   useEffect(() => {
     const day = koreaDay()
     if (participationPrompt.visible && gateShownDay.current !== day) { gateShownDay.current = day; track('participation_gate_view') }
+    // 조회 성공으로 잠금이 해제되어도 결과 카드를 읽을 때까지 팝업을 유지한다.
+    if (participationPrompt.visible) { setFortuneVisible(true); participationPrompt.dismiss() }
   }, [participationPrompt.visible])
   const { favoriteIds, toggle: toggleFavorite } = useFavorites()
   // 내 정보(나이·성별) 시트는 전역(ProfileSheet, _layout)으로 이동 — 홈에서도 TopBar '내 정보'로 열림
@@ -898,10 +900,9 @@ export default function HomeScreen() {
           ListHeaderComponent={<><BannerCarousel menu="dating" /><LoveFortuneEntry onPress={() => setFortuneVisible(true)} /></>}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponent={
-            gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="소개팅 더 보기"
+            gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="연애운 조회하고 더 보기"
               style={{ alignItems: 'center', paddingVertical: 18, gap: 4 }}>
-              <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>소개팅 더 보기</Text>
-              <Ionicons name="chevron-down" size={18} color={colors.primaryDark} />
+              <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>연애운 조회하고 더 보기</Text>
             </TouchableOpacity> : loadingMore ? (
               <View style={{ paddingVertical: 24 }}>
                 <AppSpinner size={28} />
@@ -934,7 +935,7 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <ParticipationPopup visible={participationPrompt.visible || fortuneVisible} participation={participation} onClose={() => { participationPrompt.dismiss(); setFortuneVisible(false) }} />
+      <ParticipationPopup visible={participationPrompt.visible || fortuneVisible} onClose={() => { participationPrompt.dismiss(); setFortuneVisible(false) }} />
       <FilterSheet visible={filterVisible} onClose={() => setFilterVisible(false)} />
 
 

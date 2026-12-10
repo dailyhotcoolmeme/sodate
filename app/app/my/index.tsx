@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import TopBar from '@/components/TopBar'
+import FortuneCredits from '@/components/FortuneCredits'
 import BottomNav from '@/components/BottomNav'
 import { useColors } from '@/hooks/useColors'
 import type { AppColors } from '@/constants/colors'
@@ -203,6 +204,7 @@ export default function MyScreen() {
         {/* 예전엔 빈 메일이 바로 열렸다 — 안내 화면을 먼저 보여준다(2026-09-01 오너 지시). */}
         <Row colors={colors} icon="mail-outline" label="제휴문의" onPress={() => router.push('/partner')} />
         <Row colors={colors} icon="cube-outline" label="버전" right={APP_VERSION} />
+        <FortuneCredits />
       </ScrollView>
       <BottomNav current="my" />
 
