@@ -220,20 +220,6 @@ export function participationClock(now = new Date()) {
   const start = new Date(`${day}T00:00:00+09:00`)
   return { day, start: start.toISOString(), end: new Date(start.getTime() + 86400000).toISOString() }
 }
-const PARTICIPATION_QUESTIONS = [
-  ['first-place', '소개팅 첫 만남, 어디가 좋아요?', ['카페', '식사', '둘 다 괜찮아요']],
-  ['first-contact', '소개팅 전 연락은 어느 정도가 좋아요?', ['약속만 정하기', '가볍게 매일', '많이 알아가기']],
-  ['first-length', '첫 만남은 어느 정도가 적당해요?', ['1시간 정도', '2시간 정도', '분위기 봐서']],
-  ['weekend', '소개팅은 언제가 편해요?', ['평일 저녁', '주말 낮', '주말 저녁']],
-  ['first-outfit', '첫 만남 옷차림, 어떤 쪽이 좋아요?', ['편안한 느낌', '단정한 느낌', '스타일보다 대화']],
-  ['conversation', '처음 만났을 때 편한 대화 주제는?', ['취미', '먹는 이야기', '여행 이야기']],
-  ['next-contact', '마음에 들면 다음 연락은 언제 해요?', ['헤어진 뒤 바로', '다음 날', '상대 연락을 기다려요']],
-] as const
-export function participationQuestion(day: string) {
-  const index = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86400000) % PARTICIPATION_QUESTIONS.length
-  const [id, question, labels] = PARTICIPATION_QUESTIONS[index]
-  return { id, question, options: labels.map((label, i) => ({ id: `${id}:${i}`, label })) }
-}
 
 function youtubeId(raw: string): string | null {
   try {
@@ -342,32 +328,15 @@ serve(async (req) => {
   }
 
   try {
-    // 조회는 쓰기를 만들지 않는다. 게시 이력과 실제 저장된 오늘 투표만 인정한다.
-    async function participationStatus() {
-      const clock = participationClock()
-      const [{ data: post, error: postError }, { data: vote, error: voteError }] = await Promise.all([
-        supabase.from('board_posts').select('id,created_at').eq('owner_token', hash)
-          .eq('post_kind', 'post').eq('is_notice', false).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-        supabase.from('community_daily_votes').select('option_id').eq('owner_token', hash).eq('participation_day', clock.day).maybeSingle(),
-      ])
-      if (postError || voteError) throw new Error('참여 상태를 확인하지 못했어요. 다시 시도해주세요.')
-      const postedAt = post ? Date.parse(post.created_at) : NaN
-      const postedToday = postedAt >= Date.parse(clock.start) && postedAt < Date.parse(clock.end)
-      return { day: clock.day, requiresFirstPost: !post, unlocked: !!post && (postedToday || !!vote), voteOptionId: vote?.option_id ?? null, question: participationQuestion(clock.day) }
+    if (action === 'getParticipationStatus') {
+      const { data, error } = await supabase.from('community_participation')
+        .select('owner_token').eq('owner_token', hash).maybeSingle()
+      if (error) throw new Error('등록 이력을 확인하지 못했어요. 다시 시도해주세요.')
+      // Keep the old response shape until older OTA clients update; voting is disabled.
+      return json({ status: { day: participationClock().day, requiresFirstPost: !data, unlocked: !!data,
+        voteOptionId: null, question: { id: 'message-only', question: '', options: [] } } })
     }
-    if (action === 'getParticipationStatus') return json({ status: await participationStatus() })
-    if (action === 'participateVote') {
-      const status = await participationStatus()
-      if (status.requiresFirstPost) return json({ error: '첫 참여는 한마디를 남겨주세요.' }, 400)
-      if (body.day !== status.day) return json({ error: '날짜가 바뀌었어요. 다시 확인하고 선택해주세요.' }, 409)
-      const optionId = String(body.optionId ?? '')
-      if (!status.question.options.some(option => option.id === optionId)) return json({ error: '투표 항목을 선택해주세요.' }, 400)
-      const { error } = await supabase.from('community_daily_votes').upsert({
-        owner_token: hash, participation_day: status.day, question_key: status.question.id, option_id: optionId,
-      }, { onConflict: 'owner_token,participation_day', ignoreDuplicates: true })
-      if (error) throw new Error('투표를 저장하지 못했어요. 다시 시도해주세요.')
-      return json({ status: await participationStatus() })
-    }
+    if (action === 'participateVote') return json({ error: '오늘 한마디를 남겨주세요.' }, 400)
     // Single-home public notes: no nickname, profile, title or chat session.
     if (action === 'listHomeMessages') {
       const before = body.before as { at?: string; id?: string } | undefined

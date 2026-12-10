@@ -34,7 +34,7 @@ jest.mock('@/components/BannerCarousel',()=>()=>null)
 jest.mock('@/components/EventCard',()=>({event}:any)=>{const{Text}=require('react-native');return <Text testID="event">{event.title}</Text>})
 jest.mock('@/components/EventListItem',()=>({event}:any)=>{const{Text}=require('react-native');return <Text testID="event">{event.title}</Text>})
 jest.mock('@/components/AdListItem',()=>()=>{const{Text}=require('react-native');return <Text testID="ad">광고</Text>})
-jest.mock('@/components/ParticipationPopup',()=>({visible,onClose,onConfirmed}:any)=>{const{Text,View}=require('react-native');return visible?<View testID="popup"><Text onPress={onClose}>닫기</Text><Text onPress={()=>{onClose();onConfirmed()}}>확인된 참여</Text></View>:null})
+jest.mock('@/components/ParticipationPopup',()=>({visible,onClose}:any)=>{const{Text,View}=require('react-native');return visible?<View testID="popup"><Text onPress={onClose}>닫기</Text></View>:null})
 const scroll=(y:number)=>({nativeEvent:{contentOffset:{y},layoutMeasurement:{height:600},contentSize:{height:1000}}})
 const touch=(y:number)=>({nativeEvent:{pageY:y}})
 beforeEach(()=>{mockLocked=true;mockCount=8;mockHasMore=true;jest.clearAllMocks();jest.useFakeTimers()})
@@ -45,13 +45,11 @@ it('keeps the feed free of inline cards and waits for an intentional forward ges
  fireEvent(list,'scroll',scroll(400));expect(screen.queryByTestId('popup')).toBeNull();fireEvent(list,'touchStart',touch(500));fireEvent(list,'touchMove',touch(450));expect(screen.getByTestId('popup')).toBeTruthy()
  fireEvent.press(screen.getByText('닫기'));fireEvent(list,'endReached');expect(screen.queryByTestId('popup')).toBeNull();expect(screen.getAllByTestId('event')).toHaveLength(4)
 })
-it('offers accessible manual entry and continues the feed only after confirmed unlocking',()=>{
- const toIndex=jest.spyOn(FlatList.prototype,'scrollToIndex').mockImplementation(()=>{})
- try{
-  const screen=render(<HomeScreen/>);fireEvent.press(screen.getByLabelText('소개팅 더 보기'));fireEvent.press(screen.getByText('확인된 참여'));act(()=>jest.advanceTimersByTime(20));expect(toIndex).not.toHaveBeenCalled()
-  mockLocked=false;screen.rerender(<HomeScreen/>);act(()=>jest.advanceTimersByTime(20));expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.queryByTestId('popup')).toBeNull()
-  const list=screen.UNSAFE_getByType(FlatList),index=list.props.data.findIndex((row:any)=>row.type==='event'&&row.event.id==='4');expect(toIndex).toHaveBeenCalledWith({index,viewPosition:0,animated:true});fireEvent(list,'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1)
- }finally{toIndex.mockRestore()}
+it('remembers completed participation when the user returns, without automatic navigation or scrolling',()=>{
+ const scroll=jest.spyOn(FlatList.prototype,'scrollToIndex').mockImplementation(()=>{});
+ try { const screen=render(<HomeScreen/>);fireEvent.press(screen.getByLabelText('소개팅 더 보기'));expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));
+ mockLocked=false;screen.rerender(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.queryByTestId('popup')).toBeNull();fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1);expect(scroll).not.toHaveBeenCalled()
+ }finally{scroll.mockRestore()}
 })
 it('does not gate complete short results, and fetches enough matches to reach four',()=>{
  mockCount=4;mockHasMore=false;const screen=render(<HomeScreen/>);expect(screen.queryByLabelText('소개팅 더 보기')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull()

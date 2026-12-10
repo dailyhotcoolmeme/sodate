@@ -366,3 +366,11 @@ const THEMES = [
 - RLS 활성화, public/anon/authenticated 권한 없음. service_role만 SELECT/INSERT/UPDATE/DELETE. 앱은 `board` 서버로만 접근한다.
 - 신규 마이그레이션 `20261210100008_community_daily_votes.sql`. 동일 SQL에 기존 `board_posts(owner_token, created_at desc)`의 일반 글/비공지 부분 인덱스도 생성한다.
 - 새 public 표라고 앱 전체에 권한을 열지 않는다. 자세한 참여/노출 기준은 `docs/PARTICIPATION_GATE.md` 참조.
+
+## 2026-12-10 `community_participation` — 기기별 최초 글 등록 완료
+
+- `owner_token text` 기본키(기기 시크릿 SHA-256), `first_post_id uuid not null`, `completed_at timestamptz default now()`.
+- 최초 일반 글 등록 후 한 번만 기록하며 날짜/원글 삭제와 관계없이 유지한다. FK cascade가 없다.
+- 기존 일반 글 이력을 반영하고 `board_post_records_participation` 트리거가 새 글과 동일한 트랜잭션으로 기록한다. 공지·home_message는 제외한다.
+- RLS 활성화, public/anon/authenticated 권한 없음. service_role CRUD/기록 함수 실행만 허용한다. 공개 응답에는 완료 여부만 노출한다.
+- 마이그레이션 `20261210110842_community_participation_once.sql`. 기존 `community_daily_votes`는 역사 자료로만 유지하고 소개팅 참여 투표는 제거했다.

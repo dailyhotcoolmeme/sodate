@@ -9,7 +9,7 @@ import {
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import BoardComposer from '@/components/BoardComposer'
 import { Ionicons } from '@expo/vector-icons'
-import { useRouter, useFocusEffect } from 'expo-router'
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import TopBar from '@/components/TopBar'
 import ThreadPostCard from '@/components/ThreadPostCard'
@@ -46,6 +46,8 @@ import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
 
 export default function BoardListScreen() {
   const router = useRouter()
+  const { compose } = useLocalSearchParams<{ compose?: string }>()
+  const focusComposer = compose === 'participation'
   const colors = useColors()
   const insets = useSafeAreaInsets()
   const keyboardVisible = useKeyboardState(state => state.isVisible)
@@ -317,7 +319,7 @@ export default function BoardListScreen() {
         colors={colors}
       />
 
-      <BoardComposer onSent={() => { clearSearch(); refetchAll(); listRef.current?.scrollToOffset({ offset: 0, animated: true }) }} />
+      <BoardComposer autoFocus={focusComposer} onFocused={() => { if (focusComposer) router.setParams({ compose: undefined }) }} onSent={() => { clearSearch(); refetchAll(); listRef.current?.scrollToOffset({ offset: 0, animated: true }) }} />
       {!keyboardVisible && <BottomNav current="board" />}
       </KeyboardAvoidingView>
 

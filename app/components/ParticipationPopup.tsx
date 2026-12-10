@@ -1,51 +1,45 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Keyboard, Platform } from 'react-native'
-import { useFocusEffect } from 'expo-router'
+import React, { useCallback, useEffect, useRef } from 'react'
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useColors } from '@/hooks/useColors'
 import type { useParticipationGate } from '@/hooks/useParticipationGate'
-import { isParticipationUnlocked } from '@/lib/participation'
-import { AppAlert } from '@/lib/appAlert'
 import AppPopup from './AppPopup'
-import ParticipationGate from './ParticipationGate'
-import type { ComposerActivity } from './BoardComposer'
+import AppSpinner from './AppSpinner'
 
-export default function ParticipationPopup({ visible, participation, onClose, onConfirmed }: {
-  visible: boolean; participation: ReturnType<typeof useParticipationGate>; onClose: () => void; onConfirmed: () => void
+export default function ParticipationPopup({ visible, participation, onClose }: {
+  visible: boolean; participation: ReturnType<typeof useParticipationGate>; onClose: () => void
 }) {
-  const [busy, setBusy] = useState(false), [composerBusy, setComposerBusy] = useState(false)
-  const busyRef = useRef(false), afterDismiss = useRef(false)
-  const activity = useRef<ComposerActivity>({ hasDraft: false, sending: false, discard: () => {} })
-  const onActivity = useCallback((value: ComposerActivity) => { activity.current = value; setComposerBusy(value.sending) }, [])
+  const colors = useColors(), router = useRouter()
+  const navigateAfterDismiss = useRef(false), opening = useRef(false)
   const closeRef = useRef(onClose); closeRef.current = onClose
-  // Terms links may leave Home; keep the unsubmitted composer draft for the next opening.
   useFocusEffect(useCallback(() => () => { closeRef.current() }, []))
-  const finishDismiss = () => { if (afterDismiss.current) { afterDismiss.current = false; onConfirmed() } }
+  useEffect(() => { if (visible) opening.current = false }, [visible])
+  const finishDismiss = () => {
+    if (!navigateAfterDismiss.current) return
+    navigateAfterDismiss.current = false
+    router.push({ pathname: '/board', params: { compose: 'participation' } })
+  }
   useEffect(() => { if (!visible && Platform.OS !== 'ios') finishDismiss() }, [visible])
-  const close = () => {
-    if (busyRef.current || activity.current.sending) return
-    Keyboard.dismiss()
-    if (!activity.current.hasDraft) { onClose(); return }
-    AppAlert.alert('한마디 작성을 취소할까요?', '작성 중인 내용은 저장되지 않습니다.', [
-      { text: '계속 쓰기', style: 'cancel' },
-      { text: '나가기', style: 'destructive', onPress: () => { activity.current.discard(); onClose() } },
-    ])
+  const openComposer = () => {
+    if (opening.current) return
+    opening.current = true; navigateAfterDismiss.current = true; onClose()
   }
-  const confirm = async (action: () => Promise<boolean>) => {
-    if (busyRef.current) return false
-    busyRef.current = true; setBusy(true)
-    try {
-      const success = await action()
-      if (success) { Keyboard.dismiss(); afterDismiss.current = true; onClose() }
-      return success
-    } catch {
-      AppAlert.alert('알림', '연결을 확인하고 다시 시도해주세요.')
-      return false
-    } finally { busyRef.current = false; setBusy(false) }
-  }
-  return <AppPopup visible={visible} title="잠시만요" scroll cardStyle={{ paddingHorizontal: 0, paddingTop: 0 }} onClose={close} onDismiss={finishDismiss} busy={busy || composerBusy}>
-    <ParticipationGate embedded externalLoading status={participation.status} loading={participation.loading} error={participation.error}
-      postPending={participation.postPending} onComposerActivity={onActivity}
-      onVote={id => confirm(() => participation.vote(id))}
-      onPosted={() => { activity.current.hasDraft = false; activity.current.sending = false; setComposerBusy(false); return confirm(participation.posted) }}
-      onRefresh={() => confirm(async () => isParticipationUnlocked(await participation.refresh()))} />
+  return <AppPopup visible={visible} title="잠시만요" scroll onClose={onClose} onDismiss={finishDismiss}>
+    {participation.loading && !participation.status ? <View style={s.pending}><AppSpinner /></View> : <>
+      <Text style={[s.info, { color: colors.textPrimary }]}>짧게 한마디만 남겨주세요</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="오늘 한마디 작성" onPress={openComposer}
+        style={[s.field, { backgroundColor: `${colors.primary}14` }]}>
+        <Ionicons name="happy-outline" size={25} color={colors.primaryDark} />
+        <Text style={[s.placeholder, { color: colors.primaryDark }]}>오늘 한마디</Text>
+      </TouchableOpacity>
+    </>}
+    {!!participation.error && <><Text accessibilityRole="alert" style={[s.error, { color: colors.error }]}>{participation.error}</Text>
+      <TouchableOpacity style={s.retry} onPress={() => { void participation.refresh() }}><Text style={{ color: colors.primaryDark }}>다시 확인</Text></TouchableOpacity></>}
   </AppPopup>
 }
+const s = StyleSheet.create({
+  info: { fontSize: 13, lineHeight: 20, marginTop: 10, marginBottom: 18 },
+  field: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, paddingHorizontal: 14, marginBottom: 14 },
+  placeholder: { fontSize: 15 }, pending: { alignItems: 'center', padding: 24 }, error: { marginTop: 12, fontSize: 13 }, retry: { alignItems: 'center', padding: 12 },
+})
