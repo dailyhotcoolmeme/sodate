@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, fireEvent, act } from '@testing-library/react-native'
+import { render, fireEvent, act, within } from '@testing-library/react-native'
 import ParticipationGate from '../components/ParticipationGate'
 import { koreaDay, isParticipationUnlocked, nextKoreaDay } from '../lib/participation'
 jest.mock('@/hooks/useColors', () => ({ useColors: () => require('../constants/colors').LightColors }))
@@ -15,8 +15,9 @@ it('requires an actual post for the first participation and does not expose voti
 })
 it('sends the selected daily vote only once and permits choosing the post alternative',async()=>{
  let finish:any;const vote=jest.fn(()=>new Promise<boolean>(r=>{finish=r}));const screen=render(<ParticipationGate status={state} loading={false} error="" onRefresh={jest.fn()} onVote={vote} onPosted={jest.fn()}/>);
+ const tabs=screen.getAllByRole('tab');expect(within(tabs[0]).getByText('오늘 한마디')).toBeTruthy();expect(tabs[0].props.accessibilityState.selected).toBe(true);expect(within(tabs[1]).getByText('투표')).toBeTruthy();expect(screen.getByText('짧게 한마디만 남겨주세요')).toBeTruthy();expect(screen.queryByText('소개팅이 더 있어요')).toBeNull();expect(screen.queryByText(state.question.question)).toBeNull();fireEvent.press(screen.getByText('투표'));expect(screen.getByText('이것 하나만 골라주세요')).toBeTruthy();
  fireEvent.press(screen.getByLabelText('투표하고 더보기'));expect(vote).not.toHaveBeenCalled();fireEvent.press(screen.getByLabelText('카페'));fireEvent.press(screen.getByLabelText('투표하고 더보기'));fireEvent.press(screen.getByLabelText('투표하고 더보기'));expect(vote).toHaveBeenCalledTimes(1);expect(vote).toHaveBeenCalledWith('a');await act(async()=>finish(false));
- fireEvent.press(screen.getByText('한마디'));expect(screen.getByText('등록하고 소개팅 더 보기')).toBeTruthy();
+ fireEvent.press(screen.getByText('오늘 한마디'));expect(screen.getByText('등록하고 소개팅 더 보기')).toBeTruthy();
 })
 it('keeps an unverified device locked with a retry path rather than treating network errors as participation',()=>{
  const retry=jest.fn(),screen=render(<ParticipationGate status={null} loading={false} error="연결 오류" onRefresh={retry} onVote={jest.fn()} onPosted={jest.fn()}/>);

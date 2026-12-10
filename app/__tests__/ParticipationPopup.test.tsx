@@ -6,8 +6,8 @@ const mockConfirmed=jest.fn(),mockClose=jest.fn(),mockDiscard=jest.fn()
 jest.mock('expo-router',()=>({useFocusEffect:(effect:any)=>require('react').useEffect(effect,[effect])}))
 jest.mock('@/lib/participation',()=>({isParticipationUnlocked:(s:any)=>!!s?.unlocked}))
 jest.mock('@/lib/appAlert',()=>({AppAlert:{alert:jest.fn()}}))
-jest.mock('@/components/AppPopup',()=>({visible,children,onClose,onDismiss,busy}:any)=>{
- const {View,Text}=require('react-native');require('react').useEffect(()=>{if(!visible)onDismiss?.()},[visible]);return visible?<View testID="popup"><Text disabled={busy} onPress={onClose}>닫기</Text>{children}{busy&&<View testID="saving"/>}</View>:null
+jest.mock('@/components/AppPopup',()=>({visible,children,onClose,onDismiss,busy,title}:any)=>{
+ const {View,Text}=require('react-native');require('react').useEffect(()=>{if(!visible)onDismiss?.()},[visible]);return visible?<View testID="popup"><Text>{title}</Text><Text disabled={busy} onPress={onClose}>닫기</Text>{children}{busy&&<View testID="saving"/>}</View>:null
 })
 jest.mock('@/components/LoadingOverlay',()=>({visible}:any)=>{const{View}=require('react-native');return visible?<View testID="saving"/>:null})
 jest.mock('@/components/ParticipationGate',()=>({onPosted,onVote,onRefresh,onComposerActivity}:any)=>{
@@ -19,7 +19,7 @@ const p:any={status:null,loading:false,error:'',postPending:false,posted:jest.fn
 function Host(){const[visible,setVisible]=React.useState(true);return <ParticipationPopup visible={visible} participation={p} onClose={()=>{mockClose();setVisible(false)}} onConfirmed={mockConfirmed}/>}
 beforeEach(()=>{jest.clearAllMocks();p.posted.mockResolvedValue(false);p.vote.mockResolvedValue(false)})
 it('closes only after a confirmed save and continues the dating feed once without navigating away',async()=>{
- p.posted.mockResolvedValue(true);const screen=render(<Host/>);await act(async()=>fireEvent.press(screen.getByText('등록')));expect(screen.queryByTestId('popup')).toBeNull();expect(mockConfirmed).toHaveBeenCalledTimes(1)
+ p.posted.mockResolvedValue(true);const screen=render(<Host/>);expect(screen.getByText('잠시만요')).toBeTruthy();expect(screen.queryByText('소개팅 더 보기')).toBeNull();await act(async()=>fireEvent.press(screen.getByText('등록')));expect(screen.queryByTestId('popup')).toBeNull();expect(mockConfirmed).toHaveBeenCalledTimes(1)
 })
 it('keeps failures open and does not leave a stale composer spinner after switching to post confirmation',async()=>{
  const screen=render(<Host/>);fireEvent.press(screen.getByText('전송중'));expect(screen.getByTestId('saving')).toBeTruthy();await act(async()=>fireEvent.press(screen.getByText('등록')))

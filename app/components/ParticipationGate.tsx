@@ -16,11 +16,11 @@ export default function ParticipationGate({ status, loading, error, postPending 
   onComposerActivity?: (activity: ComposerActivity) => void
 }) {
   const colors = useColors()
-  const [mode, setMode] = useState<'vote' | 'post'>('vote')
+  const [mode, setMode] = useState<'vote' | 'post'>('post')
   const [selected, setSelected] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
-  useEffect(() => { setMode(requiresUnlock ? 'vote' : 'post') }, [status?.day, requiresUnlock])
+  useEffect(() => { setMode('post') }, [status?.day])
   useEffect(() => { setSelected(status?.voteOptionId ?? null) }, [status?.day, status?.voteOptionId])
   const vote = async () => {
     if (!selected || sendingRef.current || status?.voteOptionId) return
@@ -30,21 +30,19 @@ export default function ParticipationGate({ status, loading, error, postPending 
   return <View testID="participation-gate" style={[s.card, embedded && s.embedded, { backgroundColor: colors.surface }]}>
     {postPending ? <>
       <Text style={[s.title, { color: colors.textPrimary }]}>등록한 한마디 확인 중</Text>
-      <Text style={[s.info, { color: colors.textSecondary }]}>{error || '참여가 확인되면 나머지 일정이 열려요'}</Text>
+      <Text style={[s.info, { color: colors.textSecondary }]}>{error || '등록을 확인하고 있어요'}</Text>
       {loading ? <View style={s.pending}><AppSpinner /></View> : <TouchableOpacity style={s.retry} onPress={() => { void onRefresh() }}><Text style={{ color: colors.primaryDark }}>참여 상태 다시 확인</Text></TouchableOpacity>}
     </> : !status ? <>
-      <Text style={[s.title, { color: colors.textPrimary }]}>{requiresUnlock ? '소개팅이 더 있어요' : '오늘 한마디'}</Text>
       {loading ? <View style={s.pending}><AppSpinner /><Text style={{ color: colors.textSecondary }}>참여 상태를 확인하고 있어요</Text></View> : <>
         <Text style={[s.info, { color: colors.textSecondary }]}>{error || '참여 상태를 확인하지 못했어요'}</Text>
         <TouchableOpacity style={s.retry} onPress={() => { void onRefresh() }}><Text style={{ color: colors.primaryDark }}>다시 확인</Text></TouchableOpacity>
       </>}
     </> : <>
-      <Text style={[s.title, { color: colors.textPrimary }]}>{requiresUnlock ? '소개팅이 더 있어요' : '오늘 한마디'}</Text>
-      <Text style={[s.info, { color: requiresUnlock ? colors.textPrimary : colors.textSecondary }]}>{requiresUnlock ? status.requiresFirstPost || mode === 'post' ? '한마디 하나 남기면 나머지 소개팅을 볼 수 있어요' : '투표 한 번이면 나머지 소개팅을 볼 수 있어요' : status.unlocked ? '오늘 참여 완료 · 아래 일정을 계속 볼 수 있어요' : '한마디는 커뮤니티에도 함께 보여요'}</Text>
+      <Text style={[s.info, { color: colors.textPrimary }]}>{status.requiresFirstPost || mode === 'post' ? '짧게 한마디만 남겨주세요' : '이것 하나만 골라주세요'}</Text>
       {!status.requiresFirstPost && <View style={s.tabs}>
-        {(['vote', 'post'] as const).map(value => <TouchableOpacity key={value} onPress={() => setMode(value)} disabled={sending}
+        {(['post', 'vote'] as const).map(value => <TouchableOpacity key={value} onPress={() => setMode(value)} disabled={sending}
           accessibilityRole="tab" accessibilityState={{ selected: mode === value }} style={[s.tab, { backgroundColor: mode === value ? `${colors.primary}20` : colors.surfaceHigh }]}>
-          <Text style={{ color: mode === value ? colors.primaryDark : colors.textSecondary }}>{value === 'vote' ? '투표' : '한마디'}</Text>
+          <Text style={{ color: mode === value ? colors.primaryDark : colors.textSecondary }}>{value === 'vote' ? '투표' : '오늘 한마디'}</Text>
         </TouchableOpacity>)}
       </View>}
       {status.requiresFirstPost || mode === 'post' ? <View style={s.composer}>

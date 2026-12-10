@@ -41,7 +41,7 @@ export default function ParticipationPopup({ visible, participation, onClose, on
       return false
     } finally { busyRef.current = false; setBusy(false) }
   }
-  return <AppPopup visible={visible} title="소개팅 더 보기" scroll cardStyle={{ paddingHorizontal: 0, paddingTop: 0 }} onClose={close} onDismiss={finishDismiss} busy={busy || composerBusy}>
+  return <AppPopup visible={visible} title="잠시만요" scroll cardStyle={{ paddingHorizontal: 0, paddingTop: 0 }} onClose={close} onDismiss={finishDismiss} busy={busy || composerBusy}>
     <ParticipationGate embedded externalLoading status={participation.status} loading={participation.loading} error={participation.error}
       postPending={participation.postPending} onComposerActivity={onActivity}
       onVote={id => confirm(() => participation.vote(id))}
