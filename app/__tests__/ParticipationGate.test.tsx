@@ -11,10 +11,11 @@ const state:any={day:koreaDay(),requiresFirstPost:false,unlocked:false,question:
 it('requires an actual post for the first participation and does not expose voting as a bypass',()=>{
  const post=jest.fn(),vote=jest.fn(),screen=render(<ParticipationGate status={{...state,requiresFirstPost:true}} loading={false} error="" onRefresh={jest.fn()} onVote={vote} onPosted={post}/>);
  expect(screen.queryByText('투표')).toBeNull();expect(vote).not.toHaveBeenCalled();fireEvent.press(screen.getByText('등록하고 소개팅 더 보기'));expect(post).toHaveBeenCalledTimes(1);
+ expect(screen.queryByText(/이모지만 남겨도/)).toBeNull();expect(screen.queryByText(/커뮤니티에도 공개/)).toBeNull();
 })
 it('sends the selected daily vote only once and permits choosing the post alternative',async()=>{
  let finish:any;const vote=jest.fn(()=>new Promise<boolean>(r=>{finish=r}));const screen=render(<ParticipationGate status={state} loading={false} error="" onRefresh={jest.fn()} onVote={vote} onPosted={jest.fn()}/>);
- fireEvent.press(screen.getByLabelText('투표하고 소개팅 더 보기'));expect(vote).not.toHaveBeenCalled();fireEvent.press(screen.getByLabelText('카페'));fireEvent.press(screen.getByLabelText('투표하고 소개팅 더 보기'));fireEvent.press(screen.getByLabelText('투표하고 소개팅 더 보기'));expect(vote).toHaveBeenCalledTimes(1);expect(vote).toHaveBeenCalledWith('a');await act(async()=>finish(false));
+ fireEvent.press(screen.getByLabelText('투표하고 더보기'));expect(vote).not.toHaveBeenCalled();fireEvent.press(screen.getByLabelText('카페'));fireEvent.press(screen.getByLabelText('투표하고 더보기'));fireEvent.press(screen.getByLabelText('투표하고 더보기'));expect(vote).toHaveBeenCalledTimes(1);expect(vote).toHaveBeenCalledWith('a');await act(async()=>finish(false));
  fireEvent.press(screen.getByText('한마디'));expect(screen.getByText('등록하고 소개팅 더 보기')).toBeTruthy();
 })
 it('keeps an unverified device locked with a retry path rather than treating network errors as participation',()=>{

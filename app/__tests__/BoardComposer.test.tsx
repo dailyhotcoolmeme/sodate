@@ -122,3 +122,9 @@ it('uses the explicit public-post action for the participation gate and keeps th
  ;(createPost as jest.Mock).mockResolvedValue({id:'gate-post'});const sent=jest.fn();const screen=render(<BoardComposer onSent={sent} submitLabel="익명으로 남기고 더 보기"/>);
  fireEvent.changeText(screen.getByLabelText('오늘 한마디'),'😊');expect(screen.queryByLabelText('한마디 전송')).toBeNull();await act(async()=>fireEvent.press(screen.getByLabelText('익명으로 남기고 더 보기')));expect(createPost).toHaveBeenCalledWith({nickname:'기존 닉네임',title:'😊',content:'😊',tagId:null});expect(sent).toHaveBeenCalledTimes(1);
 })
+it('reports draft and save activity so the participation popup can guard closing and explicitly discard',async()=>{
+ const activity=jest.fn();let finish:any;(createPost as jest.Mock).mockImplementation(()=>new Promise(r=>{finish=r}));const screen=render(<BoardComposer onSent={jest.fn()} onActivityChange={activity}/>);
+ fireEvent.changeText(screen.getByLabelText('오늘 한마디'),'임시 한마디');expect(activity.mock.calls.at(-1)[0].hasDraft).toBe(true)
+ await act(async()=>activity.mock.calls.at(-1)[0].discard());expect(screen.getByLabelText('오늘 한마디').props.value).toBe('')
+ fireEvent.changeText(screen.getByLabelText('오늘 한마디'),'😊');fireEvent.press(screen.getByLabelText('한마디 전송'));await waitFor(()=>expect(activity.mock.calls.at(-1)[0].sending).toBe(true));await act(async()=>finish({id:'saved'}));expect(activity.mock.calls.at(-1)[0]).toMatchObject({hasDraft:false,sending:false})
+})

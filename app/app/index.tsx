@@ -49,9 +49,9 @@ import { warmNativeAdPool, getFeedNativeAdUnitId } from '@/lib/ads'
 import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from '@/lib/eventSearchHistory'
 import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
 import { confirmFavorite } from '@/lib/confirmToggle'
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { useParticipationGate } from '@/hooks/useParticipationGate'
-import HomeCommunityCard from '@/components/HomeCommunityCard'
+import ParticipationPopup from '@/components/ParticipationPopup'
+import { useScrollParticipationPrompt } from '@/hooks/useScrollParticipationPrompt'
 import { FREE_EVENT_COUNT, koreaDay } from '@/lib/participation'
 
 type SortOption = { id: FilterState['sortBy']; label: string }
@@ -72,7 +72,6 @@ const AD_INTERVAL_CARD = 3
 type ListRow =
   | { type: 'event'; event: import('@/lib/supabase').EventWithCompany }
   | { type: 'ad'; key: string; adIndex: number }
-  | { type: 'participation'; requiresUnlock: boolean }
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets()
@@ -86,11 +85,6 @@ export default function HomeScreen() {
   const gateShownDay = useRef('')
   const gateView = useRef(({ viewableItems }: { viewableItems: any[] }) => {
     if (pendingContinue.current && viewableItems.some(v => v.isViewable && v.item?.type === 'event' && v.item.event.id === pendingContinue.current?.id)) pendingContinue.current = null
-    const day = koreaDay()
-    if (gateShownDay.current !== day && viewableItems.some(v => v.isViewable && v.item?.type === 'participation' && v.item.requiresUnlock)) {
-      gateShownDay.current = day
-      track('participation_gate_view')
-    }
   }).current
   const gateViewConfig = useRef({ itemVisiblePercentThreshold: 25 }).current
   // 당김 표시는 다른 앱처럼 잠깐 붙잡아 둔다(거리는 iOS 기본값 그대로)
@@ -108,6 +102,11 @@ export default function HomeScreen() {
   }, [regionOptions])
   const companyOptions = useCompanies('dating')
   const { sortBy, setSortBy, excludeClosed, setExcludeClosed } = useFilterStore()
+  const participationPrompt = useScrollParticipationPrompt(gateVisible && !filterVisible && !searchModalVisible && !loading, JSON.stringify({ search, regions, themes, minPrice, maxPrice, dateStart, dateEnd, hashtags, ageGroups, days, timeSlots, companies, sortBy, excludeClosed }))
+  useEffect(() => {
+    const day = koreaDay()
+    if (participationPrompt.visible && gateShownDay.current !== day) { gateShownDay.current = day; track('participation_gate_view') }
+  }, [participationPrompt.visible])
   const { favoriteIds, toggle: toggleFavorite } = useFavorites()
   // 내 정보(나이·성별) 시트는 전역(ProfileSheet, _layout)으로 이동 — 홈에서도 TopBar '내 정보'로 열림
   const [viewMode, setViewMode] = useState<'card' | 'list'>('list')
@@ -707,7 +706,6 @@ export default function HomeScreen() {
       if (isAdSlot && i < visibleEvents.length - 1) {
         rows.push({ type: 'ad', key: `ad-${i}`, adIndex: adIndex++ })
       }
-      if (i === Math.min(FREE_EVENT_COUNT, visibleEvents.length) - 1) rows.push({ type: 'participation', requiresUnlock: gateVisible })
     })
     // 필터 결과가 interval보다 짧으면 위 로직이 광고를 하나도 못 넣음
     // → 결과가 2개 이상인데 광고가 없으면 결과 끝에 광고 1개 보장(수익 누락 방지)
@@ -715,7 +713,7 @@ export default function HomeScreen() {
       rows.push({ type: 'ad', key: 'ad-tail', adIndex: adIndex++ })
     }
     return rows
-  }, [events, viewMode, participation.locked, gateVisible])
+  }, [events, viewMode, participation.locked])
 
   continuationScroll.current = () => {
     const pending = pendingContinue.current
@@ -888,25 +886,26 @@ export default function HomeScreen() {
         <View style={{ flex: 1 }}>
         <FlatList
           ref={flatListRef}
-          onScroll={onScroll}
+          onScroll={event => { onScroll(event); participationPrompt.onScroll(event) }}
+          onTouchStart={participationPrompt.onTouchStart}
+          onTouchMove={participationPrompt.onTouchMove}
+          onScrollBeginDrag={participationPrompt.onScrollBeginDrag}
+          onScrollEndDrag={participationPrompt.onScrollEndDrag}
+          onMomentumScrollEnd={participationPrompt.onMomentumScrollEnd}
           onContentSizeChange={(w, h) => {
             if (Platform.OS === 'android') setAndroidContentHeight(h)
+            participationPrompt.onContentSizeChange(h)
             scheduleContinuation()
           }}
           onScrollToIndexFailed={({ index, averageItemLength }) => {
             if (pendingContinue.current) flatListRef.current?.scrollToOffset({ offset: Math.max(0, index * averageItemLength), animated: true })
           }}
-          onLayout={(e) => { if (Platform.OS === 'android') setAndroidListHeight(e.nativeEvent.layout.height) }}
+          onLayout={(e) => { const height = e.nativeEvent.layout.height; if (Platform.OS === 'android') setAndroidListHeight(height); participationPrompt.onLayout(height) }}
           scrollEventThrottle={100}
           data={listData}
-          renderScrollComponent={props => <KeyboardAwareScrollView {...props} bottomOffset={80} />}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
           onViewableItemsChanged={gateView}
           viewabilityConfig={gateViewConfig}
           renderItem={({ item }) => {
-            if (item.type === 'participation') return <HomeCommunityCard participation={participation} requiresUnlock={gateVisible}
-              nextEvents={events.slice(FREE_EVENT_COUNT, FREE_EVENT_COUNT + 2)} onConfirmed={continueAfterParticipation} />
             if (item.type === 'ad') return <AdListItem variant={item.adIndex % 2 === 0 ? 'thumb' : 'wide'} />
             const ev = item.event
             return <View testID={ev.id === events[FREE_EVENT_COUNT]?.id ? 'next-event-anchor' : undefined}
@@ -925,20 +924,24 @@ export default function HomeScreen() {
               />
             )}</View>
           }}
-          keyExtractor={(item) => item.type === 'ad' ? item.key : item.type === 'participation' ? 'participation-gate' : item.event.id}
+          keyExtractor={(item) => item.type === 'ad' ? item.key : item.event.id}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           ListHeaderComponent={<BannerCarousel menu="dating" />}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponent={
-            loadingMore && !gateVisible ? (
+            gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="소개팅 더 보기"
+              style={{ alignItems: 'center', paddingVertical: 18, gap: 4 }}>
+              <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>소개팅 더 보기</Text>
+              <Ionicons name="chevron-down" size={18} color={colors.primaryDark} />
+            </TouchableOpacity> : loadingMore ? (
               <View style={{ paddingVertical: 24 }}>
                 <AppSpinner size={28} />
               </View>
             ) : null
           }
-          onEndReached={() => { if (!participation.locked || events.length <= FREE_EVENT_COUNT) loadMore() }}
+          onEndReached={() => { participationPrompt.onEndReached(); if (!participation.locked || events.length <= FREE_EVENT_COUNT) loadMore() }}
           onEndReachedThreshold={0.5}
           contentContainerStyle={{ paddingTop: 6, paddingBottom: insets.bottom + 16 }}
           showsVerticalScrollIndicator={true}
@@ -964,6 +967,7 @@ export default function HomeScreen() {
         </View>
       )}
 
+      <ParticipationPopup visible={participationPrompt.visible} participation={participation} onClose={participationPrompt.dismiss} onConfirmed={continueAfterParticipation} />
       <FilterSheet visible={filterVisible} onClose={() => setFilterVisible(false)} />
 
 

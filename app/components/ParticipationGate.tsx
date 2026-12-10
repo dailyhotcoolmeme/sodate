@@ -3,14 +3,17 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import type { ParticipationStatus } from '@/lib/participation'
 import BoardComposer from './BoardComposer'
+import type { ComposerActivity } from './BoardComposer'
 import AppSpinner from './AppSpinner'
 import LoadingOverlay from './LoadingOverlay'
 
-export default function ParticipationGate({ status, loading, error, postPending = false, requiresUnlock = true, embedded = false, onRefresh, onVote, onPosted }: {
+export default function ParticipationGate({ status, loading, error, postPending = false, requiresUnlock = true, embedded = false, externalLoading = false, onRefresh, onVote, onPosted, onComposerActivity }: {
   status: ParticipationStatus | null; loading: boolean; error: string
   postPending?: boolean
   requiresUnlock?: boolean; embedded?: boolean
+  externalLoading?: boolean
   onRefresh: () => unknown; onVote: (id: string) => Promise<boolean>; onPosted: (postId?: string) => unknown
+  onComposerActivity?: (activity: ComposerActivity) => void
 }) {
   const colors = useColors()
   const [mode, setMode] = useState<'vote' | 'post'>('vote')
@@ -37,7 +40,7 @@ export default function ParticipationGate({ status, loading, error, postPending 
       </>}
     </> : <>
       <Text style={[s.title, { color: colors.textPrimary }]}>{requiresUnlock ? '소개팅이 더 있어요' : '오늘 한마디'}</Text>
-      <Text style={[s.info, { color: requiresUnlock ? colors.textPrimary : colors.textSecondary }]}>{requiresUnlock ? status.requiresFirstPost || mode === 'post' ? '한마디 하나 남기면 아래 일정이 열려요' : '투표 한 번이면 아래 일정이 열려요' : status.unlocked ? '오늘 참여 완료 · 아래 일정을 계속 볼 수 있어요' : '한마디는 커뮤니티에도 함께 보여요'}</Text>
+      <Text style={[s.info, { color: requiresUnlock ? colors.textPrimary : colors.textSecondary }]}>{requiresUnlock ? status.requiresFirstPost || mode === 'post' ? '한마디 하나 남기면 나머지 소개팅을 볼 수 있어요' : '투표 한 번이면 나머지 소개팅을 볼 수 있어요' : status.unlocked ? '오늘 참여 완료 · 아래 일정을 계속 볼 수 있어요' : '한마디는 커뮤니티에도 함께 보여요'}</Text>
       {!status.requiresFirstPost && <View style={s.tabs}>
         {(['vote', 'post'] as const).map(value => <TouchableOpacity key={value} onPress={() => setMode(value)} disabled={sending}
           accessibilityRole="tab" accessibilityState={{ selected: mode === value }} style={[s.tab, { backgroundColor: mode === value ? `${colors.primary}20` : colors.surfaceHigh }]}>
@@ -45,8 +48,7 @@ export default function ParticipationGate({ status, loading, error, postPending 
         </TouchableOpacity>)}
       </View>}
       {status.requiresFirstPost || mode === 'post' ? <View style={s.composer}>
-        <Text style={[s.disclosure, { color: colors.textTertiary }]}>이모지만 남겨도 돼요 · 커뮤니티에도 공개돼요</Text>
-        <BoardComposer submitLabel={requiresUnlock ? '등록하고 소개팅 더 보기' : '익명으로 남기기'} onSent={postId => { void onPosted(postId) }} />
+        <BoardComposer submitLabel={requiresUnlock ? '등록하고 소개팅 더 보기' : '익명으로 남기기'} onActivityChange={onComposerActivity} showBusyOverlay={!externalLoading} onSent={postId => { void onPosted(postId) }} />
       </View> : <>
         <Text style={[s.question, { color: colors.textPrimary }]}>{status.question.question}</Text>
         {status.question.options.map(option => <TouchableOpacity key={option.id} onPress={() => setSelected(option.id)} disabled={sending || !!status.voteOptionId}
@@ -54,15 +56,15 @@ export default function ParticipationGate({ status, loading, error, postPending 
           style={[s.option, { borderColor: selected === option.id ? colors.primary : colors.border, backgroundColor: selected === option.id ? `${colors.primary}0D` : colors.surface }]}>
           <Text style={{ color: colors.textPrimary, fontSize: 14 }}>{option.label}</Text>
         </TouchableOpacity>)}
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={status.voteOptionId ? '오늘 투표 완료' : requiresUnlock ? '투표하고 소개팅 더 보기' : '투표하기'} disabled={!selected || sending || !!status.voteOptionId} onPress={() => { void vote() }}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={status.voteOptionId ? '오늘 투표 완료' : requiresUnlock ? '투표하고 더보기' : '투표하기'} disabled={!selected || sending || !!status.voteOptionId} onPress={() => { void vote() }}
           style={[s.submit, { backgroundColor: colors.primary, opacity: selected ? 1 : 0.6 }]}>
-          <Text style={s.submitText}>{status.voteOptionId ? '오늘 투표 완료' : requiresUnlock ? '투표하고 소개팅 더 보기' : '투표하기'}</Text>
+          <Text style={s.submitText}>{status.voteOptionId ? '오늘 투표 완료' : requiresUnlock ? '투표하고 더보기' : '투표하기'}</Text>
         </TouchableOpacity>
       </>}
       {!!error && <><Text accessibilityRole="alert" style={[s.info, { color: colors.error }]}>{error}</Text>
         <TouchableOpacity onPress={() => { void onRefresh() }} style={s.retry}><Text style={{ color: colors.primaryDark }}>참여 상태 다시 확인</Text></TouchableOpacity></>}
     </>}
-    <LoadingOverlay visible={sending} />
+    <LoadingOverlay visible={sending && !externalLoading} />
   </View>
 }
 const s = StyleSheet.create({
@@ -74,5 +76,4 @@ const s = StyleSheet.create({
   option: { borderWidth: 1, borderRadius: 12, padding: 13, marginBottom: 8 },
   submit: { minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 8 }, submitText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   composer: { marginHorizontal: -18, marginTop: 12 }, retry: { alignSelf: 'center', padding: 12 },
-  disclosure: { fontSize: 11, paddingHorizontal: 18, paddingBottom: 3 },
 })

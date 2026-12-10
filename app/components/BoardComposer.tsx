@@ -14,7 +14,8 @@ import EmojiPicker, { insertEmojiAtSelection, type EmojiSelection } from './Emoj
 
 // Keep an unfinished message across tab switches; write only on an explicit send.
 let retainedDraft = ''
-export default function BoardComposer({ onSent, submitLabel }: { onSent: (postId?: string) => void; submitLabel?: string }) {
+export type ComposerActivity = { hasDraft: boolean; sending: boolean; discard: () => void }
+export default function BoardComposer({ onSent, submitLabel, onActivityChange, showBusyOverlay = true }: { onSent: (postId?: string) => void; submitLabel?: string; onActivityChange?: (activity: ComposerActivity) => void; showBusyOverlay?: boolean }) {
   const colors = useColors()
   const router = useRouter()
   const [draft, setDraft] = useState(retainedDraft)
@@ -27,6 +28,7 @@ export default function BoardComposer({ onSent, submitLabel }: { onSent: (postId
   const selectionToApply = useRef<EmojiSelection | null>(null)
   const sendingRef = useRef(false)
   const change = (value: string) => { retainedDraft = value; draftRef.current = value; setDraft(value) }
+  useLayoutEffect(() => { onActivityChange?.({ hasDraft: !!draft.trim(), sending, discard: () => change('') }) }, [draft, sending, onActivityChange])
   const focused = useRef(false)
   const dirty = useRef(false)
   dirty.current = !!draft.trim() || sending
@@ -123,7 +125,7 @@ export default function BoardComposer({ onSent, submitLabel }: { onSent: (postId
         <Text style={s.labeledSendText}>{submitLabel}</Text>
       </TouchableOpacity>}
     </View>
-    <LoadingOverlay visible={sending} />
+    <LoadingOverlay visible={sending && showBusyOverlay} />
   </>
 }
 const s = StyleSheet.create({
