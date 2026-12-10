@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
@@ -13,6 +13,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
   contentStyle?: StyleProp<ViewStyle>; backdropLabel?: string; cancelText?: string; overlay?: React.ReactNode; avoidKeyboard?: boolean; scroll?: boolean
 }) {
   const colors = useColors(), insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
   const drag = useRef(new Animated.Value(0)).current
   const closeRef = useRef(onClose); closeRef.current = onClose
   const busyRef = useRef(busy); busyRef.current = busy
@@ -28,7 +29,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
   return <KeyboardAvoidingView enabled={avoidKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.overlay}
     accessibilityViewIsModal onAccessibilityEscape={close}>
     <Pressable accessibilityRole="button" accessibilityLabel={backdropLabel} style={StyleSheet.absoluteFill} onPress={close} disabled={busy} />
-    <Animated.View style={[s.sheet, { backgroundColor: colors.surface, transform: [{ translateY: drag }] }]}>
+    <Animated.View style={[s.sheet, { backgroundColor: colors.surface, maxHeight: height * 0.85, transform: [{ translateY: drag }] }]}>
       <View {...pan.panHandlers}>
         <View style={s.handleArea}><View style={[s.handle, { backgroundColor: colors.border }]} /></View>
         <View style={[s.header, { borderBottomColor: colors.divider }]}>
@@ -49,12 +50,12 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
 }
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxHeight: '85%', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden', flexShrink: 1 },
+  sheet: { width: '100%', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden', flexShrink: 1 },
   handleArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 4 },
   handle: { width: 36, height: 4, borderRadius: 2 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, gap: 16 },
+  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, gap: 16 },
   title: { flexShrink: 1, fontSize: 17, fontWeight: '700' }, cancel: { fontSize: 14, fontWeight: '500' },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 10, flexShrink: 1 },
-  footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1 },
+  footer: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1 },
   busy: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
 })

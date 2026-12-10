@@ -625,8 +625,8 @@ function TagPickerModal({
 }) {
   const styles = useMemo(() => makeTagPickerStyles(colors), [colors])
   return (
-    <AppPopup visible={visible} onClose={onClose} title="말머리 선택">
-          <ScrollView style={styles.list} bounces={false}>
+    <AppPopup visible={visible} onClose={onClose} title="말머리 선택" scroll>
+          <View style={styles.list}>
             <TouchableOpacity style={styles.item} onPress={() => onSelect(null)} activeOpacity={0.7}>
               <Text style={[styles.itemText, selectedId === null && styles.itemTextOn]}>선택 안함</Text>
               {selectedId === null && <Ionicons name="checkmark" size={18} color={colors.primary} />}
@@ -639,7 +639,7 @@ function TagPickerModal({
                 {selectedId === t.id && <Ionicons name="checkmark" size={18} color={colors.primary} />}
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
     </AppPopup>
   )
 }

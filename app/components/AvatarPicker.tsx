@@ -16,9 +16,9 @@ export default function AvatarPicker({ visible, onClose }: { visible: boolean; o
   const choose = (id: string) => { setAvatarId(id); onClose() }
 
   return (
-    <AppPopup visible={visible} onClose={onClose} title="프로필 이미지">
+    <AppPopup visible={visible} onClose={onClose} title="프로필 이미지" scroll>
           <Text style={styles.sub}>마음에 드는 프로필을 골라보세요.</Text>
-          <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <View>
             <View style={styles.grid}>
               {AVATARS.map((a) => (
                 <TouchableOpacity key={a.id} style={styles.cell} onPress={() => choose(a.id)} activeOpacity={0.7}>
@@ -28,7 +28,7 @@ export default function AvatarPicker({ visible, onClose }: { visible: boolean; o
                 </TouchableOpacity>
               ))}
             </View>
-          </ScrollView>
+          </View>
 
     </AppPopup>
   )

@@ -34,9 +34,9 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
     } catch { Alert.alert('알림', '답글을 등록하지 못했어요. 연결을 확인하고 다시 시도해주세요.') }
     finally { sendingRef.current = false; setSending(false) }
   }
-  return <AppPopup visible title={isSecret ? '비밀 답글' : '답글'} onClose={close} busy={sending}
+  return <AppPopup visible scroll title={isSecret ? '비밀 답글' : '답글'} onClose={close} busy={sending}
     onShow={() => input.current?.focus()} cardStyle={{ paddingHorizontal: 0, paddingTop: 0 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" style={s.content} contentContainerStyle={s.contentInset}>
+        <View style={s.contentInset}>
           <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{post.nickname}</Text>
           <Text style={{ color: colors.textSecondary, lineHeight: 22, marginTop: 5 }} numberOfLines={3}>{threadPlainText(post.content)}</Text>
           <View style={[s.reply, { borderLeftColor: colors.divider }]}>
@@ -47,7 +47,7 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
               <TouchableOpacity accessibilityLabel="답글 게시" disabled={!draft.trim() || nickname.length < 2 || sending} onPress={send} style={[s.send, { backgroundColor: colors.textPrimary, opacity: draft.trim() && nickname.length >= 2 ? 1 : 0.4 }]}><Text style={{ color: colors.background, fontSize: 14, fontWeight: '700' }}>게시</Text></TouchableOpacity>
             </View>
           </View>
-        </ScrollView>
+        </View>
   </AppPopup>
 }
 const s = StyleSheet.create({

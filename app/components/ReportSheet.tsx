@@ -123,18 +123,13 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
   )
 
   return (
-    <AppPopup visible={visible} title={success ? '신고 완료' : sheetTitle} cancelText={success ? '닫기' : '취소'} onClose={closeSheet} busy={submitting}
+    <AppPopup scroll visible={visible} title={success ? '신고 완료' : sheetTitle} cancelText={success ? '닫기' : '취소'} onClose={closeSheet} busy={submitting}
       cardStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }}
       footer={<TouchableOpacity style={[styles.submitBtn, !success && !canSubmit && styles.submitBtnDisabled]}
         onPress={success ? closeSheet : handleSubmit} disabled={(!success && !canSubmit) || submitting} activeOpacity={0.85}>
         <Text style={[styles.submitBtnText, !success && !canSubmit && styles.submitBtnTextDisabled]}>{success ? '확인' : '신고하기'}</Text>
       </TouchableOpacity>}>
-      {success ? <Text style={[styles.guide, { paddingHorizontal: 20, paddingVertical: 16 }]}>{success.already ? '이미 신고한 대상입니다' : '신고가 접수되었습니다. 검토 후 조치하겠습니다'}</Text> : <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            bounces={false}
-          >
+      {success ? <Text style={[styles.guide, { paddingHorizontal: 20, paddingVertical: 16 }]}>{success.already ? '이미 신고한 대상입니다' : '신고가 접수되었습니다. 검토 후 조치하겠습니다'}</Text> : <View style={styles.scrollContent}>
             <Text style={styles.guide}>부적절한 {subject}{subject === '댓글' || subject === '게시글' ? '을' : '를'} 신고해주세요. 신고 사유는 관리자 검토에 사용됩니다.</Text>
 
             {REASONS.map((r, i) => {
@@ -177,7 +172,7 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             )}
-          </ScrollView>}
+          </View>}
 
     </AppPopup>
   )
