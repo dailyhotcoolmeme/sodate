@@ -1,34 +1,20 @@
-import AppDialogHost from './AppDialogHost'
-import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react'
+import AppPopup from './AppPopup'
+import React, { useEffect, useState, useMemo } from 'react'
 import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
-  Pressable,
-  ScrollView,
   TextInput,
-  Animated,
-  PanResponder,
-  Dimensions,
   Keyboard,
-  Platform,
-  type KeyboardEvent,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import LoadingOverlay from '@/components/LoadingOverlay'
 import { useColors } from '@/hooks/useColors'
 import { submitReview, updateReview, type SubmittedReview } from '@/lib/reviews'
 import { submitPlaceReview, updatePlaceReview } from '@/lib/placeReviews'
 import { getLastNickname, getLastGender, type ReviewGender } from '@/lib/reviewIdentity'
 import { getTermsAgreed, setTermsAgreed } from '@/lib/boardIdentity'
-
-const SCREEN_HEIGHT = Dimensions.get('window').height
-const SHEET_MAX_HEIGHT = SCREEN_HEIGHT * 0.85
-const DISMISS_THRESHOLD = 80
 
 const GENDER_OPTIONS: { value: ReviewGender; label: string }[] = [
   { value: 'male', label: '남성' },
@@ -64,40 +50,9 @@ interface Props {
 
 export default function ReviewSheet({ visible, onClose, companyId, eventId, placeId, initial, onDone }: Props) {
   const isPlace = !!placeId
-  const insets = useSafeAreaInsets()
   const colors = useColors()
   const router = useRouter()
-  const translateY = useRef(new Animated.Value(SHEET_MAX_HEIGHT)).current
-  // 키보드 높이를 직접 추적해 시트를 밀어올림 → 닫힐 때 정확히 0으로 복귀(바닥에 딱 붙음)
-  const kbHeight = useRef(new Animated.Value(0)).current
-
   const isEdit = !!initial
-
-  useEffect(() => {
-    if (!visible) return
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
-    const onShow = (e: KeyboardEvent) => {
-      Animated.timing(kbHeight, {
-        toValue: e.endCoordinates.height,
-        duration: e.duration || 250,
-        useNativeDriver: false,
-      }).start()
-    }
-    const onHide = (e: KeyboardEvent) => {
-      Animated.timing(kbHeight, {
-        toValue: 0,
-        duration: e?.duration || 200,
-        useNativeDriver: false,
-      }).start()
-    }
-    const s = Keyboard.addListener(showEvt, onShow)
-    const h = Keyboard.addListener(hideEvt, onHide)
-    return () => {
-      s.remove()
-      h.remove()
-    }
-  }, [visible, kbHeight])
 
   const [nickname, setNickname] = useState('')
   const [gender, setGender] = useState<ReviewGender | null>(null)
@@ -137,51 +92,7 @@ export default function ReviewSheet({ visible, onClose, companyId, eventId, plac
     }
   }, [visible, initial])
 
-  const openSheet = useCallback(() => {
-    Animated.spring(translateY, {
-      toValue: 0,
-      useNativeDriver: true,
-      damping: 20,
-      stiffness: 200,
-    }).start()
-  }, [translateY])
-
-  const closeSheet = useCallback(() => {
-    Animated.timing(translateY, {
-      toValue: SHEET_MAX_HEIGHT,
-      duration: 220,
-      useNativeDriver: true,
-    }).start(() => onClose())
-  }, [translateY, onClose])
-
-  useEffect(() => {
-    if (visible) {
-      translateY.setValue(SHEET_MAX_HEIGHT)
-      openSheet()
-    }
-  }, [visible, openSheet, translateY])
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dy) > 5,
-      onPanResponderMove: (_, gs) => {
-        if (gs.dy > 0) translateY.setValue(gs.dy)
-      },
-      onPanResponderRelease: (_, gs) => {
-        if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.8) {
-          closeSheet()
-        } else {
-          Animated.spring(translateY, {
-            toValue: 0,
-            useNativeDriver: true,
-            damping: 20,
-            stiffness: 200,
-          }).start()
-        }
-      },
-    })
-  ).current
+  const closeSheet = () => { if (!submitting) { Keyboard.dismiss(); onClose() } }
 
   const nick = nickname.trim()
   const body = content.trim()
@@ -225,30 +136,6 @@ export default function ReviewSheet({ visible, onClose, companyId, eventId, plac
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        overlay: {
-          flex: 1,
-          backgroundColor: 'rgba(0,0,0,0.55)',
-          justifyContent: 'flex-end',
-        },
-        sheet: {
-          backgroundColor: colors.surface,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-          maxHeight: SHEET_MAX_HEIGHT,
-        },
-        handleArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 4 },
-        handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border },
-        headerRow: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 20,
-          paddingVertical: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.divider,
-        },
-        headerTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-        cancelText: { fontSize: 14, color: colors.textSecondary, fontWeight: '500' },
         scrollContent: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12, gap: 18 },
         fieldLabel: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginBottom: 8 },
         input: {
@@ -303,12 +190,6 @@ export default function ReviewSheet({ visible, onClose, companyId, eventId, plac
         agreeCheck: { paddingTop: 1 },
         agreeText: { flex: 1, fontSize: 12.5, color: colors.textSecondary, lineHeight: 18 },
         agreeLink: { color: colors.primary, fontWeight: '700' },
-        footer: {
-          paddingHorizontal: 20,
-          paddingTop: 12,
-          borderTopWidth: 1,
-          borderTopColor: colors.divider,
-        },
         submitBtn: {
           backgroundColor: colors.primary,
           borderRadius: 14,
@@ -326,30 +207,13 @@ export default function ReviewSheet({ visible, onClose, companyId, eventId, plac
   )
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={closeSheet} statusBarTranslucent>
-      <Animated.View style={[styles.overlay, { paddingBottom: kbHeight }]}>
-        {/* 딤 배경 탭 → 닫기(시트 뒤 형제) */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
-        <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
-            {/* 드래그 핸들 + 헤더 (여기서만 스와이프 다운 닫기) */}
-            <View {...panResponder.panHandlers}>
-              <View style={styles.handleArea}>
-                <View style={styles.handle} />
-              </View>
-              <View style={styles.headerRow}>
-                <Text style={styles.headerTitle}>{isEdit ? '후기 수정' : '후기 작성'}</Text>
-                <TouchableOpacity onPress={closeSheet} hitSlop={8} disabled={submitting}>
-                  <Text style={styles.cancelText}>취소</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              bounces={false}
-            >
+    <AppPopup visible={visible} scroll title={isEdit ? '후기 수정' : '후기 작성'} onClose={closeSheet} busy={submitting}
+      cardStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }}
+      footer={<TouchableOpacity style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]} onPress={handleSubmit}
+        disabled={!canSubmit || submitting} activeOpacity={0.85}>
+        <Text style={[styles.submitBtnText, !canSubmit && styles.submitBtnTextDisabled]}>{isEdit ? '수정 완료' : '후기 등록'}</Text>
+      </TouchableOpacity>}>
+      <View style={styles.scrollContent}>
               {/* 닉네임 + 성별 — 둘 다 작성자 정보라 한 줄에 둔다(시트가 한 칸 짧아져 키보드 여유 확보).
                   성별은 닉네임처럼 기기에 기억돼 다음 작성부터 자동 선택된다. */}
               <View style={styles.identityRow}>
@@ -467,25 +331,7 @@ export default function ReviewSheet({ visible, onClose, companyId, eventId, plac
                   <Text style={styles.errorText}>{error}</Text>
                 </View>
               )}
-            </ScrollView>
-
-            {/* 제출 */}
-            <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-              <TouchableOpacity
-                style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
-                onPress={handleSubmit}
-                disabled={submitting}
-                activeOpacity={0.85}
-              >
-                <Text style={[styles.submitBtnText, !canSubmit && styles.submitBtnTextDisabled]}>
-                  {isEdit ? '수정 완료' : '후기 등록'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-        </Animated.View>
-      </Animated.View>
-      <LoadingOverlay visible={submitting} />
-      <AppDialogHost host="ReviewSheet" inline active={visible} />
-    </Modal>
+      </View>
+    </AppPopup>
   )
 }

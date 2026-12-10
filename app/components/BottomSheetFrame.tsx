@@ -1,48 +1,123 @@
-import React, { useRef } from 'react'
-import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Animated, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
+import { KeyboardAvoidingView, KeyboardController } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
+import { captureSheetDrag, movedSheetOffset, releaseSheet, sheetGeometry, type SheetDetent } from '@/lib/sheetMotion'
 import AppSpinner from './AppSpinner'
 
-/** 기존 ReportSheet의 배경·핸들·헤더·하단 여백을 모든 팝업에서 공유한다. */
+/** 본문 스크롤·중간 높이·닫기를 한 공통 시트에서 처리한다. */
 export default function BottomSheetFrame({ title, onClose, children, footer, busy = false, contentStyle,
-  backdropLabel = '팝업 바깥 영역 닫기', cancelText = '취소', overlay, avoidKeyboard = true, scroll = false,
+  backdropLabel = '팝업 바깥 영역 닫기', overlay, avoidKeyboard = true, scroll = false, underlayHidden = false,
 }: {
   title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; busy?: boolean
-  contentStyle?: StyleProp<ViewStyle>; backdropLabel?: string; cancelText?: string; overlay?: React.ReactNode; avoidKeyboard?: boolean; scroll?: boolean
+  contentStyle?: StyleProp<ViewStyle>; backdropLabel?: string; cancelText?: string; overlay?: React.ReactNode; avoidKeyboard?: boolean; scroll?: boolean; underlayHidden?: boolean
 }) {
-  const colors = useColors(), insets = useSafeAreaInsets()
-  const { height } = useWindowDimensions()
-  const drag = useRef(new Animated.Value(0)).current
-  const closeRef = useRef(onClose); closeRef.current = onClose
-  const busyRef = useRef(busy); busyRef.current = busy
+  const colors = useColors(), insets = useSafeAreaInsets(), window = useWindowDimensions()
+  const [viewport, setViewport] = useState(window.height)
+  const [measure, setMeasure] = useState({ header: 0, content: 0, footer: 0 })
+  const [detent, setDetent] = useState<SheetDetent>('expanded')
+  const [keyboard, setKeyboard] = useState(false)
+  const [closingUI, setClosingUI] = useState(false)
+  const position = useRef(new Animated.Value(0)).current
+  const body = useRef<ScrollView>(null)
+  const area = useRef<'header' | 'body' | 'footer'>('body')
+  const bodyY = useRef(0), start = useRef(0), grantDy = useRef(0), dragging = useRef(false), closing = useRef(false)
+  const frame = useRef<number | null>(null), mounted = useRef(true)
+  const geometry = sheetGeometry(viewport, measure.header, measure.content, footer ? measure.footer : 0)
+  const ready = measure.header > 0 && measure.content > 0 && (!footer || measure.footer > 0)
+  const hasMiddle = ready && geometry.hasMiddle && !keyboard
+  const latest = useRef({ onClose, busy, keyboard, geometry, hasMiddle, detent })
+  latest.current = { onClose, busy, keyboard, geometry, hasMiddle, detent }
+
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true))
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false))
+    return () => { show.remove(); hide.remove() }
+  }, [])
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (frame.current !== null) cancelAnimationFrame(frame.current); position.stopAnimation() } }, [])
+  useLayoutEffect(() => {
+    closing.current = false; dragging.current = false; bodyY.current = 0
+    setDetent('expanded'); position.setValue(0); body.current?.scrollTo({ y: 0, animated: false })
+  }, [title])
+  useLayoutEffect(() => {
+    if (dragging.current || closing.current) return
+    if (!hasMiddle && detent === 'middle') setDetent('expanded')
+    position.setValue(hasMiddle && detent === 'middle' ? geometry.expanded - geometry.middle : 0)
+  }, [geometry.expanded, geometry.middle, hasMiddle])
+  const snap = (target: SheetDetent) => {
+    const value = latest.current
+    if (value.busy || closing.current) return
+    if (target === 'closed') {
+      closing.current = true; setClosingUI(true)
+      Animated.timing(position, { toValue: value.geometry.expanded, duration: 200, useNativeDriver: false }).start(({ finished }) => {
+        if (!finished || !mounted.current) { closing.current = false; return }
+        if (latest.current.busy) { closing.current = false; setClosingUI(false); position.setValue(0); return }
+        value.onClose()
+        // 작성 취소 확인이 열려 부모 시트가 유지되면 입력 내용을 그대로 복원한다.
+        frame.current = requestAnimationFrame(() => {
+          if (mounted.current) { closing.current = false; setClosingUI(false); setDetent('expanded'); position.setValue(0) }
+        })
+      })
+    } else {
+      setDetent(target)
+      Animated.spring(position, { toValue: target === 'middle' && value.hasMiddle ? value.geometry.expanded - value.geometry.middle : 0,
+        damping: 24, stiffness: 240, mass: 1, useNativeDriver: false }).start()
+    }
+  }
+  const snapRef = useRef(snap); snapRef.current = snap
   const pan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => !busyRef.current && Math.abs(g.dy) > 5,
-    onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
-    onPanResponderRelease: (_, g) => {
-      if (!busyRef.current && (g.dy > 80 || g.vy > 0.8)) closeRef.current()
-      Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start()
+    onStartShouldSetPanResponderCapture: () => { area.current = 'body'; return false },
+    onMoveShouldSetPanResponderCapture: (_, g) => captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, latest.current.busy, latest.current.keyboard),
+    onPanResponderGrant: (_, g) => {
+      dragging.current = true; grantDy.current = g.dy
+      position.stopAnimation(value => { start.current = value })
     },
+    onPanResponderMove: (_, g) => position.setValue(movedSheetOffset(start.current, g.dy, grantDy.current, latest.current.geometry.expanded)),
+    onPanResponderRelease: (_, g) => {
+      dragging.current = false
+      const value = latest.current
+      if (value.keyboard) { void KeyboardController.dismiss(); snapRef.current('expanded'); return }
+      snapRef.current(releaseSheet(value.detent, g.dy - grantDy.current, g.vy, { ...value.geometry, hasMiddle: value.hasMiddle }))
+    },
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderTerminate: () => { dragging.current = false; snapRef.current(latest.current.detent) },
   })).current
-  const close = () => { if (!busy) onClose() }
+  const close = () => { if (!busy && !closing.current) onClose() }
+  const middleOffset = geometry.expanded - geometry.middle
+  const sheetHeight = hasMiddle ? position.interpolate({ inputRange: [0, middleOffset, geometry.expanded], outputRange: [geometry.expanded, geometry.middle, geometry.middle], extrapolate: 'clamp' }) : undefined
+  const translation = hasMiddle ? position.interpolate({ inputRange: [0, middleOffset, geometry.expanded], outputRange: [0, 0, geometry.middle], extrapolate: 'clamp' }) : position
   return <KeyboardAvoidingView enabled={avoidKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.overlay}
+    onLayout={e => { if (e.nativeEvent.layout.height > 0) setViewport(e.nativeEvent.layout.height) }}
     accessibilityViewIsModal onAccessibilityEscape={close}>
-    <Pressable accessibilityRole="button" accessibilityLabel={backdropLabel} style={StyleSheet.absoluteFill} onPress={close} disabled={busy} />
-    <Animated.View style={[s.sheet, { backgroundColor: colors.surface, maxHeight: height * 0.85, transform: [{ translateY: drag }] }]}>
-      <View {...pan.panHandlers}>
-        <View style={s.handleArea}><View style={[s.handle, { backgroundColor: colors.border }]} /></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={backdropLabel} style={StyleSheet.absoluteFill} onPress={close} disabled={busy || closingUI} />
+    <Animated.View {...pan.panHandlers} testID="bottom-sheet" pointerEvents={underlayHidden || closingUI ? 'none' : 'auto'}
+      accessibilityElementsHidden={underlayHidden} importantForAccessibility={underlayHidden ? 'no-hide-descendants' : 'auto'}
+      style={[s.sheet, { backgroundColor: colors.surface, maxHeight: viewport * 0.85, height: sheetHeight, transform: [{ translateY: translation }] }]}>
+      <View testID="sheet-header" onLayout={e => setMeasure(m => m.header === e.nativeEvent.layout.height ? m : ({ ...m, header: e.nativeEvent.layout.height }))} onTouchStart={() => { area.current = 'header' }}>
+        <View style={s.handleArea} accessible accessibilityRole="adjustable" accessibilityLabel="팝업 높이 조절"
+          accessibilityValue={{ text: hasMiddle && detent === 'middle' ? '중간 높이' : '펼침' }}
+          accessibilityActions={[{ name: 'increment', label: '펼치기' }, { name: 'decrement', label: '아래로 내리기' }, { name: 'escape', label: '닫기' }]}
+          onAccessibilityAction={e => {
+            if (e.nativeEvent.actionName === 'increment') snap('expanded')
+            else if (e.nativeEvent.actionName === 'decrement') snap(hasMiddle && detent === 'expanded' ? 'middle' : 'closed')
+            else if (e.nativeEvent.actionName === 'escape') close()
+          }}><View style={[s.handle, { backgroundColor: colors.border }]} /></View>
         <View style={[s.header, { borderBottomColor: colors.divider }]}>
           <Text accessibilityRole="header" style={[s.title, { color: colors.textPrimary }]}>{title}</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={cancelText} onPress={close} disabled={busy} hitSlop={8}>
-            <Text style={[s.cancel, { color: colors.textSecondary }]}>{cancelText}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={close} disabled={busy || closingUI} style={s.closeButton} hitSlop={4}>
+            <Text style={[s.cancel, { color: colors.textSecondary }]}>닫기</Text>
           </TouchableOpacity>
         </View>
       </View>
-      {scroll ? <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={[s.content, contentStyle, !footer && { paddingBottom: insets.bottom + 12 }]}
+      <ScrollView ref={body} testID="sheet-scroll" style={{ flexShrink: 1 }} contentContainerStyle={[s.content, contentStyle, !footer && { paddingBottom: insets.bottom + 12 }]}
+        scrollEnabled={scroll || hasMiddle || measure.content > viewport * 0.85 - measure.header - measure.footer}
+        onTouchStart={() => { area.current = 'body' }} onScroll={e => { bodyY.current = Math.max(0, e.nativeEvent.contentOffset.y) }} scrollEventThrottle={16}
+        onContentSizeChange={(_, content) => setMeasure(m => m.content === content ? m : ({ ...m, content }))}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>{children}</ScrollView>
-        : <View style={[s.content, contentStyle, !footer && { paddingBottom: insets.bottom + 12 }]}>{children}</View>}
-      {!!footer && <View style={[s.footer, { borderTopColor: colors.divider, paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
+      {!!footer && <View testID="sheet-footer" onTouchStart={() => { area.current = 'footer' }}
+        onLayout={e => setMeasure(m => m.footer === e.nativeEvent.layout.height ? m : ({ ...m, footer: e.nativeEvent.layout.height }))}
+        style={[s.footer, { borderTopColor: colors.divider, paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
     </Animated.View>
     {busy && <View style={s.busy} accessibilityLabel="처리 중"><AppSpinner size={48} /></View>}
     {overlay}
@@ -51,11 +126,11 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
   sheet: { width: '100%', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden', flexShrink: 1 },
-  handleArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 4 },
+  handleArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 4, minHeight: 22 },
   handle: { width: 36, height: 4, borderRadius: 2 },
-  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, gap: 16 },
-  title: { flexShrink: 1, fontSize: 17, fontWeight: '700' }, cancel: { fontSize: 14, fontWeight: '500' },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 10, flexShrink: 1 },
+  header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 6, borderBottomWidth: 1, gap: 16 },
+  title: { flexShrink: 1, fontSize: 17, fontWeight: '700' }, cancel: { fontSize: 14, fontWeight: '500' }, closeButton: { minWidth: 44, minHeight: 40, alignItems: 'flex-end', justifyContent: 'center' },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 0 },
   footer: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1 },
   busy: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
 })

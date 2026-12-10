@@ -18,7 +18,7 @@ function setup() {
 }
 it('does not submit when the sheet is dismissed without a reason', () => {
   const screen = setup()
-  fireEvent.press(screen.getByText('취소'))
+  fireEvent.press(screen.getByText('닫기'))
   expect(report).not.toHaveBeenCalled()
   expect(screen.close).toHaveBeenCalledTimes(1)
 })
@@ -43,7 +43,7 @@ it('retains the selected reason and releases the busy state after a failed reque
   await act(async () => fireEvent.press(screen.getByText('신고하기')))
   expect(screen.getByText('연결을 확인하고 다시 시도해주세요')).toBeTruthy()
   expect(screen.reported).not.toHaveBeenCalled()
-  fireEvent.press(screen.getByText('취소')); expect(screen.close).toHaveBeenCalledTimes(1)
+  fireEvent.press(screen.getByText('닫기')); expect(screen.close).toHaveBeenCalledTimes(1)
 })
 it('rejects empty custom detail and transmits only the entered detail', async () => {
   ;(report as jest.Mock).mockResolvedValue({ ok: true, already: true })

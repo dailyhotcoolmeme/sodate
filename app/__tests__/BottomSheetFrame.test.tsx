@@ -1,0 +1,44 @@
+import React from 'react'
+import { Animated, Text, View } from 'react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
+import BottomSheetFrame from '../components/BottomSheetFrame'
+jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View, KeyboardController: { dismiss: jest.fn(async () => {}) } }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 24 }) }))
+jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ surface: '#fff' }) }))
+jest.mock('../components/AppSpinner', () => () => null)
+beforeEach(() => {
+  jest.useFakeTimers()
+  jest.spyOn(Animated, 'spring').mockImplementation((value: any, config: any) => ({ start: (cb?: any) => { value.setValue(config.toValue); cb?.({ finished: true }) }, stop: jest.fn(), reset: jest.fn() }))
+  jest.spyOn(Animated, 'timing').mockImplementation((value: any, config: any) => ({ start: (cb?: any) => { value.setValue(config.toValue); cb?.({ finished: true }) }, stop: jest.fn(), reset: jest.fn() }))
+})
+afterEach(() => { act(() => jest.runOnlyPendingTimers()); jest.useRealTimers(); jest.restoreAllMocks() })
+function setup(contentHeight: number, busy = false) {
+  const close = jest.fn()
+  const screen = render(<BottomSheetFrame title="테스트" onClose={close} busy={busy} footer={<View />}><Text>본문</Text></BottomSheetFrame>)
+  fireEvent(screen.getByLabelText('팝업 바깥 영역 닫기').parent!, 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } })
+  fireEvent(screen.getByTestId('sheet-header'), 'layout', { nativeEvent: { layout: { height: 70 } } })
+  fireEvent(screen.getByTestId('sheet-footer'), 'layout', { nativeEvent: { layout: { height: 90 } } })
+  fireEvent(screen.getByTestId('sheet-scroll'), 'contentSizeChange', 400, contentHeight)
+  return { close, ...screen }
+}
+it('collapses before closing and can expand again without losing the content', () => {
+  const screen = setup(650)
+  const handle = screen.getByLabelText('팝업 높이 조절')
+  fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+  expect(screen.close).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('중간 높이')
+  fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('펼침')
+  fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+  fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+  expect(screen.close).toHaveBeenCalledTimes(1)
+  act(() => jest.runOnlyPendingTimers())
+  expect(screen.getByLabelText('팝업 높이 조절').props.accessibilityValue.text).toBe('펼침')
+  expect(screen.getByText('본문')).toBeTruthy()
+})
+it('uses 닫기 on the header and blocks dismissal while saving', () => {
+  const screen = setup(100, true)
+  fireEvent.press(screen.getByText('닫기'))
+  fireEvent(screen.getByLabelText('팝업 높이 조절'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+  expect(screen.close).not.toHaveBeenCalled()
+})

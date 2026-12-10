@@ -1,24 +1,8 @@
-import AppDialogHost from './AppDialogHost'
-import React, { useRef, useEffect, useCallback } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  Pressable,
-  ScrollView,
-  Animated,
-  PanResponder,
-  Dimensions,
-} from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import AppPopup from './AppPopup'
+import React from 'react'
+import { View, Text, StyleSheet } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import type { ParticipantStats, ParticipantPerson } from '@/types/database.types'
-
-const SCREEN_HEIGHT = Dimensions.get('window').height
-const SHEET_MAX_HEIGHT = SCREEN_HEIGHT * 0.75
-const DISMISS_THRESHOLD = 80
 
 interface Props {
   visible: boolean
@@ -39,114 +23,10 @@ function formatPerson(p: ParticipantPerson): string {
 }
 
 export default function ParticipantStatsSheet({ visible, onClose, stats }: Props) {
-  const insets = useSafeAreaInsets()
   const colors = useColors()
-  const translateY = useRef(new Animated.Value(SHEET_MAX_HEIGHT)).current
-  const lastY = useRef(0)
-
-  const openSheet = useCallback(() => {
-    Animated.spring(translateY, {
-      toValue: 0,
-      useNativeDriver: true,
-      damping: 20,
-      stiffness: 200,
-    }).start()
-  }, [translateY])
-
-  const closeSheet = useCallback(() => {
-    Animated.timing(translateY, {
-      toValue: SHEET_MAX_HEIGHT,
-      duration: 220,
-      useNativeDriver: true,
-    }).start(() => onClose())
-  }, [translateY, onClose])
-
-  useEffect(() => {
-    if (visible) {
-      translateY.setValue(SHEET_MAX_HEIGHT)
-      openSheet()
-    }
-  }, [visible, openSheet, translateY])
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dy) > 5,
-      onPanResponderGrant: () => {
-        lastY.current = 0
-      },
-      onPanResponderMove: (_, gs) => {
-        if (gs.dy > 0) {
-          translateY.setValue(gs.dy)
-        }
-      },
-      onPanResponderRelease: (_, gs) => {
-        if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.8) {
-          closeSheet()
-        } else {
-          Animated.spring(translateY, {
-            toValue: 0,
-            useNativeDriver: true,
-            damping: 20,
-            stiffness: 200,
-          }).start()
-        }
-      },
-    })
-  ).current
+  const closeSheet = onClose
 
   const styles = StyleSheet.create({
-    overlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.55)',
-      justifyContent: 'flex-end',
-    },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
-      maxHeight: SHEET_MAX_HEIGHT,
-      paddingBottom: insets.bottom + 16,
-    },
-    handleArea: {
-      alignItems: 'center',
-      paddingTop: 10,
-      paddingBottom: 4,
-    },
-    handle: {
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.border,
-    },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 20,
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    headerTitle: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: colors.textPrimary,
-    },
-    closeBtn: {
-      width: 32,
-      height: 32,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 16,
-      backgroundColor: colors.surfaceHigh,
-    },
-    closeBtnText: {
-      fontSize: 16,
-      color: colors.textSecondary,
-      fontWeight: '500',
-      lineHeight: 20,
-    },
     scrollContent: {
       paddingHorizontal: 20,
       paddingTop: 16,
@@ -240,37 +120,9 @@ export default function ParticipantStatsSheet({ visible, onClose, stats }: Props
     stats.total_count !== undefined
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={closeSheet}
-      statusBarTranslucent
-    >
-      <View style={styles.overlay}>
-        {/* 딤 배경 탭 → 닫기 (시트 뒤 형제로 분리해야 시트 내부 스크롤이 정상 동작) */}
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeSheet} />
-        <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]}>
-          {/* 드래그 핸들 */}
-          <View {...panResponder.panHandlers}>
-            <View style={styles.handleArea}>
-              <View style={styles.handle} />
-            </View>
-
-            {/* 헤더 */}
-            <View style={styles.headerRow}>
-              <Text style={styles.headerTitle}>현재 참가자 현황</Text>
-              <TouchableOpacity style={styles.closeBtn} onPress={closeSheet} activeOpacity={0.7}>
-                <Text style={styles.closeBtnText}>✕</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-            bounces={false}
-          >
+    <AppPopup visible={visible} scroll title="현재 참가자 현황" onClose={closeSheet}
+      cardStyle={{ paddingHorizontal: 0, paddingTop: 0 }}>
+      <View style={styles.scrollContent}>
             {/* 요약 통계 (있을 경우) */}
             {(stats.total_count !== undefined ||
               stats.seats_left_male !== undefined ||
@@ -341,10 +193,7 @@ export default function ParticipantStatsSheet({ visible, onClose, stats }: Props
                 <Text style={styles.emptyText}>참가자 정보가 없습니다</Text>
               )}
             </View>
-          </ScrollView>
-        </Animated.View>
       </View>
-      <AppDialogHost host="ParticipantStatsSheet" inline active={visible} />
-    </Modal>
+    </AppPopup>
   )
 }

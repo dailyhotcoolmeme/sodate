@@ -76,7 +76,7 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
   }
   const row = (label: string, action: () => void, destructive = false) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={action} disabled={busy}
-      style={({ pressed }) => [s.row, { backgroundColor: pressed ? colors.surfaceHigh : colors.surface, borderColor: colors.border }]}>
+      style={({ pressed }) => [s.row, { backgroundColor: pressed ? colors.surfaceHigh : colors.surface, borderBottomColor: colors.divider }]}>
       <Text style={[s.label, { color: destructive ? colors.error : colors.textPrimary }]}>{label}</Text>
     </Pressable>
   )
@@ -111,7 +111,7 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
 }
 
 const s = StyleSheet.create({
-  row: { minHeight: 50, paddingHorizontal: 16, paddingVertical: 15, justifyContent: 'center', borderRadius: 12, borderWidth: 1 },
+  row: { minHeight: 50, paddingHorizontal: 0, paddingVertical: 14, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   label: { fontSize: 15, fontWeight: '500' },
   confirmButton: { minHeight: 50, paddingVertical: 15, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   confirmButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },

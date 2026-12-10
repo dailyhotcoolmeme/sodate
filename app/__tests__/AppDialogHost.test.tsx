@@ -42,7 +42,7 @@ it('displays a draft discard confirmation inside the current popup and preserves
   act(() => AppAlert.alert('작성 취소', '내용이 사라집니다', [{ text: '계속 쓰기', style: 'cancel' }, { text: '나가기', onPress: close }]))
   expect(useAppAlertStore.getState().current?.host).not.toBe('root')
   expect(screen.getByText('내용이 사라집니다')).toBeTruthy()
-  fireEvent.press(screen.getByText('계속 쓰기'))
+  fireEvent.press(screen.getAllByText('닫기').at(-1)!)
   expect(close).not.toHaveBeenCalled()
   expect(screen.getByText('작성 중인 답글')).toBeTruthy()
   act(() => AppAlert.alert('작성 취소', '내용이 사라집니다', [{ text: '계속 쓰기', style: 'cancel' }, { text: '나가기', onPress: close }]))

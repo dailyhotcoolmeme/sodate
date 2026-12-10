@@ -25,7 +25,7 @@ function setup(target = other) {
 it('shows only relevant actions and opens reporting directly', async () => {
   const screen = setup()
   expect(screen.queryByText('글 보기')).toBeNull()
-  expect(screen.getByText('취소')).toBeTruthy()
+  expect(screen.getByText('닫기')).toBeTruthy()
   expect(screen.queryByText('수정')).toBeNull()
   expect(screen.queryByText('첨부 신고')).toBeNull()
   fireEvent.press(screen.getByText('신고'))
@@ -82,7 +82,7 @@ it('keeps a failed deletion open and cancellable', async () => {
   await act(async () => fireEvent.press(screen.getByText('삭제하기')))
   expect(screen.getByText('연결을 확인하고 다시 시도해주세요')).toBeTruthy()
   expect(screen.changed).not.toHaveBeenCalled()
-  fireEvent.press(screen.getByText('취소'))
+  fireEvent.press(screen.getByText('닫기'))
   expect(screen.close).toHaveBeenCalledTimes(1)
 })
 it('reports and blocks the selected author only after confirmation', async () => {

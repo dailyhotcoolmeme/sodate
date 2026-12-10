@@ -123,7 +123,7 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
   )
 
   return (
-    <AppPopup scroll visible={visible} title={success ? '신고 완료' : sheetTitle} cancelText={success ? '닫기' : '취소'} onClose={closeSheet} busy={submitting}
+    <AppPopup scroll visible={visible} title={success ? '신고 완료' : sheetTitle} cancelText="닫기" onClose={closeSheet} busy={submitting}
       cardStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }}
       footer={<TouchableOpacity style={[styles.submitBtn, !success && !canSubmit && styles.submitBtnDisabled]}
         onPress={success ? closeSheet : handleSubmit} disabled={(!success && !canSubmit) || submitting} activeOpacity={0.85}>

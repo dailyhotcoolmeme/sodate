@@ -32,7 +32,7 @@ export default function AppDialogHost({ host = 'root', inline = false, active = 
   if (!request) return null
   const actions = request.buttons.filter(b => b.style !== 'cancel')
   const frame = <BottomSheetFrame scroll avoidKeyboard={!inline} title={request.title || '알림'} onClose={cancel}
-    cancelText={request.buttons.find(b => b.style === 'cancel')?.text || '닫기'}
+    cancelText="닫기"
     footer={actions.length ? <View style={s.actions}>{actions.map((button, index) => <TouchableOpacity key={index} accessibilityRole="button"
       onPress={() => close(button.onPress)} style={[s.button, { backgroundColor: button.style === 'destructive' ? colors.error : colors.primary }]}>
       <Text style={s.buttonText}>{button.text || '확인'}</Text>

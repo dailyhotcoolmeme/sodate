@@ -37,7 +37,7 @@ it('retains the draft on failure and asks before discarding it', async () => {
   await act(async () => fireEvent.press(screen.getByLabelText('답글 게시')))
   expect(screen.getByLabelText('답글 내용').props.value).toBe('작성 중')
   expect(sent).not.toHaveBeenCalled()
-  fireEvent.press(screen.getByLabelText('취소'))
+  fireEvent.press(screen.getByLabelText('닫기'))
   expect(close).not.toHaveBeenCalled()
   alert.mock.calls.at(-1)![2]![1].onPress!()
   expect(close).toHaveBeenCalledTimes(1)
