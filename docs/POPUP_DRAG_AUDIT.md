@@ -59,3 +59,5 @@
 - 공통 손잡이/제목은 PanResponder의 내부 touchHistory 누적·필터 대신 공개 pageY 좌표의 직접 responder 이벤트를 사용한다.
 - 닫기로 확정한 뒤 시각 애니메이션의 `finished=false` 때문에 onClose를 생략하고 터치가 막힌 상태로 남던 분기를 제거했다. 저장 중 보호와 미저장 초안 확인은 기존 onClose 경로를 유지한다.
 - 프로필의 네이티브 스크롤 비활성 상태, 목록 올리기→일부 내리기→맨 위를 넘어 시트 접기→닫기, 탭 선택 유지, 마지막 행까지의 이동 한계, 중간 높이에서 펼치기, pageY만 제공하는 손잡이/제목 이벤트, 닫기 애니메이션 중단을 포함해 타입 검사와 16개 묶음 99개 자동 검사가 통과했다. **실기기 확인은 사용자에게 맡기며 완료로 보고하지 않는다.**
+- 추가 수정 최종 OTA: 그룹 `585ebc8e-62f9-40eb-94d7-a0e778b154ba`, 소스 `efa0ce02e1a6ff54db798cdde8f0840ebb54eb12`, production/runtime `1.3.0-moit2`. Android `01a25f2b-6fd2-7a1b-8847-ea351d728e6d`, iOS `01a25f2b-6fd2-7ca4-ab1a-c4e6d6f709ac`.
+- 두 플랫폼 실제 수신 HTTP 200·게시 ID 일치·다운로드 해시 및 로컬 내보내기 파일 일치, `unifiedListDrag`와 캐릭터 경로 포함을 확인했다. 증거: `/Users/ourmine/dev/sodate-builds/2026-12-10-avatar-sheet-owner/`. **OTA 게시 완료, 사용자 휴대폰의 실제 동작은 미확인. 스토어 상태 초안.**
