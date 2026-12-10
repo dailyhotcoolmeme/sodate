@@ -69,6 +69,8 @@ class DonghaengScraper(BaseScraper):
 
     def scrape(self) -> list[EventModel]:
         events: list[EventModel] = []
+        self.partial_reason = None
+        incomplete = []
         now_naive = datetime.now(KST).replace(tzinfo=None)
         try:
             with httpx.Client(headers=HEADERS, timeout=20, follow_redirects=True) as client:
@@ -77,23 +79,41 @@ class DonghaengScraper(BaseScraper):
                     while offset < 1000:   # 안전 상한
                         r = client.get(DH_API, params={'type': t, 'upcoming': 'true', 'limit': 32, 'offset': offset})
                         if r.status_code != 200:
+                            incomplete.append(f'type={t},offset={offset},HTTP={r.status_code}')
                             self.logger.warning(f'동행클럽 type={t} {r.status_code} (offset {offset})')
                             break
-                        data = (r.json() or {}).get('data') or {}
-                        meetups = data.get('meetups') or []
+                        body = r.json()
+                        data = body.get('data') if isinstance(body,dict) else None
+                        if (not isinstance(data,dict) or not isinstance(data.get('meetups'),list)
+                                or type(data.get('totalCount')) is not int or data['totalCount'] < 0):
+                            raise ValueError('동행클럽 목록 응답 형식 변경')
+                        meetups = data['meetups']
+                        total = data['totalCount']
                         if not meetups:
+                            if offset < total:
+                                incomplete.append(f'type={t},offset={offset},목록 조기 종료')
                             break
+                        if len(meetups) < min(32, max(0,total-offset)):
+                            incomplete.append(f'type={t},offset={offset},짧은 목록 응답')
                         for wrap in meetups:
                             try:
                                 self._process(wrap.get('meetup') or {}, now_naive, events)
                             except Exception as e:
+                                incomplete.append(f'type={t},offset={offset},항목 파싱 실패')
                                 self.logger.warning(f'동행클럽 파싱 실패: {e}')
                         offset += 32
-                        if offset >= (data.get('totalCount') or 0):
+                        if offset >= total:
                             break
                         time.sleep(0.3)
+                    else:
+                        incomplete.append(f'type={t},목록 안전 상한 도달')
         except Exception as e:
+            incomplete.append(f'목록 조회 중단: {type(e).__name__}')
             self.logger.error(f'동행클럽 크롤링 실패: {e}')
+
+        if incomplete:
+            self.partial_reason = '동행클럽 일부 목록 미확인: ' + '; '.join(incomplete)
+            self.logger.warning('%s — 확인 회차만 저장, 기존 일정·이미지 정리 생략', self.partial_reason)
 
         # 한 모임이 여러 type 에 중복 노출되므로 source_url 로 중복 제거.
         seen: set[str] = set()
