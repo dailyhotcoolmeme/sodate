@@ -8,6 +8,7 @@ import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import TopBar from '@/components/TopBar'
 import FortuneCredits from '@/components/FortuneCredits'
+import ParticipationPopup from '@/components/ParticipationPopup'
 import BottomNav from '@/components/BottomNav'
 import { useColors } from '@/hooks/useColors'
 import type { AppColors } from '@/constants/colors'
@@ -80,6 +81,7 @@ export default function MyScreen() {
   // 나눠 열게 할 이유가 없고, 댓글·후기에서 닉네임을 고치러 넘어온 사람이 그 자리에서
   // 나이·성별까지 한 번에 끝낼 수 있다.
   const [profileEdit, setProfileEdit] = useState(false)
+  const [fortuneVisible, setFortuneVisible] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
   const profileSavingRef = useRef(false)
   const [nickDraft, setNickDraft] = useState('')
@@ -183,6 +185,7 @@ export default function MyScreen() {
         <Text style={styles.grpLabel}>관심</Text>
         <Row colors={colors} icon="bookmark" label="즐겨찾기" right={`${datingFavCount + socialingFavCount + placeFavCount}`} onPress={() => router.push('/favorites')} />
         <Row colors={colors} icon="time-outline" label="최근 본 기록" onPress={() => router.push('/my/recent')} />
+        <Row colors={colors} icon="sparkles-outline" label="오늘의 연애운" onPress={() => setFortuneVisible(true)} />
 
         {/* 내 활동 */}
         <Text style={styles.grpLabel}>내 활동</Text>
@@ -207,6 +210,7 @@ export default function MyScreen() {
         <FortuneCredits />
       </ScrollView>
       <BottomNav current="my" />
+      <ParticipationPopup visible={fortuneVisible} onClose={() => setFortuneVisible(false)} continueToHome />
 
       {/* 프로필 설정 — 닉네임·나이·성별을 한 번에. 닉네임은 커뮤·소개팅·소셜링·혼술바
           글/후기에 모두 적용되고, 나이·성별은 일정 추천에 쓰인다.

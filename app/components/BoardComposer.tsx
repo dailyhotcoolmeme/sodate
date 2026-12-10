@@ -7,6 +7,7 @@ import { createPost } from '@/lib/board'
 import { ensureNickname } from '@/lib/reviewIdentity'
 import { getTermsAgreed, setTermsAgreed } from '@/lib/boardIdentity'
 import { threadTitle } from '@/lib/threadPresentation'
+import { fortunePostHeader, withFortunePost, type FortunePostContext } from '@/lib/fortunePost'
 import { setUpdateHold } from '@/lib/appUpdates'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import LoadingOverlay from './LoadingOverlay'
@@ -14,10 +15,18 @@ import EmojiPicker, { insertEmojiAtSelection, type EmojiSelection } from './Emoj
 
 // Keep an unfinished message across tab switches; write only on an explicit send.
 let retainedDraft = ''
-export default function BoardComposer({ onSent, autoFocus = false, onFocused }: { onSent: (postId?: string) => void; autoFocus?: boolean; onFocused?: () => void }) {
+let fortuneDraft = { key: '', text: '' }
+export default function BoardComposer({ onSent, autoFocus = false, onFocused, fortuneContext, inline = false, accent, inputColor, onBusyChange, onDraftChange }: {
+  onSent: (postId?: string) => void; autoFocus?: boolean; onFocused?: () => void
+  fortuneContext?: FortunePostContext; inline?: boolean; accent?: string; inputColor?: string
+  onBusyChange?: (busy: boolean) => void; onDraftChange?: (dirty: boolean) => void
+}) {
   const colors = useColors()
   const router = useRouter()
-  const [draft, setDraft] = useState(retainedDraft)
+  const draftKey = fortuneContext ? fortunePostHeader(fortuneContext) : ''
+  const limit = 10000 - draftKey.length
+  const tint = accent || colors.primary
+  const [draft, setDraft] = useState(draftKey ? (fortuneDraft.key === draftKey ? fortuneDraft.text : '') : retainedDraft)
   const [inputHeight, setInputHeight] = useState(40)
   const [sending, setSending] = useState(false)
   const [emojiOpen, setEmojiOpen] = useState(false)
@@ -26,16 +35,16 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused }: 
   const selection = useRef<EmojiSelection | null>(null)
   const selectionToApply = useRef<EmojiSelection | null>(null)
   const sendingRef = useRef(false)
-  const change = (value: string) => { retainedDraft = value; draftRef.current = value; setDraft(value) }
+  const change = (value: string) => { if (draftKey) fortuneDraft = { key: draftKey, text: value }; else retainedDraft = value; draftRef.current = value; setDraft(value) }
   const focused = useRef(false)
   const dirty = useRef(false)
   dirty.current = !!draft.trim() || sending
   useFocusEffect(React.useCallback(() => {
     focused.current = true
-    setUpdateHold(dirty.current)
-    return () => { focused.current = false; setUpdateHold(false) }
-  }, []))
-  useEffect(() => { if (focused.current) setUpdateHold(dirty.current) }, [draft, sending])
+    if (!inline) setUpdateHold(dirty.current)
+    return () => { focused.current = false; if (!inline) setUpdateHold(false) }
+  }, [inline]))
+  useEffect(() => { if (!inline && focused.current) setUpdateHold(dirty.current); onDraftChange?.(!!draft.trim()) }, [draft, sending, inline, onDraftChange])
   useEffect(() => {
     if (!emojiOpen || Platform.OS === 'web') return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -54,7 +63,7 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused }: 
   const chooseEmoji = (emoji: string) => {
     if (sendingRef.current) return
     const next = insertEmojiAtSelection(draftRef.current, selection.current, emoji)
-    if (!next.inserted) return
+    if (!next.inserted || next.text.length > limit) return
     selection.current = next.selection
     selectionToApply.current = next.selection
     change(next.text)
@@ -64,6 +73,7 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused }: 
     const content = draft.trim()
     if (!content || sendingRef.current) return
     sendingRef.current = true
+    setSending(true); onBusyChange?.(true)
     try {
       if (!consent && !(await getTermsAgreed())) {
         Keyboard.dismiss()
@@ -74,10 +84,9 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused }: 
         ])
         return
       }
-      setSending(true)
       if (consent) await setTermsAgreed()
       const nickname = await ensureNickname()
-      const result = await createPost({ nickname, title: threadTitle(content), content, tagId: null })
+      const result = await createPost({ nickname, title: threadTitle(content), content: fortuneContext ? withFortunePost(content, fortuneContext) : content, tagId: null })
       if ('error' in result) { Alert.alert('알림', result.error); return }
       change('')
       selection.current = null
@@ -89,40 +98,41 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused }: 
       Alert.alert('알림', '등록하지 못했어요. 연결을 확인하고 다시 시도해주세요.')
     } finally {
       sendingRef.current = false
-      setSending(false)
+      setSending(false); onBusyChange?.(false)
     }
   }
   const enabled = !!draft.trim() && !sending
   return <>
-    <View style={[s.bar, { backgroundColor: colors.background, borderTopColor: colors.divider }]}>
+    <View style={[s.bar, { backgroundColor: colors.background, borderTopColor: colors.divider }, inline && s.inline]}>
       {emojiOpen && <EmojiPicker onSelect={chooseEmoji} onClose={() => setEmojiOpen(false)} disabled={sending} />}
-      <View style={[s.field, { backgroundColor: `${colors.primary}${colors.background === '#0F0F0F' ? '1A' : '14'}` }]}>
+      <View style={[s.field, { backgroundColor: `${tint}${colors.background === '#0F0F0F' ? '1A' : '14'}` }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="이모지 선택" accessibilityState={{ expanded: emojiOpen, disabled: sending }}
           disabled={sending} onPress={() => { Keyboard.dismiss(); setEmojiOpen(open => !open) }} activeOpacity={0.7} style={s.emojiToggle}>
-          <Ionicons name={emojiOpen ? 'happy' : 'happy-outline'} size={25} color={colors.primaryDark} />
+          <Ionicons name={emojiOpen ? 'happy' : 'happy-outline'} size={25} color={accent || colors.primaryDark} />
         </TouchableOpacity>
         <TextInput
           ref={input}
-          accessibilityLabel="오늘 한마디" placeholder="오늘 한마디" placeholderTextColor={colors.background === '#0F0F0F' ? colors.primary : colors.primaryDark}
-          value={draft} onChangeText={value => { selection.current = null; change(value) }} multiline maxLength={10000} editable={!sending}
+          accessibilityLabel="오늘 한마디" placeholder="오늘 한마디" placeholderTextColor={accent || (colors.background === '#0F0F0F' ? colors.primary : colors.primaryDark)}
+          value={draft} onChangeText={value => { selection.current = null; change(value) }} multiline maxLength={limit} editable={!sending}
           onSelectionChange={e => { selection.current = e.nativeEvent.selection }}
           autoFocus={autoFocus} onFocus={() => { setEmojiOpen(false); onFocused?.() }}
           underlineColorAndroid="transparent" autoCorrect={false} spellCheck={false}
           onContentSizeChange={e => setInputHeight(Math.max(40, Math.min(132, e.nativeEvent.contentSize.height)))}
-          style={[s.input, { color: colors.textPrimary, height: inputHeight, textAlignVertical: inputHeight > 40 ? 'top' : 'center' }]}
+          style={[s.input, { color: inputColor || colors.textPrimary, height: inputHeight, textAlignVertical: inputHeight > 40 ? 'top' : 'center' }]}
         />
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="한마디 전송" accessibilityState={{ disabled: !enabled }}
           disabled={!enabled} onPress={() => { void send() }} activeOpacity={0.75}
-          style={[s.send, { backgroundColor: colors.primary, opacity: enabled ? 1 : 0.6 }]}>
+          style={[s.send, { backgroundColor: tint, opacity: enabled ? 1 : 0.6 }]}>
           <Ionicons name="arrow-up" size={22} color="#fff" />
         </TouchableOpacity>
       </View>
     </View>
-    <LoadingOverlay visible={sending} />
+    {!inline && <LoadingOverlay visible={sending} />}
   </>
 }
 const s = StyleSheet.create({
   bar: { paddingHorizontal: 16, paddingTop: 9, paddingBottom: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  inline: { backgroundColor: 'transparent', borderTopWidth: 0, paddingHorizontal: 12, paddingTop: 0, paddingBottom: 14 },
   field: { flexDirection: 'row', alignItems: 'center', borderRadius: 24, paddingLeft: 7, paddingRight: 5, paddingVertical: 4, gap: 8 },
   emojiToggle: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, fontSize: 15, lineHeight: 22, paddingVertical: 9, includeFontPadding: false },

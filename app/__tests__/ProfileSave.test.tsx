@@ -5,6 +5,7 @@ import MyScreen from '../app/my/index'
 import { useProfileStore } from '../stores/profileStore'
 import * as identity from '../lib/reviewIdentity'
 import { AppAlert } from '../lib/appAlert'
+import { useFortuneStore } from '../stores/fortuneStore'
 const mockRefresh = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), setParams: jest.fn() }), useLocalSearchParams: () => ({}), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
@@ -26,6 +27,18 @@ beforeEach(async () => {
   await identity.setLastNickname('기존이름')
 })
 afterEach(() => jest.restoreAllMocks())
+it('opens the fortune input from My without requiring a home scroll or changing profile details', async () => {
+  useFortuneStore.setState({ profile: null, viewedDay: null, loaded: true, error: '' })
+  const screen = render(<MyScreen />)
+  await waitFor(() => expect(screen.getByText('기존이름')).toBeTruthy())
+  fireEvent.press(screen.getByText('오늘의 연애운'))
+  expect(screen.getByLabelText('생년월일')).toBeTruthy()
+  expect(screen.queryByLabelText('오늘 한마디')).toBeNull()
+  fireEvent.press(screen.getByLabelText('닫기'))
+  expect(screen.queryByTestId('bottom-sheet')).toBeNull()
+  expect(useFortuneStore.getState().profile).toBeNull()
+  expect(useProfileStore.getState()).toMatchObject({ myAge: 28, myGender: 'female' })
+})
 async function open() {
   const screen = render(<MyScreen />)
   await waitFor(() => expect(screen.getByText('기존이름')).toBeTruthy())

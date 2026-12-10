@@ -5,6 +5,9 @@ import ParticipationPopup from '../components/ParticipationPopup'
 import { useFortuneStore } from '../stores/fortuneStore'
 import { captureFortuneCard, shareFortuneImage } from '../lib/fortuneShare'
 import { fortuneDay } from '../lib/loveFortune'
+import { createPost } from '../lib/board'
+import { getTermsAgreed } from '../lib/boardIdentity'
+import { splitFortunePost } from '../lib/fortunePost'
 import type { FortuneProfile } from '../lib/loveFortune'
 const mockPush=jest.fn(),mockClose=jest.fn(),mockRefresh=jest.fn()
 jest.mock('expo-router',()=>({useRouter:()=>({push:mockPush}),useFocusEffect:(effect:any)=>require('react').useEffect(effect,[effect])}))
@@ -19,27 +22,37 @@ jest.mock('@/components/AppSpinner',()=>()=>null)
 jest.mock('@/components/AppPopup',()=>({visible,children,onClose,onDismiss,title,headerActions,footer}:any)=>{
  const{View,Text}=require('react-native');require('react').useEffect(()=>{if(!visible)onDismiss?.()},[visible]);return visible?<View testID="popup"><Text>{title}</Text>{headerActions}<Text onPress={onClose}>팝업 닫기</Text>{children}{footer}</View>:null
 })
+jest.mock('@/lib/board',()=>({createPost:jest.fn()}))
+jest.mock('@/lib/boardIdentity',()=>({getTermsAgreed:jest.fn(),setTermsAgreed:jest.fn()}))
+jest.mock('@/lib/reviewIdentity',()=>({ensureNickname:async()=> '기존 닉네임'}))
 const profile:FortuneProfile={birthday:'1996-05-21',gender:'female',calendar:'solar',leapMonth:false,birthTime:null,region:null}
-function Host(){const[visible,setVisible]=React.useState(true);const p:any={status:{unlocked:false,requiresFirstPost:true},loading:false,error:'',refresh:mockRefresh};return <ParticipationPopup visible={visible} onClose={()=>{mockClose();setVisible(false)}}/>}
-beforeEach(async()=>{jest.clearAllMocks();await AsyncStorage.clear();useFortuneStore.setState({profile:null,viewedDay:null,loaded:true,error:''})})
+function Host({continueToHome=false}:{continueToHome?:boolean}){const[visible,setVisible]=React.useState(true);return <ParticipationPopup visible={visible} continueToHome={continueToHome} onClose={()=>{mockClose();setVisible(false)}}/>}
+beforeEach(async()=>{jest.clearAllMocks();(getTermsAgreed as jest.Mock).mockResolvedValue(true);(createPost as jest.Mock).mockResolvedValue({id:"fortune-post"});await AsyncStorage.clear();useFortuneStore.setState({profile:null,viewedDay:null,loaded:true,error:''})})
 afterEach(()=>jest.restoreAllMocks())
 it('requires birth date and gender and saves only on the explicit view action',async()=>{
- const screen=render(<Host/>);expect(screen.getByText('오늘의 연애운')).toBeTruthy();expect(screen.queryByLabelText('오늘 한마디 작성')).toBeNull()
+ const screen=render(<Host/>);expect(screen.getByText('오늘의 연애운')).toBeTruthy();expect(screen.queryByLabelText('오늘 한마디')).toBeNull()
  fireEvent.press(screen.getByText('오늘의 연애운 보기'));expect(screen.getByText('생년월일 8자리를 입력해주세요.')).toBeTruthy()
  fireEvent.changeText(screen.getByLabelText('생년월일'),'19960521');fireEvent.press(screen.getByText('오늘의 연애운 보기'));expect(screen.getByText('성별을 선택해주세요.')).toBeTruthy()
  fireEvent.press(screen.getByText('여성'));expect(useFortuneStore.getState().profile).toBeNull()
  await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')))
- expect(useFortuneStore.getState().profile).toEqual(profile);expect(screen.getByLabelText('오늘 한마디 작성')).toBeTruthy();expect(mockPush).not.toHaveBeenCalled()
+ expect(useFortuneStore.getState().profile).toEqual(profile);expect(screen.getByLabelText('오늘 한마디')).toBeTruthy();expect(mockPush).not.toHaveBeenCalled()
 })
 it('does not silently accept invalid dates or lose input on failure',async()=>{
  const screen=render(<Host/>);fireEvent.changeText(screen.getByLabelText('생년월일'),'19960231');fireEvent.press(screen.getByText('여성'))
  await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')))
  expect(screen.getByText('존재하지 않는 날짜입니다.')).toBeTruthy();expect(useFortuneStore.getState().profile).toBeNull();expect(screen.getByLabelText('생년월일').props.value).toBe('19960231')
 })
-it('restores the card without requesting birth details again and opens the real composer once after dismiss',async()=>{
+it('posts inside the restored card and navigates only after an explicit community action',async()=>{
  useFortuneStore.setState({profile,viewedDay:fortuneDay()});const screen=render(<Host/>);expect(screen.queryByLabelText('생년월일')).toBeNull();await act(async()=>{})
- await act(async()=>fireEvent.press(screen.getByLabelText('오늘 한마디 작성')))
- expect(screen.queryByTestId('popup')).toBeNull();expect(mockPush).toHaveBeenCalledTimes(1);expect(mockPush).toHaveBeenCalledWith({pathname:'/board',params:{compose:'participation'}})
+ fireEvent.changeText(screen.getByLabelText('오늘 한마디'),'오늘은 먼저 인사해볼까')
+ await act(async()=>fireEvent.press(screen.getByLabelText('한마디 전송')))
+ expect(createPost).toHaveBeenCalledTimes(1)
+ const payload=(createPost as jest.Mock).mock.calls[0][0], parsed=splitFortunePost(payload.content)
+ expect(parsed.message).toBe('오늘은 먼저 인사해볼까');expect(parsed.context).toMatchObject({date:fortuneDay(),score:expect.any(Number),title:expect.any(String)})
+ expect(payload.content).not.toContain(profile.birthday);expect(payload).not.toHaveProperty('gender')
+ expect(screen.getByTestId('popup')).toBeTruthy();expect(screen.getByText('커뮤니티에 등록했어요')).toBeTruthy();expect(mockPush).not.toHaveBeenCalled();expect(mockClose).not.toHaveBeenCalled()
+ await act(async()=>fireEvent.press(screen.getByText('커뮤니티 보기')))
+ expect(screen.queryByTestId('popup')).toBeNull();expect(mockPush).toHaveBeenCalledTimes(1);expect(mockPush).toHaveBeenCalledWith('/board')
 })
 it('editing is a draft and returning without save preserves the existing profile',async()=>{
  useFortuneStore.setState({profile,viewedDay:fortuneDay()});const screen=render(<Host/>);await act(async()=>{});fireEvent.press(screen.getByText('정보 수정'))
@@ -54,10 +67,15 @@ it('shares the public card image and does not route, post or pass private birth 
 it('closing does not navigate or invent participation',async()=>{
  const screen=render(<Host/>);await act(async()=>fireEvent.press(screen.getByText('팝업 닫기')));expect(mockPush).not.toHaveBeenCalled();expect(useFortuneStore.getState().profile).toBeNull()
 })
+it('returns to dating only on the explicit continue action when opened from My',async()=>{
+ useFortuneStore.setState({profile,viewedDay:fortuneDay()});const screen=render(<Host continueToHome/>);await act(async()=>{})
+ expect(mockPush).not.toHaveBeenCalled();await act(async()=>fireEvent.press(screen.getByText('소개팅 계속 보기')))
+ expect(mockPush).toHaveBeenCalledTimes(1);expect(mockPush).toHaveBeenCalledWith('/');expect(screen.queryByTestId('popup')).toBeNull()
+})
 
 it('keeps all optional inputs open before lookup and shows method details only inside results',async()=>{
- const screen=render(<Host/>);expect(screen.getByLabelText('태어난 시간')).toBeTruthy();expect(screen.getByText('제주')).toBeTruthy();expect(screen.queryByText('풀이 안내')).toBeNull();expect(screen.queryByText('더 보기')).toBeNull();fireEvent.changeText(screen.getByLabelText('생년월일'),'19960521');fireEvent.press(screen.getByText('여성'));await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')));expect(useFortuneStore.getState().viewedDay).toBe(fortuneDay());expect(screen.getByText('더 보기')).toBeTruthy();expect(screen.queryByText(/일간/)).toBeNull();fireEvent.press(screen.getByLabelText('풀이 안내 펼치기'));expect(screen.getByText(/전통 명리학의 사주 계산/)).toBeTruthy();expect(screen.queryByText(/일간/)).toBeNull();expect(screen.queryByText(/공인|공식적인/)).toBeNull();fireEvent.press(screen.getByLabelText('풀이 안내 접기'));expect(screen.queryByText(/전통 명리학의 사주 계산/)).toBeNull();expect(mockClose).not.toHaveBeenCalled()
+ const screen=render(<Host/>);expect(screen.getByLabelText('태어난 시간')).toBeTruthy();expect(screen.getByText('제주')).toBeTruthy();expect(screen.queryByText('풀이 안내')).toBeNull();expect(screen.queryByText('소개팅 계속 보기')).toBeNull();fireEvent.changeText(screen.getByLabelText('생년월일'),'19960521');fireEvent.press(screen.getByText('여성'));await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')));expect(useFortuneStore.getState().viewedDay).toBe(fortuneDay());expect(screen.getByText('소개팅 계속 보기')).toBeTruthy();expect(screen.queryByText(/일간/)).toBeNull();fireEvent.press(screen.getByLabelText('풀이 안내 펼치기'));expect(screen.getByText(/전통 명리학의 사주 계산/)).toBeTruthy();expect(screen.queryByText(/일간/)).toBeNull();expect(screen.queryByText(/공인|공식적인/)).toBeNull();fireEvent.press(screen.getByLabelText('풀이 안내 접기'));expect(screen.queryByText(/전통 명리학의 사주 계산/)).toBeNull();expect(mockClose).not.toHaveBeenCalled()
 })
 it('a saved legacy profile is prefilled but does not bypass today lookup',async()=>{
- useFortuneStore.setState({profile,viewedDay:null});const screen=render(<Host/>);expect(screen.getByLabelText('생년월일').props.value).toBe('19960521');expect(screen.queryByLabelText('오늘 한마디 작성')).toBeNull();await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')));expect(screen.getByText('더 보기')).toBeTruthy();await act(async()=>fireEvent.press(screen.getByText('더 보기')));expect(mockPush).not.toHaveBeenCalled();expect(mockClose).toHaveBeenCalledTimes(1)
+ useFortuneStore.setState({profile,viewedDay:null});const screen=render(<Host/>);expect(screen.getByLabelText('생년월일').props.value).toBe('19960521');expect(screen.queryByLabelText('오늘 한마디')).toBeNull();await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')));expect(screen.getByText('소개팅 계속 보기')).toBeTruthy();await act(async()=>fireEvent.press(screen.getByText('소개팅 계속 보기')));expect(mockPush).not.toHaveBeenCalled();expect(mockClose).toHaveBeenCalledTimes(1)
 })

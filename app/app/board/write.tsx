@@ -1,4 +1,5 @@
 import AppPopup from '@/components/AppPopup'
+import { fortunePostHeader, splitFortunePost, withFortunePost, type FortunePostContext } from '@/lib/fortunePost'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react'
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, Modal, Pressable, ScrollView, Keyboard} from 'react-native'
@@ -50,6 +51,7 @@ function BoardEditScreen({ id }: { id: string }) {
   const [nickname, setNickname] = useState('')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const fortuneContext = useRef<FortunePostContext | null>(null)
   const [images, setImages] = useState<string[]>([])
   const [links, setLinks] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
@@ -220,7 +222,9 @@ function BoardEditScreen({ id }: { id: string }) {
       if ('post' in r) {
         setNickname(r.post.nickname ?? '')
         setTitle(r.post.title ?? '')
-        setContent(r.post.content ?? '')
+        const fortune = splitFortunePost(r.post.content ?? '')
+        fortuneContext.current = fortune.context
+        setContent(fortune.message)
         setImages(r.post.image_urls ?? [])
         setLinks(r.post.link_urls ?? [])
 
@@ -264,7 +268,9 @@ function BoardEditScreen({ id }: { id: string }) {
         bodyContent = (await richRef.current?.getHTML()) ?? ''
       }
       if (!id) return
-      const r = await updatePost({ postId: id, title: threadTitle(bodyContent), content: bodyContent, imageUrls: bodyImages, linkUrls: links, tagId: null })
+      const storedContent = fortuneContext.current ? withFortunePost(bodyContent, fortuneContext.current) : bodyContent
+      if (fortuneContext.current && storedContent.length > CONTENT_MAX) { Alert.alert('알림', '글 내용을 조금 줄여주세요.'); return }
+      const r = await updatePost({ postId: id, title: threadTitle(bodyContent), content: storedContent, imageUrls: bodyImages, linkUrls: links, tagId: null })
       if ('error' in r) { Alert.alert('알림', r.error); return }
       router.back()
     } catch {
@@ -358,7 +364,7 @@ function BoardEditScreen({ id }: { id: string }) {
               value={content}
               onChangeText={setContent}
               images={images}
-              maxLength={CONTENT_MAX}
+              maxLength={CONTENT_MAX - (fortuneContext.current ? fortunePostHeader(fortuneContext.current).length : 0)}
               placeholder="내용을 입력하세요"
             />
           )}

@@ -10,7 +10,7 @@ jest.mock('react-native-keyboard-controller',()=>({KeyboardAwareScrollView:requi
 jest.mock('@expo/vector-icons',()=>({Ionicons:'Icon'}))
 jest.mock('expo-image',()=>({Image:'Image'}))
 jest.mock('@/hooks/useEvents',()=>({useEvents:()=>({events:Array.from({length:mockCount},(_,i)=>({id:String(i),title:`일정${i+1}`})),loading:false,loadingMore:false,error:null,hasMore:mockHasMore,refetch:mockNoop,loadMore:mockLoadMore})}))
-jest.mock('@/hooks/useParticipationGate',()=>({useParticipationGate:()=>({status:null,locked:mockLocked,loading:false,error:'',refresh:mockNoop,vote:mockNoop,posted:mockNoop})}))
+jest.mock('@/hooks/useParticipationGate',()=>({useParticipationGate:()=>({card:mockLocked?null:{score:82},status:null,locked:mockLocked,loading:false,error:'',refresh:mockNoop,vote:mockNoop,posted:mockNoop})}))
 jest.mock('@/hooks/useFilter',()=>({useFilter:()=>({regions:[],themes:[],hashtags:[],ageGroups:[],days:[],timeSlots:[],companies:[],regionLabels:[],ageGroupLabels:[],activeFilterCount:0,toggleRegion:mockNoop,setRegionsBulk:mockNoop,toggleTheme:mockNoop,toggleHashtag:mockNoop,toggleAgeGroup:mockNoop,toggleDay:mockNoop,toggleTimeSlot:mockNoop,toggleCompany:mockNoop,resetFilters:mockNoop})}))
 jest.mock('@/stores/filterStore',()=>({useFilterStore:()=>({sortBy:'date',setSortBy:mockNoop,excludeClosed:false,setExcludeClosed:mockNoop}),useFilterHydrated:()=>true}))
 jest.mock('@/stores/profileStore',()=>({useProfileStore:()=>({})}))
@@ -62,4 +62,14 @@ it('does not display the removed top fortune entry or require another lookup aft
 
 it('keeps the fortune result popup open when a successful lookup unlocks the list',()=>{
  const screen=render(<HomeScreen/>);fireEvent.press(screen.getByLabelText('연애운 조회하고 더 보기'));expect(screen.getByTestId('popup')).toBeTruthy();mockLocked=false;screen.rerender(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));expect(screen.queryByTestId('popup')).toBeNull()
+})
+
+it('places reopen after four actual events, preserves ads, and opens the result without locking',()=>{
+ mockLocked=false;const screen=render(<HomeScreen/>),list=screen.UNSAFE_getByType(FlatList)
+ const rows=list.props.data, index=rows.findIndex((r:any)=>r.type==='fortune')
+ expect(rows.slice(0,index).filter((r:any)=>r.type==='event')).toHaveLength(4)
+ expect(rows.slice(0,index).some((r:any)=>r.type==='ad')).toBe(true)
+ expect(rows.filter((r:any)=>r.type==='fortune')).toHaveLength(1)
+ fireEvent.press(screen.getByLabelText('오늘 연애운 82점 다시 보기'));expect(screen.getByTestId('popup')).toBeTruthy();expect(screen.getAllByTestId('event')).toHaveLength(8)
+ fireEvent.press(screen.getByText('닫기'));fireEvent(list,'endReached');expect(screen.queryByTestId('popup')).toBeNull()
 })

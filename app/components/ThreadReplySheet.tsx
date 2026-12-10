@@ -8,6 +8,8 @@ import { useColors } from '@/hooks/useColors'
 import { ensureNickname } from '@/lib/reviewIdentity'
 import { createComment } from '@/lib/board'
 import { threadPlainText } from '@/lib/threadPresentation'
+import { splitFortunePost } from '@/lib/fortunePost'
+import FortunePostLabel from './FortunePostLabel'
 import LoadingOverlay from './LoadingOverlay'
 import type { BoardPostWithTag } from '@/hooks/useBoard'
 
@@ -38,7 +40,8 @@ export default function ThreadReplySheet({ post, onClose, onSent, parentId = nul
     onShow={() => input.current?.focus()} cardStyle={{ paddingHorizontal: 0, paddingTop: 0 }}>
         <View style={s.contentInset}>
           <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{post.nickname}</Text>
-          <Text style={{ color: colors.textSecondary, lineHeight: 22, marginTop: 5 }} numberOfLines={3}>{threadPlainText(post.content)}</Text>
+          {splitFortunePost(post.content).context && <FortunePostLabel context={splitFortunePost(post.content).context!} color={colors.textSecondary} />}
+          <Text style={{ color: colors.textSecondary, lineHeight: 22, marginTop: 5 }} numberOfLines={3}>{threadPlainText(splitFortunePost(post.content).message)}</Text>
           <View style={[s.reply, { borderLeftColor: colors.divider }]}>
             <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{nickname}</Text>
             <Text style={{ color: colors.textTertiary, fontSize: 12, marginTop: 3 }}>{post.nickname}님에게 답글</Text>
