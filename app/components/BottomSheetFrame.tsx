@@ -66,15 +66,15 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
     }
   }
   const snapRef = useRef(snap); snapRef.current = snap
-  const pan = useRef(PanResponder.create({
+  const panConfig = useRef({
     onStartShouldSetPanResponderCapture: () => { area.current = 'body'; return false },
-    onMoveShouldSetPanResponderCapture: (_, g) => captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, latest.current.busy, latest.current.keyboard),
-    onPanResponderGrant: (_, g) => {
+    onMoveShouldSetPanResponderCapture: (_: unknown, g: { dx: number; dy: number }) => !dragging.current && captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, latest.current.busy, latest.current.keyboard),
+    onPanResponderGrant: (_: unknown, g: { dy: number }) => {
       dragging.current = true; grantDy.current = g.dy
       position.stopAnimation(value => { start.current = value })
     },
-    onPanResponderMove: (_, g) => position.setValue(movedSheetOffset(start.current, g.dy, grantDy.current, latest.current.geometry.expanded)),
-    onPanResponderRelease: (_, g) => {
+    onPanResponderMove: (_: unknown, g: { dy: number }) => position.setValue(movedSheetOffset(start.current, g.dy, grantDy.current, latest.current.geometry.expanded)),
+    onPanResponderRelease: (_: unknown, g: { dy: number; vy: number }) => {
       dragging.current = false
       const value = latest.current
       if (value.keyboard) { void KeyboardController.dismiss(); snapRef.current('expanded'); return }
@@ -82,6 +82,11 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
     },
     onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: () => { dragging.current = false; snapRef.current(latest.current.detent) },
+  }).current
+  const pan = useRef(PanResponder.create(panConfig)).current
+  const handlePan = useRef(PanResponder.create({ ...panConfig,
+    onStartShouldSetPanResponder: () => !latest.current.busy,
+    onStartShouldSetPanResponderCapture: () => !latest.current.busy,
   })).current
   const close = () => { if (!busy && !closing.current) onClose() }
   const middleOffset = geometry.expanded - geometry.middle
@@ -95,7 +100,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
       accessibilityElementsHidden={underlayHidden} importantForAccessibility={underlayHidden ? 'no-hide-descendants' : 'auto'}
       style={[s.sheet, { backgroundColor: colors.surface, maxHeight: viewport * 0.85, height: sheetHeight, transform: [{ translateY: translation }] }]}>
       <View testID="sheet-header" onLayout={e => { const height = e.nativeEvent.layout.height; setMeasure(m => m.header === height ? m : ({ ...m, header: height })) }} onTouchStart={() => { area.current = 'header' }}>
-        <View style={s.handleArea} accessible accessibilityRole="adjustable" accessibilityLabel="팝업 높이 조절"
+        <View {...handlePan.panHandlers} style={s.handleArea} accessible accessibilityRole="adjustable" accessibilityLabel="팝업 높이 조절"
           accessibilityValue={{ text: hasMiddle && detent === 'middle' ? '중간 높이' : '펼침' }}
           accessibilityActions={[{ name: 'increment', label: '펼치기' }, { name: 'decrement', label: '아래로 내리기' }, { name: 'escape', label: '닫기' }]}
           onAccessibilityAction={e => {
