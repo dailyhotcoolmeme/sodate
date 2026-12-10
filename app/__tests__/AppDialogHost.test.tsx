@@ -3,13 +3,13 @@ import { Modal, Platform, Text } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import AppDialogHost from '../components/AppDialogHost'
 import AppPopup from '../components/AppPopup'
-import { AppAlert, useAppAlertStore } from '../lib/appAlert'
+import { AppAlert, blockRootAlerts, useAppAlertStore } from '../lib/appAlert'
 import { confirmFavorite } from '../lib/confirmToggle'
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 24 }) }))
 jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', surface: '#fff', error: '#f44' }) }))
 jest.mock('../components/AppSpinner', () => () => null)
-beforeEach(() => { Platform.OS = 'android'; useAppAlertStore.setState({ current: null, queue: [], dismissId: 0 }) })
+beforeEach(() => { Platform.OS = 'android'; useAppAlertStore.setState({ current: null, queue: [], dismissId: 0, rootBlockers: 0 }) })
 it('runs favorite confirmation once and only after the selected action', () => {
   const screen = render(<AppDialogHost />), save = jest.fn()
   act(() => confirmFavorite(false, save))
@@ -60,4 +60,15 @@ it('queues notifications and preserves their callback order', () => {
   expect(screen.getByText('두 번째')).toBeTruthy()
   fireEvent.press(screen.getByText('둘째 확인'))
   expect(calls).toEqual(['first', 'second'])
+})
+
+it('defers error feedback until a native loading modal is fully dismissed', () => {
+  const screen = render(<AppDialogHost />)
+  let release!: () => void
+  act(() => { release = blockRootAlerts(); AppAlert.alert('실패', '다시 시도해주세요') })
+  expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
+  expect(useAppAlertStore.getState().current?.title).toBe('실패')
+  act(() => { release(); release() })
+  expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true)
+  expect(useAppAlertStore.getState().rootBlockers).toBe(0)
 })

@@ -1,5 +1,6 @@
-import React from 'react'
-import { Modal, View, Text, StyleSheet } from 'react-native'
+import { blockRootAlerts } from '@/lib/appAlert'
+import React, { useEffect, useRef } from 'react'
+import { Modal, Platform, View, Text, StyleSheet } from 'react-native'
 import AppSpinner from '@/components/AppSpinner'
 
 interface Props {
@@ -15,8 +16,16 @@ interface Props {
  * 버튼 내부가 아니라 화면 전체 딤 + 중앙 스피너(바텀시트 위까지 덮음).
  */
 export default function LoadingOverlay({ visible, message }: Props) {
+  const release = useRef<(() => void) | null>(null)
+  const currentlyVisible = useRef(visible); currentlyVisible.current = visible
+  const unblock = () => { release.current?.(); release.current = null }
+  useEffect(() => {
+    if (visible && !release.current) release.current = blockRootAlerts()
+    else if (!visible && Platform.OS !== 'ios') unblock()
+  }, [visible])
+  useEffect(() => () => unblock(), [])
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onDismiss={() => { if (!currentlyVisible.current) unblock() }} onRequestClose={() => {}}>
       <View style={styles.backdrop}>
         <AppSpinner size={48} />
         {!!message && <Text style={styles.message}>{message}</Text>}

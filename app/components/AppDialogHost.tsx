@@ -8,13 +8,14 @@ import BottomSheetFrame from './BottomSheetFrame'
 export default function AppDialogHost({ host = 'root', inline = false, active = true }: { host?: string; inline?: boolean; active?: boolean }) {
   const colors = useColors()
   const current = useAppAlertStore(s => s.current)
+  const rootBlockers = useAppAlertStore(s => s.rootBlockers)
   const dismissId = useAppAlertStore(s => s.dismissId)
   const request = current?.host === host ? current : null
   const [visible, setVisible] = useState(false)
   const pending = useRef<(() => void) | null>(null)
   const closing = useRef(false)
   useEffect(() => active ? registerAlertHost(host) : undefined, [active, host])
-  useEffect(() => { if (request) { closing.current = false; setVisible(true) } }, [request?.id])
+  useEffect(() => { if (request) { closing.current = false; setVisible(inline || rootBlockers === 0) } }, [request?.id, rootBlockers])
   const finish = () => { const next = pending.current; pending.current = null; next?.() }
   const close = (action?: () => void) => {
     if (!request || closing.current) return

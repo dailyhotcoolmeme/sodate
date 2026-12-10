@@ -8,8 +8,8 @@ export type AppAlertRequest = {
 let nextId = 0
 const hosts: string[] = []
 export const useAppAlertStore = create<{
-  current: AppAlertRequest | null; queue: AppAlertRequest[]; dismissId: number
-}>(() => ({ current: null, queue: [], dismissId: 0 }))
+  current: AppAlertRequest | null; queue: AppAlertRequest[]; dismissId: number; rootBlockers: number
+}>(() => ({ current: null, queue: [], dismissId: 0, rootBlockers: 0 }))
 
 export function registerAlertHost(host: string) {
   hosts.push(host)
@@ -41,4 +41,15 @@ export const AppAlert = {
     if (state.current) useAppAlertStore.setState({ queue: [...state.queue, request] })
     else useAppAlertStore.setState({ current: request })
   },
+}
+
+/** iOS에서는 처리 스피너의 네이티브 모달이 닫힌 뒤 안내 시트를 연다. */
+export function blockRootAlerts(): () => void {
+  useAppAlertStore.setState(s => ({ rootBlockers: s.rootBlockers + 1 }))
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    useAppAlertStore.setState(s => ({ rootBlockers: Math.max(0, s.rootBlockers - 1) }))
+  }
 }
