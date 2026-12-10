@@ -31,7 +31,6 @@ jest.mock('@/components/BottomNav',()=>()=>null)
 jest.mock('@/components/FilterSheet',()=>()=>null)
 jest.mock('@/components/EventSearchModal',()=>()=>null)
 jest.mock('@/components/BannerCarousel',()=>()=>null)
-jest.mock('@/components/LoveFortuneEntry',()=>({onPress}:any)=>{const{Text}=require('react-native');return <Text onPress={onPress}>오늘의 연애운 열기</Text>})
 jest.mock('@/components/EventCard',()=>({event}:any)=>{const{Text}=require('react-native');return <Text testID="event">{event.title}</Text>})
 jest.mock('@/components/EventListItem',()=>({event}:any)=>{const{Text}=require('react-native');return <Text testID="event">{event.title}</Text>})
 jest.mock('@/components/AdListItem',()=>()=>{const{Text}=require('react-native');return <Text testID="ad">광고</Text>})
@@ -57,8 +56,8 @@ it('does not gate complete short results, and fetches enough matches to reach fo
  mockCount=3;mockHasMore=true;screen.rerender(<HomeScreen/>);fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1)
 })
 
-it('offers the fortune card to completed devices without locking the remaining events',()=>{
- mockLocked=false;const screen=render(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);fireEvent.press(screen.getByText('오늘의 연애운 열기'));expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));expect(screen.getAllByTestId('event')).toHaveLength(8)
+it('does not display the removed top fortune entry or require another lookup after completion',()=>{
+ mockLocked=false;const screen=render(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.queryByText('오늘의 연애운')).toBeNull();expect(screen.queryByLabelText('오늘의 연애운 열기')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull()
 })
 
 it('keeps the fortune result popup open when a successful lookup unlocks the list',()=>{

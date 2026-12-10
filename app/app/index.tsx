@@ -51,7 +51,6 @@ import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
 import { confirmFavorite } from '@/lib/confirmToggle'
 import { useParticipationGate } from '@/hooks/useParticipationGate'
 import ParticipationPopup from '@/components/ParticipationPopup'
-import LoveFortuneEntry from '@/components/LoveFortuneEntry'
 import { useScrollParticipationPrompt } from '@/hooks/useScrollParticipationPrompt'
 import { FREE_EVENT_COUNT, koreaDay } from '@/lib/participation'
 
@@ -897,7 +896,7 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
-          ListHeaderComponent={<><BannerCarousel menu="dating" /><LoveFortuneEntry onPress={() => setFortuneVisible(true)} /></>}
+          ListHeaderComponent={<BannerCarousel menu="dating" />}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponent={
             gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="연애운 조회하고 더 보기"

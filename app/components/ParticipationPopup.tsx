@@ -102,7 +102,7 @@ export default function ParticipationPopup({ visible, onClose }: {
             <Ionicons name="share-outline" size={18} color={colors.textPrimary} /><Text style={{ color: colors.textPrimary, fontWeight: '600' }}>{art ? '카드 공유' : artError ? '카드 이미지 불러오기 실패' : '카드 이미지 불러오는 중'}</Text>
           </TouchableOpacity>
           {artError && <TouchableOpacity accessibilityRole="button" onPress={() => setArtAttempt(v => v + 1)} style={s.retry}><Text style={{ color: colors.primaryDark }}>카드 이미지 다시 불러오기</Text></TouchableOpacity>}
-          <FortuneMethodInfo basis={fortune.card.basis} />
+          <FortuneMethodInfo />
         </View>}
     {!footer && !!displayError && <Text accessibilityRole="alert" style={[s.error, { color: colors.error }]}>{displayError}</Text>}
   </AppPopup>
