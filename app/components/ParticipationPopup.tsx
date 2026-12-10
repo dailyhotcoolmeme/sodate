@@ -1,20 +1,54 @@
-import React, { useCallback, useEffect, useRef } from 'react'
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native'
+import { Asset } from 'expo-asset'
+import type Svg from 'react-native-svg'
 import { Ionicons } from '@expo/vector-icons'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useColors } from '@/hooks/useColors'
+import { useDailyFortune } from '@/hooks/useDailyFortune'
 import type { useParticipationGate } from '@/hooks/useParticipationGate'
+import { calculateLoveFortune, type FortuneProfile } from '@/lib/loveFortune'
+import { getAvatar } from '@/lib/avatars'
+import { useAvatarStore } from '@/stores/avatarStore'
+import { AppAlert } from '@/lib/appAlert'
+import { setUpdateHold } from '@/lib/appUpdates'
+import { captureFortuneCard, imageDataUri, shareFortuneImage } from '@/lib/fortuneShare'
 import AppPopup from './AppPopup'
 import AppSpinner from './AppSpinner'
+import FortuneProfileForm from './FortuneProfileForm'
+import { LoveFortuneCard } from './LoveFortuneCard'
+import FortuneMethodInfo from './FortuneMethodInfo'
 
 export default function ParticipationPopup({ visible, participation, onClose }: {
   visible: boolean; participation: ReturnType<typeof useParticipationGate>; onClose: () => void
 }) {
-  const colors = useColors(), router = useRouter()
-  const navigateAfterDismiss = useRef(false), opening = useRef(false)
+  const colors = useColors(), router = useRouter(), fortune = useDailyFortune(), { width } = useWindowDimensions()
+  const avatarId = useAvatarStore(s => s.avatarId), svg = useRef<Svg>(null)
+  const [editing, setEditing] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const [art, setArt] = useState<{ avatar: string; logo: string } | null>(null)
+  const [artError, setArtError] = useState(false), [artAttempt, setArtAttempt] = useState(0)
+  const navigateAfterDismiss = useRef(false), opening = useRef(false), working = useRef(false), alive = useRef(true)
+  const holding = useRef(false)
   const closeRef = useRef(onClose); closeRef.current = onClose
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   useFocusEffect(useCallback(() => () => { closeRef.current() }, []))
-  useEffect(() => { if (visible) opening.current = false }, [visible])
+  useEffect(() => { if (visible) { opening.current = false; setEditing(false); setError('') } }, [visible])
+  // 입력·저장 중 자동 OTA 재시작으로 초안이 사라지지 않도록 보류한다.
+  useEffect(() => {
+    const next = visible && (editing || !fortune.profile || busy)
+    if (next) { holding.current = true; setUpdateHold(true) }
+    else if (holding.current) { holding.current = false; setUpdateHold(false) }
+  }, [visible, editing, !!fortune.profile, busy])
+  useEffect(() => () => { if (holding.current) setUpdateHold(false) }, [])
+  useEffect(() => {
+    if (!visible || !fortune.card || editing) return
+    let active = true; setArt(null); setArtError(false)
+    const avatar = getAvatar(avatarId).source as { uri: string }
+    const logo = async () => { const asset = await Asset.fromModule(require('../assets/logo-dating-wordmark.png')).downloadAsync(); return imageDataUri(asset.localUri || asset.uri) }
+    Promise.all([imageDataUri(avatar.uri), logo()]).then(([a, l]) => { if (active) setArt({ avatar: a, logo: l }) })
+      .catch(() => { if (active) setArtError(true) })
+    return () => { active = false }
+  }, [visible, !!fortune.card, editing, avatarId, artAttempt])
   const finishDismiss = () => {
     if (!navigateAfterDismiss.current) return
     navigateAfterDismiss.current = false
@@ -22,24 +56,56 @@ export default function ParticipationPopup({ visible, participation, onClose }: 
   }
   useEffect(() => { if (!visible && Platform.OS !== 'ios') finishDismiss() }, [visible])
   const openComposer = () => {
-    if (opening.current) return
+    if (opening.current || working.current) return
     opening.current = true; navigateAfterDismiss.current = true; onClose()
   }
-  return <AppPopup visible={visible} title="잠시만요" scroll onClose={onClose} onDismiss={finishDismiss}>
-    {participation.loading && !participation.status ? <View style={s.pending}><AppSpinner /></View> : <>
-      <Text style={[s.info, { color: colors.textPrimary }]}>짧게 한마디만 남겨주세요</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="오늘 한마디 작성" onPress={openComposer}
-        style={[s.field, { backgroundColor: `${colors.primary}14` }]}>
-        <Ionicons name="happy-outline" size={25} color={colors.primaryDark} />
-        <Text style={[s.placeholder, { color: colors.primaryDark }]}>오늘 한마디</Text>
-      </TouchableOpacity>
-    </>}
-    {!!participation.error && <><Text accessibilityRole="alert" style={[s.error, { color: colors.error }]}>{participation.error}</Text>
-      <TouchableOpacity style={s.retry} onPress={() => { void participation.refresh() }}><Text style={{ color: colors.primaryDark }}>다시 확인</Text></TouchableOpacity></>}
+  const run = async (operation: () => Promise<void>) => {
+    if (working.current) return
+    working.current = true; setBusy(true); setError(''); Keyboard.dismiss()
+    try { await operation() }
+    catch (e) { if (alive.current && (e as Error)?.name !== 'AbortError') setError(e instanceof Error ? e.message : '다시 시도해주세요.') }
+    finally { working.current = false; if (alive.current) setBusy(false) }
+  }
+  const save = (profile: FortuneProfile) => { void run(async () => { calculateLoveFortune(profile); await fortune.save(profile); if (alive.current) setEditing(false) }) }
+  const remove = () => AppAlert.alert('저장 정보 삭제', '이 기기에 저장한 출생 정보를 삭제할까요?', [
+    { text: '닫기', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: () => { void run(async () => { await fortune.clear(); if (alive.current) setEditing(false) }) } },
+  ])
+  const share = () => { void run(async () => {
+    if (!svg.current || !fortune.card || !art) throw new Error('카드 이미지를 불러온 뒤 다시 시도해주세요.')
+    await shareFortuneImage(await captureFortuneCard(svg.current), fortune.card.date)
+  }) }
+  const messageEntry = fortune.loaded && fortune.profile && !editing && fortune.card ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="오늘 한마디 작성" onPress={openComposer} disabled={busy}
+    style={[s.field, { backgroundColor: `${colors.primary}14` }]}>
+    <Ionicons name="happy-outline" size={23} color={colors.primaryDark} />
+    <Text style={{ fontSize: 15, color: colors.primaryDark }}>오늘 한마디</Text>
+    <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} style={{ marginLeft: 'auto' }} />
+  </TouchableOpacity> : undefined
+  return <AppPopup visible={visible} title="오늘의 연애운" scroll busy={busy} onClose={onClose} onDismiss={finishDismiss}
+    footer={messageEntry}
+    headerActions={fortune.profile && !editing ? <TouchableOpacity onPress={() => { setEditing(true); setError('') }} disabled={busy} style={{ padding: 8 }}><Text style={{ color: colors.textSecondary, fontSize: 13 }}>정보 수정</Text></TouchableOpacity> : undefined}>
+    {!fortune.loaded ? <View style={s.pending}>{fortune.error ? <><Text style={{ color: colors.error }}>{fortune.error}</Text><TouchableOpacity onPress={() => { void fortune.hydrate() }} style={s.retry}><Text style={{ color: colors.primaryDark }}>다시 불러오기</Text></TouchableOpacity>
+      <TouchableOpacity onPress={() => setEditing(true)} style={s.retry}><Text style={{ color: colors.textSecondary }}>다시 입력</Text></TouchableOpacity>
+      {editing && <FortuneProfileForm profile={null} busy={busy} onSave={save} />}</> : <AppSpinner />}</View>
+      : !fortune.profile || editing || !fortune.card ? <FortuneProfileForm profile={fortune.profile} busy={busy} onSave={save}
+        onCancel={fortune.card ? () => { setEditing(false); setError('') } : undefined} onDelete={fortune.profile ? remove : undefined} />
+        : <View style={s.result}>
+          <LoveFortuneCard ref={svg} card={fortune.card} width={Math.max(240, Math.min(480, width - 40))} avatarUri={art?.avatar} logoUri={art?.logo} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="연애운 카드 공유" disabled={busy || !art} onPress={share}
+            style={[s.share, { backgroundColor: colors.surfaceHigh, opacity: art ? 1 : .5 }]}>
+            <Ionicons name="share-outline" size={18} color={colors.textPrimary} /><Text style={{ color: colors.textPrimary, fontWeight: '600' }}>{art ? '카드 공유' : artError ? '카드 이미지 불러오기 실패' : '카드 이미지 불러오는 중'}</Text>
+          </TouchableOpacity>
+          {artError && <TouchableOpacity accessibilityRole="button" onPress={() => setArtAttempt(v => v + 1)} style={s.retry}><Text style={{ color: colors.primaryDark }}>카드 이미지 다시 불러오기</Text></TouchableOpacity>}
+          <Text style={[s.basis, { color: colors.textSecondary }]}>{fortune.card.basis}</Text>
+          <FortuneMethodInfo />
+        </View>}
+    {!!(error || fortune.calculationError) && <Text accessibilityRole="alert" style={[s.error, { color: colors.error }]}>{error || fortune.calculationError}</Text>}
+    {!!participation.error && <TouchableOpacity style={s.retry} onPress={() => { void participation.refresh() }}><Text style={{ color: colors.textSecondary }}>등록 이력 다시 확인</Text></TouchableOpacity>}
   </AppPopup>
 }
 const s = StyleSheet.create({
-  info: { fontSize: 13, lineHeight: 20, marginTop: 10, marginBottom: 18 },
-  field: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, paddingHorizontal: 14, marginBottom: 14 },
-  placeholder: { fontSize: 15 }, pending: { alignItems: 'center', padding: 24 }, error: { marginTop: 12, fontSize: 13 }, retry: { alignItems: 'center', padding: 12 },
+  result: { alignItems: 'center', paddingTop: 8, paddingBottom: 12, gap: 12 },
+  field: { width: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, paddingHorizontal: 14 },
+  share: { minHeight: 44, width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 12 },
+  basis: { fontSize: 11, lineHeight: 17, alignSelf: 'flex-start' },
+  pending: { alignItems: 'center', padding: 24 }, error: { marginTop: 12, fontSize: 13 }, retry: { alignItems: 'center', padding: 12 },
 })

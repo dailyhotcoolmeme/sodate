@@ -51,6 +51,7 @@ import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
 import { confirmFavorite } from '@/lib/confirmToggle'
 import { useParticipationGate } from '@/hooks/useParticipationGate'
 import ParticipationPopup from '@/components/ParticipationPopup'
+import LoveFortuneEntry from '@/components/LoveFortuneEntry'
 import { useScrollParticipationPrompt } from '@/hooks/useScrollParticipationPrompt'
 import { FREE_EVENT_COUNT, koreaDay } from '@/lib/participation'
 
@@ -79,6 +80,7 @@ export default function HomeScreen() {
   // 지시, 커뮤니티 검색과는 별개). 최근 검색어는 기기에 저장(lib/eventSearchHistory).
   const [search, setSearch] = useState('')
   const [searchModalVisible, setSearchModalVisible] = useState(false)
+  const [fortuneVisible, setFortuneVisible] = useState(false)
   const { events, loading, loadingMore, hasMore, error, refetch, loadMore } = useEvents(search)
   const participation = useParticipationGate()
   const gateVisible = participation.locked && (events.length > FREE_EVENT_COUNT || (events.length === FREE_EVENT_COUNT && hasMore))
@@ -893,7 +895,7 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
-          ListHeaderComponent={<BannerCarousel menu="dating" />}
+          ListHeaderComponent={<><BannerCarousel menu="dating" /><LoveFortuneEntry onPress={() => setFortuneVisible(true)} /></>}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponent={
             gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="소개팅 더 보기"
@@ -932,7 +934,7 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <ParticipationPopup visible={participationPrompt.visible} participation={participation} onClose={participationPrompt.dismiss} />
+      <ParticipationPopup visible={participationPrompt.visible || fortuneVisible} participation={participation} onClose={() => { participationPrompt.dismiss(); setFortuneVisible(false) }} />
       <FilterSheet visible={filterVisible} onClose={() => setFilterVisible(false)} />
 
 
