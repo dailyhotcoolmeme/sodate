@@ -7,10 +7,10 @@ import { captureSheetDrag, movedSheetOffset, releaseSheet, sheetGeometry, type S
 import AppSpinner from './AppSpinner'
 
 /** 본문 스크롤·중간 높이·닫기를 한 공통 시트에서 처리한다. */
-export default function BottomSheetFrame({ title, onClose, children, footer, busy = false, contentStyle,
+export default function BottomSheetFrame({ title, onClose, children, footer, headerActions, busy = false, contentStyle,
   backdropLabel = '팝업 바깥 영역 닫기', overlay, avoidKeyboard = true, scroll = false, underlayHidden = false,
 }: {
-  title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; busy?: boolean
+  title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; headerActions?: React.ReactNode; busy?: boolean
   contentStyle?: StyleProp<ViewStyle>; backdropLabel?: string; cancelText?: string; overlay?: React.ReactNode; avoidKeyboard?: boolean; scroll?: boolean; underlayHidden?: boolean
 }) {
   const colors = useColors(), insets = useSafeAreaInsets(), window = useWindowDimensions()
@@ -69,6 +69,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
   const panConfig = useRef({
     onStartShouldSetPanResponderCapture: () => { area.current = 'body'; return false },
     onMoveShouldSetPanResponderCapture: (_: unknown, g: { dx: number; dy: number }) => !dragging.current && captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, latest.current.busy, latest.current.keyboard),
+    onMoveShouldSetPanResponder: (_: unknown, g: { dx: number; dy: number }) => !dragging.current && captureSheetDrag(area.current, g.dx, g.dy, bodyY.current, latest.current.busy, latest.current.keyboard),
     onPanResponderGrant: (_: unknown, g: { dy: number }) => {
       dragging.current = true; grantDy.current = g.dy
       position.stopAnimation(value => { start.current = value })
@@ -109,7 +110,10 @@ export default function BottomSheetFrame({ title, onClose, children, footer, bus
             else if (e.nativeEvent.actionName === 'escape') close()
           }}><View style={[s.handle, { backgroundColor: colors.border }]} /></View>
         <View style={[s.header, { borderBottomColor: colors.divider }]}>
-          <Text accessibilityRole="header" style={[s.title, { color: colors.textPrimary }]}>{title}</Text>
+          <View {...handlePan.panHandlers} testID="sheet-title-drag" style={s.titleDrag}>
+            <Text accessibilityRole="header" style={[s.title, { color: colors.textPrimary }]}>{title}</Text>
+          </View>
+          {headerActions}
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={close} disabled={busy || closingUI} style={s.closeButton} hitSlop={4}>
             <Text style={[s.cancel, { color: colors.textSecondary }]}>닫기</Text>
           </TouchableOpacity>
@@ -134,6 +138,7 @@ const s = StyleSheet.create({
   handleArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 4, minHeight: 22 },
   handle: { width: 36, height: 4, borderRadius: 2 },
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 6, borderBottomWidth: 1, gap: 16 },
+  titleDrag: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', minHeight: 40 },
   title: { flexShrink: 1, fontSize: 17, fontWeight: '700' }, cancel: { fontSize: 14, fontWeight: '500' }, closeButton: { minWidth: 44, minHeight: 40, alignItems: 'flex-end', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 0 },
   footer: { flexShrink: 0, paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1 },

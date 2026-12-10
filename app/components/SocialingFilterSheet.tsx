@@ -1,10 +1,10 @@
+import AppPopup from './AppPopup'
 import React, { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Modal, Platform, TextInput } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/hooks/useColors'
 import { useRegions } from '@/hooks/useRegions'
 import { REGION_GROUP_ORDER, regionGroupKey } from '@/constants/chipGroups'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DAY_OPTIONS } from '@/constants/filters'
 import { SOCIALING_GROUPS } from '@/constants/socialingCategories'
 import { useSocialingFilterStore } from '@/stores/socialingFilterStore'
@@ -45,9 +45,8 @@ function parsePriceInput(text: string): number | null {
  */
 export default function SocialingFilterSheet({ visible, onClose }: Props) {
   const colors = useColors()
-  const insets = useSafeAreaInsets()
   const regionOptions = useRegions('socialing')
-  const { applyDraft, resetFilters } = useSocialingFilterStore()
+  const { applyDraft } = useSocialingFilterStore()
 
   const [draft, setDraft] = useState<Draft>(() => draftFromStore())
   useEffect(() => {
@@ -75,28 +74,21 @@ export default function SocialingFilterSheet({ visible, onClose }: Props) {
     return REGION_GROUP_ORDER.filter((g) => buckets[g.key]?.length).map((g) => ({ ...g, items: buckets[g.key] }))
   }, [regionOptions])
 
-  const styles = useMemo(() => makeStyles(colors, insets), [colors, insets.top, insets.bottom])
+  const styles = useMemo(() => makeStyles(colors), [colors])
 
   const handleApply = () => { applyDraft(draft); onClose() }
-  const handleReset = () => { resetFilters(); setDraft({ groups: [], regions: [], minPrice: null, maxPrice: null, days: [] }) }
+  const handleReset = () => { setDraft({ groups: [], regions: [], minPrice: null, maxPrice: null, days: [] }) }
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={styles.container}>
-        {/* 헤더 — 소개팅 FilterSheet·MY "알림 설정"과 동일 규격(2026-08-24 오너 지시) */}
-        <View style={styles.topRow}>
-          <View style={styles.topLeft}>
-            <TouchableOpacity onPress={onClose} style={styles.topBack} hitSlop={8}>
-              <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-            </TouchableOpacity>
-            <Text style={styles.topTitle}>필터</Text>
-          </View>
-          <TouchableOpacity onPress={handleReset} hitSlop={8}>
-            <Text style={styles.topReset}>초기화</Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 96 }}>
+    <AppPopup visible={visible} onClose={onClose} title="필터" scroll
+      headerActions={<TouchableOpacity accessibilityRole="button" accessibilityLabel="필터 초기화" onPress={handleReset} hitSlop={8}>
+        <Text style={styles.topReset}>초기화</Text>
+      </TouchableOpacity>}
+      cardStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }}
+      footer={<TouchableOpacity style={styles.applyFab} onPress={handleApply} activeOpacity={0.85}>
+        <Text style={styles.applyFabText}>적용하기</Text>
+      </TouchableOpacity>}>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
           {/* 카테고리 */}
           <CollapsibleSection title="카테고리" expanded={sectionExpanded['socfilter:cat'] !== false} onToggle={() => toggleSection('socfilter:cat')}>
             <View style={styles.chipGrid}>
@@ -170,16 +162,8 @@ export default function SocialingFilterSheet({ visible, onClose }: Props) {
             </View>
           </CollapsibleSection>
 
-          <View style={{ height: insets.bottom + 24 }} />
-        </ScrollView>
-
-        <View style={[styles.applyBar, { paddingBottom: insets.bottom + 10 }]}>
-          <TouchableOpacity style={styles.applyFab} onPress={handleApply} activeOpacity={0.85}>
-            <Text style={styles.applyFabText}>적용하기</Text>
-          </TouchableOpacity>
-        </View>
       </View>
-    </Modal>
+    </AppPopup>
   )
 }
 
@@ -191,18 +175,8 @@ function Chip({ label, selected, onPress, styles }: { label: string; selected: b
   )
 }
 
-function makeStyles(colors: ReturnType<typeof useColors>, insets: { top: number }) {
+function makeStyles(colors: ReturnType<typeof useColors>) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.background },
-    // 헤더 — 소개팅 FilterSheet와 동일 규격(알림 설정 TopBar showBack+title 규격).
-    topRow: {
-      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 14, paddingTop: Platform.OS === 'android' ? insets.top + 10 : 10,
-      paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider,
-    },
-    topLeft: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    topBack: { paddingRight: 2 },
-    topTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.3 },
     topReset: { fontSize: 14, fontWeight: '700', color: colors.textTertiary },
     chipGrid: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
     priceRangeLabel: { fontSize: 12, fontWeight: '600', color: colors.textTertiary, marginTop: 14, marginBottom: 8 },
@@ -225,7 +199,6 @@ function makeStyles(colors: ReturnType<typeof useColors>, insets: { top: number 
     chipText: { fontSize: 13, color: colors.textSecondary, fontWeight: '500' },
     chipTextSelected: { color: '#fff', fontWeight: '700' },
     // 그림자 없앰(오너 지시 2026-08-24) — 알림 설정 "저장" 버튼과 동일하게 flat.
-    applyBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border },
     applyFab: { borderRadius: 12, paddingVertical: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
     applyFabText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   })

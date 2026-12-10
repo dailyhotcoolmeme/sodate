@@ -57,3 +57,22 @@ it('copies native layout values before React reuses the event', () => {
   })
   expect(screen.getByText('본문')).toBeTruthy()
 })
+
+it('accepts a drag starting on the title, not only on the small handle', () => {
+  const screen = setup(100)
+  const title = screen.getByTestId('sheet-title-drag')
+  function touch(y: number, time: number) {
+    return { nativeEvent: { touches: [{}] }, touchHistory: { numberActiveTouches: 1,
+      indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time, touchBank: [{ touchActive: true,
+        startPageX: 20, startPageY: 20, startTimeStamp: 1,
+        currentPageX: 20, currentPageY: y, currentTimeStamp: time,
+        previousPageX: 20, previousPageY: 20, previousTimeStamp: 1 }] } }
+  }
+  act(() => {
+    expect(title.props.onStartShouldSetResponderCapture(touch(20, 1))).toBe(true)
+    title.props.onResponderGrant(touch(20, 1))
+    title.props.onResponderMove(touch(140, 20))
+    title.props.onResponderRelease(touch(140, 20))
+  })
+  expect(screen.close).toHaveBeenCalledTimes(1)
+})

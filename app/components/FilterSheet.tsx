@@ -1,3 +1,4 @@
+import AppPopup from './AppPopup'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   View,
@@ -5,9 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Modal,
   TextInput,
-  Platform,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/hooks/useColors'
@@ -15,7 +14,6 @@ import { useRegions } from '@/hooks/useRegions'
 import { REGION_GROUP_ORDER, regionGroupKey, TAG_GROUP_ORDER, tagGroupKey } from '@/constants/chipGroups'
 import { useCompanies } from '@/hooks/useCompanies'
 import { useHashtags } from '@/hooks/useHashtags'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AGE_GROUP_FILTERS } from '@/constants/ageGroups'
 import { DAY_OPTIONS, TIME_SLOTS } from '@/constants/filters'
 import { useFilterStore, type FilterSnapshot } from '@/stores/filterStore'
@@ -72,7 +70,7 @@ function draftFromStore(s: ReturnType<typeof useFilterStore.getState>): FilterDr
 }
 
 export default function FilterSheet({ visible, onClose }: Props) {
-  const { recentFilters, saveRecentFilter, applyRecentFilter, resetFilters, applyDraft } = useFilterStore()
+  const { recentFilters, saveRecentFilter, applyRecentFilter, applyDraft } = useFilterStore()
 
   // ⚠️(2026-08-13, 오너 지적: 필터 시트 진입 시 한번씩 멈춤) 예전엔 칩을 누를 때마다
   // 스토어를 바로 커밋했고, useEvents가 그 스토어를 구독해 칩 하나 누를 때마다 네트워크
@@ -126,7 +124,6 @@ export default function FilterSheet({ visible, onClose }: Props) {
     }))
 
   const colors = useColors()
-  const insets = useSafeAreaInsets()
   const regionOptions = useRegions('dating')
   const companyOptions = useCompanies('dating')
   const hashtagOptions = useHashtags()
@@ -169,26 +166,6 @@ export default function FilterSheet({ visible, onClose }: Props) {
   }, [filteredHashtags])
 
   const styles = useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    // 헤더 — MY "알림 설정" 페이지(TopBar showBack+title)와 동일 규격. 모달이라
-    // 뒤로가기가 router.back() 이 아니라 onClose 라 TopBar 대신 직접 그린다.
-    // Android 는 pageSheet 가 상태바를 안 피해가므로 안전영역을 더해야 한다(iOS는 이미 아래에서 시작).
-    topRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 14,
-      paddingTop: Platform.OS === 'android' ? insets.top + 10 : 10,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
-    },
-    topLeft: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    topBack: { paddingRight: 2 },
-    topTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.3 },
     topReset: { fontSize: 14, fontWeight: '700', color: colors.textTertiary },
     toggleAllRow: {
       alignItems: 'flex-end',
@@ -196,19 +173,6 @@ export default function FilterSheet({ visible, onClose }: Props) {
       paddingBottom: 4,
     },
     toggleAllText: { fontSize: 13, fontWeight: '700', color: colors.primary },
-    // 하단 바 — 초기화는 상단으로 옮겼으니 적용하기 하나만 전체 너비로 남는다.
-    // 그림자 없앰(오너 지시 2026-08-24) — 알림 설정 "저장" 버튼과 동일하게 flat.
-    applyBar: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      paddingHorizontal: 16,
-      paddingTop: 10,
-      backgroundColor: colors.background,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-    },
     applyFab: {
       borderRadius: 12,
       paddingVertical: 16,
@@ -308,7 +272,7 @@ export default function FilterSheet({ visible, onClose }: Props) {
       fontSize: 12,
       color: colors.textSecondary,
     },
-  }), [colors, insets.top])
+  }), [colors])
 
   const handleApply = () => {
     applyDraft(draft)
@@ -317,7 +281,6 @@ export default function FilterSheet({ visible, onClose }: Props) {
   }
 
   const handleReset = () => {
-    resetFilters()
     setDraft({
       regions: [], dateStart: null, dateEnd: null, minPrice: null, maxPrice: null,
       hashtags: [], ageGroups: [], days: [], timeSlots: [], companies: [],
@@ -325,28 +288,15 @@ export default function FilterSheet({ visible, onClose }: Props) {
   }
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      <View style={styles.container}>
-        {/* 헤더 — MY "알림 설정"과 동일하게 뒤로가기+인라인 제목. 초기화는 여기 오른쪽으로
-            옮겼다(예전엔 하단 플로팅 버튼이었음, 2026-08-24 오너 지시). */}
-        <View style={styles.topRow}>
-          <View style={styles.topLeft}>
-            <TouchableOpacity onPress={onClose} style={styles.topBack} hitSlop={8}>
-              <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-            </TouchableOpacity>
-            <Text style={styles.topTitle}>필터</Text>
-          </View>
-          <TouchableOpacity onPress={handleReset} hitSlop={8}>
-            <Text style={styles.topReset}>초기화</Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 96 }}>
+    <AppPopup visible={visible} onClose={onClose} title="필터" scroll
+      headerActions={<TouchableOpacity accessibilityRole="button" accessibilityLabel="필터 초기화" onPress={handleReset} hitSlop={8}>
+        <Text style={styles.topReset}>초기화</Text>
+      </TouchableOpacity>}
+      cardStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 }}
+      footer={<TouchableOpacity style={styles.applyFab} onPress={handleApply} activeOpacity={0.85}>
+        <Text style={styles.applyFabText}>적용하기</Text>
+      </TouchableOpacity>}>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
           {/* 전체 접기/펼치기 — 섹션이 많아 리스트가 길어지는 걸 완화(오너 지시 2026-08-12) */}
           <View style={styles.toggleAllRow}>
             <TouchableOpacity onPress={toggleAllSections} hitSlop={8}>
@@ -584,17 +534,8 @@ export default function FilterSheet({ visible, onClose }: Props) {
             </CollapsibleSection>
           )}
 
-          <View style={{ height: insets.bottom + 24 }} />
-        </ScrollView>
-
-        {/* 하단 플로팅 바 — 적용하기만 전체 너비로(초기화는 상단으로 옮김) */}
-        <View style={[styles.applyBar, { paddingBottom: insets.bottom + 10 }]}>
-          <TouchableOpacity style={styles.applyFab} onPress={handleApply} activeOpacity={0.85}>
-            <Text style={styles.applyFabText}>적용하기</Text>
-          </TouchableOpacity>
-        </View>
       </View>
-    </Modal>
+    </AppPopup>
   )
 }
 
