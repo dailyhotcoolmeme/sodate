@@ -56,20 +56,25 @@ it('does not gate complete short results, and fetches enough matches to reach fo
  mockCount=3;mockHasMore=true;screen.rerender(<HomeScreen/>);fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1)
 })
 
-it('does not display the removed top fortune entry or require another lookup after completion',()=>{
- mockLocked=false;const screen=render(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.queryByText('오늘의 연애운')).toBeNull();expect(screen.queryByLabelText('오늘의 연애운 열기')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull()
+it('opens fortune above the first event before lookup without counting it as an event',()=>{
+ const screen=render(<HomeScreen/>), list=screen.UNSAFE_getByType(FlatList)
+ expect(screen.getAllByTestId('event')).toHaveLength(4)
+ expect(list.props.data[0]).toMatchObject({type:'event'})
+ expect(list.props.ListHeaderComponent.props.children[1].props.score).toBeUndefined()
+ fireEvent.press(screen.getByLabelText('오늘의 연애운 열기'));expect(screen.getByTestId('popup')).toBeTruthy()
 })
 
 it('keeps the fortune result popup open when a successful lookup unlocks the list',()=>{
  const screen=render(<HomeScreen/>);fireEvent.press(screen.getByLabelText('연애운 조회하고 더 보기'));expect(screen.getByTestId('popup')).toBeTruthy();mockLocked=false;screen.rerender(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.getByTestId('popup')).toBeTruthy();fireEvent.press(screen.getByText('닫기'));expect(screen.queryByTestId('popup')).toBeNull()
 })
 
-it('places reopen after four actual events, preserves ads, and opens the result without locking',()=>{
+it('places reopen in the header, preserves ads, and opens the result without locking',()=>{
  mockLocked=false;const screen=render(<HomeScreen/>),list=screen.UNSAFE_getByType(FlatList)
- const rows=list.props.data, index=rows.findIndex((r:any)=>r.type==='fortune')
- expect(rows.slice(0,index).filter((r:any)=>r.type==='event')).toHaveLength(4)
- expect(rows.slice(0,index).some((r:any)=>r.type==='ad')).toBe(true)
- expect(rows.filter((r:any)=>r.type==='fortune')).toHaveLength(1)
+ const rows=list.props.data
+ expect(rows.filter((r:any)=>r.type==='event')).toHaveLength(8)
+ expect(rows.some((r:any)=>r.type==='ad')).toBe(true)
+ expect(rows.some((r:any)=>r.type==='fortune')).toBe(false)
+ expect(list.props.ListHeaderComponent.props.children[1].props.score).toBe(82)
  fireEvent.press(screen.getByLabelText('오늘 연애운 82점 다시 보기'));expect(screen.getByTestId('popup')).toBeTruthy();expect(screen.getAllByTestId('event')).toHaveLength(8)
  fireEvent.press(screen.getByText('닫기'));fireEvent(list,'endReached');expect(screen.queryByTestId('popup')).toBeNull()
 })

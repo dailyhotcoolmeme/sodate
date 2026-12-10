@@ -73,7 +73,6 @@ const AD_INTERVAL_CARD = 3
 type ListRow =
   | { type: 'event'; event: import('@/lib/supabase').EventWithCompany }
   | { type: 'ad'; key: string; adIndex: number }
-  | { type: 'fortune'; key: string; score: number }
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets()
@@ -694,9 +693,6 @@ export default function HomeScreen() {
     const visibleEvents = participation.locked ? events.slice(0, FREE_EVENT_COUNT) : events
     visibleEvents.forEach((ev, i) => {
       rows.push({ type: 'event', event: ev })
-      if (i === FREE_EVENT_COUNT - 1 && !participation.locked && participation.card) {
-        rows.push({ type: 'fortune', key: 'fortune-reopen', score: participation.card.score })
-      }
       // 첫 광고는 firstAfter번째 뒤, 이후는 그로부터 interval 간격. 마지막 항목 뒤에는 안 넣음.
       const isAdSlot = i >= FIRST_IDX && (i - FIRST_IDX) % interval === 0
       if (isAdSlot && i < visibleEvents.length - 1) {
@@ -709,7 +705,7 @@ export default function HomeScreen() {
       rows.push({ type: 'ad', key: 'ad-tail', adIndex: adIndex++ })
     }
     return rows
-  }, [events, viewMode, participation.locked, participation.card])
+  }, [events, viewMode, participation.locked])
 
 
   return (
@@ -882,7 +878,6 @@ export default function HomeScreen() {
           data={listData}
           renderItem={({ item }) => {
             if (item.type === 'ad') return <AdListItem variant={item.adIndex % 2 === 0 ? 'thumb' : 'wide'} />
-            if (item.type === 'fortune') return <FortuneReopenRow score={item.score} onPress={() => setFortuneVisible(true)} />
             const ev = item.event
             return viewMode === 'card' ? (
               <EventCard
@@ -902,7 +897,7 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
-          ListHeaderComponent={<BannerCarousel menu="dating" />}
+          ListHeaderComponent={<View><BannerCarousel menu="dating" /><FortuneReopenRow score={participation.card?.score} onPress={() => setFortuneVisible(true)} /></View>}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponent={
             gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="연애운 조회하고 더 보기"
