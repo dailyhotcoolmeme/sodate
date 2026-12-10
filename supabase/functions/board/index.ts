@@ -200,13 +200,14 @@ const MAX_LINKS = 30
 const MAX_ATTACHED_IMAGES = 25
 
 /**
- * 작성자 캐릭터 id(2026-09-03). 앱이 고른 값을 그대로 믿지 않고 thumbs_01~24 만 통과시킨다 —
+ * 작성자 캐릭터 id. 현재 BITTI 30종과 기존 thumbs 24종의 정확한 id만 통과시킨다 —
  * 이 값은 남에게 보이는 공개 컬럼이라 임의 문자열이 들어가면 안 된다.
  * 아직 캐릭터를 안 고른 기기면 소유권 해시로 하나 정해준다. 그래야 옛 글 일괄 배정(마이그레이션
  * 20260903)과 마찬가지로 **같은 사람은 늘 같은 캐릭터**가 되고, 캐릭터 없는 글이 안 생긴다.
  */
 function resolveAvatarId(raw: unknown, hash: string): string {
   const s = typeof raw === 'string' ? raw : ''
+  if (/^bitti_(0[1-9]|[12][0-9]|30)$/.test(s)) return s
   if (/^thumbs_(0[1-9]|1[0-9]|2[0-4])$/.test(s)) return s
   let n = 0
   for (let i = 0; i < hash.length; i++) n = (n * 31 + hash.charCodeAt(i)) % 24
