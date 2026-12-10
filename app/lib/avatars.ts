@@ -1,42 +1,34 @@
 import type { ImageSourcePropType } from 'react-native'
 
-/**
- * 프로필 프리셋 아바타 — 움직이는 thumbs 24종(애니메이션 WebP, 무한루프).
- * 소스: DiceBear thumbs animationVariant=fastest (CC0 1.0). 앱 내장·오프라인, expo-image로 재생.
- * id 만 기기에 저장(avatarStore). 없으면 기본 사람 아이콘.
- */
+/** BITTI 무료 V1·V2 원본 30종. 원본 재배포 대신 앱 UI에서 R2로 제공한다. */
 export type Avatar = { id: string; source: ImageSourcePropType }
 
-export const AVATARS: Avatar[] = [
-  { id: 'thumbs_01', source: require('../assets/avatars_anim/thumbs_01.webp') },
-  { id: 'thumbs_02', source: require('../assets/avatars_anim/thumbs_02.webp') },
-  { id: 'thumbs_03', source: require('../assets/avatars_anim/thumbs_03.webp') },
-  { id: 'thumbs_04', source: require('../assets/avatars_anim/thumbs_04.webp') },
-  { id: 'thumbs_05', source: require('../assets/avatars_anim/thumbs_05.webp') },
-  { id: 'thumbs_06', source: require('../assets/avatars_anim/thumbs_06.webp') },
-  { id: 'thumbs_07', source: require('../assets/avatars_anim/thumbs_07.webp') },
-  { id: 'thumbs_08', source: require('../assets/avatars_anim/thumbs_08.webp') },
-  { id: 'thumbs_09', source: require('../assets/avatars_anim/thumbs_09.webp') },
-  { id: 'thumbs_10', source: require('../assets/avatars_anim/thumbs_10.webp') },
-  { id: 'thumbs_11', source: require('../assets/avatars_anim/thumbs_11.webp') },
-  { id: 'thumbs_12', source: require('../assets/avatars_anim/thumbs_12.webp') },
-  { id: 'thumbs_13', source: require('../assets/avatars_anim/thumbs_13.webp') },
-  { id: 'thumbs_14', source: require('../assets/avatars_anim/thumbs_14.webp') },
-  { id: 'thumbs_15', source: require('../assets/avatars_anim/thumbs_15.webp') },
-  { id: 'thumbs_16', source: require('../assets/avatars_anim/thumbs_16.webp') },
-  { id: 'thumbs_17', source: require('../assets/avatars_anim/thumbs_17.webp') },
-  { id: 'thumbs_18', source: require('../assets/avatars_anim/thumbs_18.webp') },
-  { id: 'thumbs_19', source: require('../assets/avatars_anim/thumbs_19.webp') },
-  { id: 'thumbs_20', source: require('../assets/avatars_anim/thumbs_20.webp') },
-  { id: 'thumbs_21', source: require('../assets/avatars_anim/thumbs_21.webp') },
-  { id: 'thumbs_22', source: require('../assets/avatars_anim/thumbs_22.webp') },
-  { id: 'thumbs_23', source: require('../assets/avatars_anim/thumbs_23.webp') },
-  { id: 'thumbs_24', source: require('../assets/avatars_anim/thumbs_24.webp') },
-]
+export const AVATARS: Avatar[] = Array.from({ length: 30 }, (_, index) => {
+  const number = String(index + 1).padStart(2, '0')
+  return {
+    id: `bitti_${number}`,
+    source: { uri: `https://sodate-admin.pages.dev/media/avatars/bitti-20261210/${number}.png` },
+  }
+})
 
-export const getAvatar = (id: string | null | undefined): Avatar | undefined =>
-  id ? AVATARS.find((a) => a.id === id) : undefined
+export const isCurrentAvatarId = (id: unknown): id is string =>
+  typeof id === 'string' && AVATARS.some(avatar => avatar.id === id)
 
-/** 랜덤 아바타 id — 첫 실행 시 자동 배정용(빈 이미지 없이 바로 캐릭터). */
+/**
+ * 기존 thumbs/빈 이미지는 작성자별로 30종에 고르게 재배정한다.
+ * 서버 데이터를 고치지 않고 목록·상세·답글에서 같은 캐릭터를 유지한다.
+ * seed 없는 옛 자료는 기존 id를 사용한다. 렌더마다 무작위로 바꾸지 않는다.
+ */
+export function getAvatar(id?: string | null, authorSeed?: string | null): Avatar {
+  const selected = AVATARS.find(avatar => avatar.id === id)
+  if (selected) return selected
+  let hash = 2166136261
+  for (const char of `bitti:${authorSeed || id || 'anonymous'}`) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
+  }
+  return AVATARS[(hash >>> 0) % AVATARS.length]
+}
+
+/** 새 기기/기존 thumbs 프로필 전환 시 한 번 뽑아 기기에 저장한다. */
 export const randomAvatarId = (): string =>
   AVATARS[Math.floor(Math.random() * AVATARS.length)].id

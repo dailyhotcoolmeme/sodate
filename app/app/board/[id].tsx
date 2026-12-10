@@ -2,6 +2,7 @@ import { AppAlert as Alert } from '@/lib/appAlert'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ThreadReplySheet from '@/components/ThreadReplySheet'
 import { getAvatar } from '@/lib/avatars'
+import { useAvatarStore } from '@/stores/avatarStore'
 import { relativeThreadTime } from '@/lib/threadPresentation'
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import {
@@ -471,7 +472,7 @@ export default function BoardPostScreen() {
       >
         <View style={styles.threadOriginal}>
           <View style={styles.threadAvatarColumn}>
-            {getAvatar((post as any).avatar_id) ? <Image source={getAvatar((post as any).avatar_id)!.source} style={styles.threadAvatar} contentFit="cover" /> : <View style={[styles.threadAvatar, { backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="person" size={18} color={colors.textTertiary} /></View>}
+            <Image source={getAvatar((post as any).avatar_id, post.owner_token || post.id).source} style={styles.threadAvatar} contentFit="contain" cachePolicy="memory-disk" />
             <View style={[styles.threadConnector, { backgroundColor: colors.divider }]} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -612,7 +613,7 @@ export default function BoardPostScreen() {
             </View>
           )}
           <View style={styles.inputRow}>
-            <View style={[styles.threadInputAvatar, { backgroundColor: colors.surfaceHigh }]}><Ionicons name="person" size={17} color={colors.textTertiary} /></View>
+            <MyInputAvatar style={styles.threadInputAvatar} />
             <TextInput
               ref={commentInputRef}
               style={[styles.commentInput, { height: Math.min(96, Math.max(COMPOSER_H, commentInputH)) }]}
@@ -674,7 +675,7 @@ function CommentRow({
   const locked = c.is_secret && !c.content
 
   return <View style={[styles.comment, reply && styles.commentReply]} onLayout={e => onLayout?.(e.nativeEvent.layout.y)}>
-    <View style={styles.threadCommentAvatar}><Ionicons name="person" size={17} color={colors.textTertiary} /></View>
+    <Image source={getAvatar(null, c.owner_token || c.id).source} style={styles.threadCommentAvatar} contentFit="contain" cachePolicy="memory-disk" />
     <View style={{ flex: 1, minWidth: 0 }}>
       <View style={styles.commentMetaRow}>
         <Text style={{ flexShrink: 1, color: colors.textPrimary, fontSize: 13, fontWeight: '700' }}>{c.nickname} {byAuthor && <Text style={{ color: colors.primary, fontSize: 11 }}>작성자 </Text>}<Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: '400' }}>{relativeThreadTime(c.created_at)}</Text></Text>
@@ -684,6 +685,11 @@ function CommentRow({
       {!!onReply && !locked && <TouchableOpacity onPress={onReply} accessibilityLabel={`${c.nickname}님에게 답글`} style={styles.commentActions}><Ionicons name="chatbubble-outline" size={17} color={colors.textTertiary} /><Text style={styles.commentAct}>답글</Text></TouchableOpacity>}
     </View>
   </View>
+}
+
+function MyInputAvatar({ style }: { style: any }) {
+  const avatarId = useAvatarStore(state => state.avatarId)
+  return <Image source={getAvatar(avatarId).source} style={style} contentFit="contain" cachePolicy="memory-disk" />
 }
 
 function formatFull(iso: string): string {

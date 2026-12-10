@@ -18,7 +18,7 @@ import { useMyPosts, useMyComments } from '@/hooks/useBoard'
 import { ensureNickname, setLastNickname, generateNickname, getMyReviewIds } from '@/lib/reviewIdentity'
 import { getScrappedIds, getBlockedAuthors } from '@/lib/boardIdentity'
 import { useAvatarStore } from '@/stores/avatarStore'
-import { getAvatar, randomAvatarId } from '@/lib/avatars'
+import { getAvatar } from '@/lib/avatars'
 import AvatarPicker from '@/components/AvatarPicker'
 import Constants from 'expo-constants'
 
@@ -80,8 +80,8 @@ export default function MyScreen() {
   // 나이·성별까지 한 번에 끝낼 수 있다.
   const [profileEdit, setProfileEdit] = useState(false)
   const [nickDraft, setNickDraft] = useState('')
-  // 프로필 아바타(움직이는 thumbs) — 선택값은 avatarStore에 저장, 첫 실행 시 랜덤 자동 배정.
-  const { avatarId, setAvatarId } = useAvatarStore()
+  // 새 캐릭터 30종 — 초기 무작위 배정/기존 프로필 전환은 avatarStore에서 한 번만 처리.
+  const { avatarId } = useAvatarStore()
   const avatar = getAvatar(avatarId)
   const [avatarPick, setAvatarPick] = useState(false)
   const [ageDraft, setAgeDraft] = useState('')
@@ -93,8 +93,6 @@ export default function MyScreen() {
     refetchFavs()
     // 닉네임 없으면 자동 생성해 저장(최초 진입 시 1회).
     ensureNickname().then((n) => setNickname(n || ''))
-    // 아바타 없거나 유효하지 않으면 랜덤 자동 배정(빈 이미지 없이 바로 캐릭터). 이후 사용자가 변경.
-    if (!getAvatar(useAvatarStore.getState().avatarId)) setAvatarId(randomAvatarId())
     getScrappedIds().then((s) => setScrapCount(s.size))
     getMyReviewIds().then((ids) => setReviewCount(ids.length))
     getBlockedAuthors().then((b) => setBlockedCount(b.length))
@@ -153,7 +151,7 @@ export default function MyScreen() {
         <View style={styles.profile}>
           <TouchableOpacity style={[styles.avatar, avatar && styles.avatarImg]} activeOpacity={0.7} onPress={() => setAvatarPick(true)}>
             {avatar
-              ? <Image source={avatar.source} style={styles.avatarPhoto} contentFit="cover" />
+              ? <Image source={avatar.source} style={styles.avatarPhoto} contentFit="contain" cachePolicy="memory-disk" />
               : <Ionicons name="person" size={26} color="#fff" />}
             <View style={styles.avatarEdit}><Ionicons name="camera" size={12} color="#fff" /></View>
           </TouchableOpacity>

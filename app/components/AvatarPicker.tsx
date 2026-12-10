@@ -7,7 +7,7 @@ import type { AppColors } from '@/constants/colors'
 import { AVATARS } from '@/lib/avatars'
 import { useAvatarStore } from '@/stores/avatarStore'
 
-/** 프로필 아바타 선택 — 움직이는 thumbs 24종(4열×6줄). 전 서비스 공용, 빈 이미지 없음. */
+/** 프로필 아바타 선택 — BITTI 30종. */
 export default function AvatarPicker({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const colors = useColors()
   const styles = useMemo(() => makeStyles(colors), [colors])
@@ -23,7 +23,7 @@ export default function AvatarPicker({ visible, onClose }: { visible: boolean; o
               {AVATARS.map((a) => (
                 <TouchableOpacity key={a.id} style={styles.cell} onPress={() => choose(a.id)} activeOpacity={0.7}>
                   <View style={[styles.tile, avatarId === a.id && styles.tileOn]}>
-                    <Image source={a.source} style={styles.img} contentFit="cover" />
+                    <Image source={a.source} style={styles.img} contentFit="contain" cachePolicy="memory-disk" />
                   </View>
                 </TouchableOpacity>
               ))}

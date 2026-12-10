@@ -35,7 +35,7 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onMenu, onReply 
     })
     return () => { alive = false }
   }, [post.id])
-  const avatar = getAvatar((post as BoardPostWithTag & { avatar_id?: string }).avatar_id)
+  const avatar = getAvatar((post as BoardPostWithTag & { avatar_id?: string }).avatar_id, post.owner_token || post.id)
   const open = () => router.push(`/board/${post.id}`)
   const mutate = async (kind: 'vote' | 'scrap') => {
     if (busy) return
@@ -56,7 +56,7 @@ export default function ThreadPostCard({ post, onBlock, onBusy, onMenu, onReply 
   return (
     <View style={[s.card, { borderBottomColor: colors.divider }]}>
       <TouchableOpacity onPress={open} onLongPress={isMine ? undefined : onBlock} accessibilityLabel={`${post.nickname}의 글`} style={s.avatarSlot}>
-        {avatar ? <Image source={avatar.source} style={s.avatar} contentFit="cover" /> : <View style={[s.avatar, s.fallback, { backgroundColor: colors.surfaceHigh }]}><Ionicons name="person" size={19} color={colors.textTertiary} /></View>}
+        {avatar ? <Image source={avatar.source} style={s.avatar} contentFit="contain" cachePolicy="memory-disk" /> : null}
       </TouchableOpacity>
       <View style={s.body}>
         <View style={s.meta}>
