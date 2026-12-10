@@ -1,5 +1,5 @@
 import React from 'react'
-import { Animated, Text, View } from 'react-native'
+import { Animated, Keyboard, Text, View } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import BottomSheetFrame from '../components/BottomSheetFrame'
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View, KeyboardController: { dismiss: jest.fn(async () => {}) } }))
@@ -61,18 +61,39 @@ it('copies native layout values before React reuses the event', () => {
 it('accepts a drag starting on the title, not only on the small handle', () => {
   const screen = setup(100)
   const title = screen.getByTestId('sheet-title-drag')
-  function touch(y: number, time: number) {
-    return { nativeEvent: { touches: [{}] }, touchHistory: { numberActiveTouches: 1,
-      indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time, touchBank: [{ touchActive: true,
-        startPageX: 20, startPageY: 20, startTimeStamp: 1,
-        currentPageX: 20, currentPageY: y, currentTimeStamp: time,
-        previousPageX: 20, previousPageY: 20, previousTimeStamp: 1 }] } }
-  }
   act(() => {
     expect(title.props.onStartShouldSetResponderCapture(touch(20, 1))).toBe(true)
     title.props.onResponderGrant(touch(20, 1))
     title.props.onResponderMove(touch(140, 20))
     title.props.onResponderRelease(touch(140, 20))
   })
+  expect(screen.close).toHaveBeenCalledTimes(1)
+})
+
+function touch(y: number, time: number) {
+  return { nativeEvent: { touches: [{}] }, touchHistory: { numberActiveTouches: 1,
+    indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time, touchBank: [{ touchActive: true,
+      startPageX: 20, startPageY: 20, startTimeStamp: 1,
+      currentPageX: 20, currentPageY: y, currentTimeStamp: time,
+      previousPageX: 20, previousPageY: 20, previousTimeStamp: 1 }] } }
+}
+
+
+it('dismisses an open keyboard and the short sheet in the same downward title drag', () => {
+  let show: () => void = () => {}
+  jest.spyOn(Keyboard, 'addListener').mockImplementation((event: any, callback: any) => {
+    if (event === 'keyboardDidShow' || event === 'keyboardWillShow') show = callback
+    return { remove: jest.fn() } as any
+  })
+  const screen = setup(100)
+  act(() => show())
+  const title = screen.getByTestId('sheet-title-drag')
+  act(() => {
+    title.props.onStartShouldSetResponderCapture(touch(20, 1))
+    title.props.onResponderGrant(touch(20, 1))
+    title.props.onResponderMove(touch(140, 20))
+    title.props.onResponderRelease(touch(140, 20))
+  })
+  expect(require('react-native-keyboard-controller').KeyboardController.dismiss).toHaveBeenCalled()
   expect(screen.close).toHaveBeenCalledTimes(1)
 })

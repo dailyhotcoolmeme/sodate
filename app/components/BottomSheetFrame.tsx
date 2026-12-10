@@ -78,7 +78,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
     onPanResponderRelease: (_: unknown, g: { dy: number; vy: number }) => {
       dragging.current = false
       const value = latest.current
-      if (value.keyboard) { void KeyboardController.dismiss(); snapRef.current('expanded'); return }
+      if (value.keyboard) void KeyboardController.dismiss()
       snapRef.current(releaseSheet(value.detent, g.dy - grantDy.current, g.vy, { ...value.geometry, hasMiddle: value.hasMiddle }))
     },
     onPanResponderTerminationRequest: () => false,
