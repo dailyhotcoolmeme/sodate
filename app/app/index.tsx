@@ -85,6 +85,7 @@ export default function HomeScreen() {
   const gateVisible = participation.locked && (events.length > FREE_EVENT_COUNT || (events.length === FREE_EVENT_COUNT && hasMore))
   const gateShownDay = useRef('')
   const gateView = useRef(({ viewableItems }: { viewableItems: any[] }) => {
+    if (pendingContinue.current && viewableItems.some(v => v.isViewable && v.item?.type === 'event' && v.item.event.id === pendingContinue.current?.id)) pendingContinue.current = null
     const day = koreaDay()
     if (gateShownDay.current !== day && viewableItems.some(v => v.isViewable && v.item?.type === 'participation' && v.item.requiresUnlock)) {
       gateShownDay.current = day
@@ -112,6 +113,14 @@ export default function HomeScreen() {
   const [viewMode, setViewMode] = useState<'card' | 'list'>('list')
   const [showFab, setShowFab] = useState(false)
   const flatListRef = useRef<FlatList>(null)
+  const pendingContinue = useRef<{ id: string; attempts: number } | null>(null)
+  const continuationFrame = useRef<number | null>(null)
+  const continuationScroll = useRef<() => void>(() => {})
+  const scheduleContinuation = useCallback(() => {
+    if (!pendingContinue.current || continuationFrame.current !== null) return
+    continuationFrame.current = requestAnimationFrame(() => { continuationFrame.current = null; continuationScroll.current() })
+  }, [])
+  useEffect(() => () => { if (continuationFrame.current !== null) cancelAnimationFrame(continuationFrame.current) }, [])
   // 지역·나이대 칩 줄 — 스크롤하면 접히고 맨 위로 돌아오면 펼쳐진다.
   // 게시판 글쓰기 FAB와 같은 scrollY<=8 기준(2026-08-02 오너 확정, 옵션 E).
   const chipsAnim = useRef(new Animated.Value(1)).current
@@ -708,6 +717,22 @@ export default function HomeScreen() {
     return rows
   }, [events, viewMode, participation.locked, gateVisible])
 
+  continuationScroll.current = () => {
+    const pending = pendingContinue.current
+    if (!pending || participation.locked || pending.attempts >= 3) return
+    const index = listData.findIndex(row => row.type === 'event' && row.event.id === pending.id)
+    if (index < 0) { pendingContinue.current = null; return }
+    pending.attempts++
+    flatListRef.current?.scrollToIndex({ index, viewPosition: 0, animated: true })
+  }
+  useEffect(() => { scheduleContinuation() }, [listData, scheduleContinuation])
+  const continueAfterParticipation = () => {
+    const next = events[FREE_EVENT_COUNT]
+    if (!next) return
+    pendingContinue.current = { id: next.id, attempts: 0 }
+    scheduleContinuation()
+  }
+
   return (
     <SwipeSegment current="event">
     <View style={styles.container}>
@@ -866,6 +891,10 @@ export default function HomeScreen() {
           onScroll={onScroll}
           onContentSizeChange={(w, h) => {
             if (Platform.OS === 'android') setAndroidContentHeight(h)
+            scheduleContinuation()
+          }}
+          onScrollToIndexFailed={({ index, averageItemLength }) => {
+            if (pendingContinue.current) flatListRef.current?.scrollToOffset({ offset: Math.max(0, index * averageItemLength), animated: true })
           }}
           onLayout={(e) => { if (Platform.OS === 'android') setAndroidListHeight(e.nativeEvent.layout.height) }}
           scrollEventThrottle={100}
@@ -876,10 +905,13 @@ export default function HomeScreen() {
           onViewableItemsChanged={gateView}
           viewabilityConfig={gateViewConfig}
           renderItem={({ item }) => {
-            if (item.type === 'participation') return <HomeCommunityCard participation={participation} requiresUnlock={gateVisible} />
+            if (item.type === 'participation') return <HomeCommunityCard participation={participation} requiresUnlock={gateVisible}
+              nextEvents={events.slice(FREE_EVENT_COUNT, FREE_EVENT_COUNT + 2)} onConfirmed={continueAfterParticipation} />
             if (item.type === 'ad') return <AdListItem variant={item.adIndex % 2 === 0 ? 'thumb' : 'wide'} />
             const ev = item.event
-            return viewMode === 'card' ? (
+            return <View testID={ev.id === events[FREE_EVENT_COUNT]?.id ? 'next-event-anchor' : undefined}
+              onLayout={() => { if (ev.id === pendingContinue.current?.id) scheduleContinuation() }}>
+              {viewMode === 'card' ? (
               <EventCard
                 event={ev}
                 isFavorite={favoriteIds.has(ev.id)}
@@ -891,7 +923,7 @@ export default function HomeScreen() {
                 isFavorite={favoriteIds.has(ev.id)}
                 onToggleFavorite={() => handleToggleFavorite(ev.id, ev.company_id ?? undefined, favoriteIds.has(ev.id))}
               />
-            )
+            )}</View>
           }}
           keyExtractor={(item) => item.type === 'ad' ? item.key : item.type === 'participation' ? 'participation-gate' : item.event.id}
           refreshControl={
@@ -906,7 +938,7 @@ export default function HomeScreen() {
               </View>
             ) : null
           }
-          onEndReached={() => { if (!participation.locked || events.length < FREE_EVENT_COUNT) loadMore() }}
+          onEndReached={() => { if (!participation.locked || events.length <= FREE_EVENT_COUNT) loadMore() }}
           onEndReachedThreshold={0.5}
           contentContainerStyle={{ paddingTop: 6, paddingBottom: insets.bottom + 16 }}
           showsVerticalScrollIndicator={true}

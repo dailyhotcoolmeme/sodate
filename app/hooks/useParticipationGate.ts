@@ -55,6 +55,7 @@ export function useParticipationGate() {
     const next = await refresh()
     if (next && isParticipationUnlocked(next)) track('participation_complete', { properties: { kind: 'post' } })
     else if (next) setError('등록된 참여를 확인하지 못했어요. 다시 확인해주세요.')
+    return !!next && isParticipationUnlocked(next)
   }, [refresh])
   return { status, locked: !isParticipationUnlocked(status), loading, error, postPending, refresh, vote, posted }
 }

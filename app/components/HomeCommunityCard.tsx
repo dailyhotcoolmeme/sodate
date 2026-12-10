@@ -11,9 +11,13 @@ import ThreadItemMenu, { type ThreadMenuTarget } from './ThreadItemMenu'
 import ThreadReplySheet from './ThreadReplySheet'
 import AppSpinner from './AppSpinner'
 import LoadingOverlay from './LoadingOverlay'
+import LockedEventPreview from './LockedEventPreview'
+import type { EventWithCompany } from '@/lib/supabase'
+import { isParticipationUnlocked } from '@/lib/participation'
 
-export default function HomeCommunityCard({ participation, requiresUnlock }: {
+export default function HomeCommunityCard({ participation, requiresUnlock, nextEvents = [], onConfirmed }: {
   participation: ReturnType<typeof useParticipationGate>; requiresUnlock: boolean
+  nextEvents?: EventWithCompany[]; onConfirmed?: () => void
 }) {
   const colors = useColors(), router = useRouter(), messages = useMainMessages()
   const [expanded, setExpanded] = useState(false), [busy, setBusy] = useState(false)
@@ -24,13 +28,23 @@ export default function HomeCommunityCard({ participation, requiresUnlock }: {
     hasAttachments: !!(post.image_urls?.length || post.link_urls?.length), initialAction,
     onEdit: () => router.push(`/board/write?id=${post.id}`),
   })
-  const posted = (id?: string) => {
+  const posted = async (id?: string) => {
     setExpanded(false)
     // Independent reads: a failed feed refresh must not undo an earned unlock.
     void messages.refetch(id)
-    void participation.posted()
+    if (await participation.posted()) { if (requiresUnlock) onConfirmed?.() }
   }
   return <View testID="home-community" style={[s.card, { backgroundColor: colors.surface }]}>
+    <ParticipationGate embedded requiresUnlock={requiresUnlock} status={participation.status} loading={participation.loading}
+      error={participation.error} postPending={participation.postPending} onRefresh={async () => {
+        const next = await participation.refresh()
+        if (requiresUnlock && isParticipationUnlocked(next)) onConfirmed?.()
+      }} onVote={async id => {
+        const success = await participation.vote(id)
+        if (success && requiresUnlock) onConfirmed?.()
+        return success
+      }} onPosted={posted} />
+    {requiresUnlock && <LockedEventPreview events={nextEvents} />}
     <View style={s.header}><Text style={[s.title, { color: colors.textPrimary }]}>오늘 한마디</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="한마디 새로고침" onPress={() => { void messages.refetch() }} disabled={busy || messages.loading}>
         <Text style={{ color: colors.textTertiary, fontSize: 12 }}>새로고침</Text>
@@ -40,14 +54,12 @@ export default function HomeCommunityCard({ participation, requiresUnlock }: {
       <TouchableOpacity onPress={() => { void messages.refetch() }}><Text style={{ color: colors.primaryDark, marginTop: 10 }}>다시 확인</Text></TouchableOpacity>
     </View> : messages.loading && !messages.posts.length ? <View style={s.empty}><AppSpinner /></View> : !messages.posts.length ?
       <Text style={[s.empty, { color: colors.textSecondary }]}>아직 한마디가 없어요</Text> : <>
-        {messages.posts.slice(0, expanded ? 10 : 3).map(post => <ThreadPostCard key={post.id} post={post} onBusy={setBusy}
+        {messages.posts.slice(0, expanded ? 10 : 1).map(post => <ThreadPostCard key={post.id} post={post} onBusy={setBusy}
           onMenu={mine => openMenu(post, mine)} onBlock={() => openMenu(post, false, 'block')} onReply={() => setReply(post)} />)}
-        {messages.posts.length > 3 && <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={s.more}>
+        {messages.posts.length > 1 && <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={s.more}>
           <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{expanded ? '접기' : '한마디 더 보기'}</Text>
         </TouchableOpacity>}
       </>}
-    <ParticipationGate embedded requiresUnlock={requiresUnlock} status={participation.status} loading={participation.loading}
-      error={participation.error} postPending={participation.postPending} onRefresh={participation.refresh} onVote={participation.vote} onPosted={posted} />
     {!!menu && <ThreadItemMenu target={menu} onClose={() => setMenu(null)} onChanged={() => { void messages.refetch() }} />}
     {!!reply && <ThreadReplySheet post={reply} onClose={() => setReply(null)} onSent={() => { setReply(null); void messages.refetch() }} />}
     <LoadingOverlay visible={busy} />
