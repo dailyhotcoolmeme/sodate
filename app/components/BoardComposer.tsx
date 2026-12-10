@@ -65,9 +65,9 @@ export default function BoardComposer({ onSent }: { onSent: () => void }) {
   const enabled = !!draft.trim() && !sending
   return <>
     <View style={[s.bar, { backgroundColor: colors.background, borderTopColor: colors.divider }]}>
-      <View style={[s.field, { backgroundColor: colors.surface }]}>
+      <View style={[s.field, { backgroundColor: `${colors.primary}${colors.background === '#0F0F0F' ? '1A' : '14'}` }]}>
         <TextInput
-          accessibilityLabel="오늘 한마디" placeholder="오늘 한마디" placeholderTextColor={colors.textTertiary}
+          accessibilityLabel="오늘 한마디" placeholder="오늘 한마디" placeholderTextColor={colors.background === '#0F0F0F' ? colors.primary : colors.primaryDark}
           value={draft} onChangeText={change} multiline maxLength={10000} editable={!sending}
           underlineColorAndroid="transparent" autoCorrect={false} spellCheck={false}
           onContentSizeChange={e => setInputHeight(Math.max(40, Math.min(132, e.nativeEvent.contentSize.height)))}
@@ -75,7 +75,7 @@ export default function BoardComposer({ onSent }: { onSent: () => void }) {
         />
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="한마디 전송" accessibilityState={{ disabled: !enabled }}
           disabled={!enabled} onPress={() => { void send() }} activeOpacity={0.75}
-          style={[s.send, { backgroundColor: colors.primary, opacity: enabled ? 1 : 0.35 }]}>
+          style={[s.send, { backgroundColor: colors.primary, opacity: enabled ? 1 : 0.6 }]}>
           <Ionicons name="arrow-up" size={22} color="#fff" />
         </TouchableOpacity>
       </View>
