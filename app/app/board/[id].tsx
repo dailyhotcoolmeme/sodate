@@ -557,7 +557,7 @@ export default function BoardPostScreen() {
         <View style={styles.votes}>
           <TouchableOpacity onPress={() => handleVote(1)} disabled={voting} style={styles.threadAction} accessibilityLabel="추천"><Ionicons name={myVote === 1 ? 'heart' : 'heart-outline'} size={22} color={myVote === 1 ? colors.primary : colors.textSecondary} /><Text style={styles.voteText}>{post.upvotes}</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => commentInputRef.current?.focus()} style={styles.threadAction} accessibilityLabel="답글 입력"><Ionicons name="chatbubble-outline" size={20} color={colors.textSecondary} /><Text style={styles.voteText}>{post.comment_count}</Text></TouchableOpacity>
-          <TouchableOpacity onPress={handleScrap} disabled={scrapping} style={styles.threadAction} accessibilityLabel="스크랩"><Ionicons name={scrapOn ? 'bookmark' : 'bookmark-outline'} size={20} color={scrapOn ? colors.primary : colors.textSecondary} /></TouchableOpacity>
+          <TouchableOpacity onPress={handleScrap} disabled={scrapping} style={styles.threadAction} accessibilityLabel="스크랩"><Ionicons name={scrapOn ? 'bookmarks' : 'bookmarks-outline'} size={20} color={scrapOn ? colors.primary : colors.textSecondary} /></TouchableOpacity>
         </View>
           </View>
         </View>
