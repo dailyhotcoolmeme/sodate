@@ -27,7 +27,6 @@ jest.mock('@/stores/startupStore', () => ({ useStartupStore: { getState: () => (
 jest.mock('@/hooks/usePushNotification', () => ({ usePushNotification: jest.fn() }))
 jest.mock('@/lib/supabase', () => ({ isSupabaseConfigured: true }))
 jest.mock('@/lib/appUpdates', () => ({ initAppUpdateChecker: jest.fn(), setUpdateHold: jest.fn() }))
-jest.mock('@/components/ProfileSheet', () => () => null)
 
 beforeEach(() => {
   jest.clearAllMocks()

@@ -8,8 +8,10 @@ import { AppAlert } from '../lib/appAlert'
 import { useFortuneStore } from '../stores/fortuneStore'
 import { openOutlink } from '@/lib/outlink'
 const mockRefresh = jest.fn()
-const mockRouter = { push: jest.fn(), setParams: jest.fn() }
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({}), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
+const mockNotifications = { unread: 0, refreshUnread: jest.fn() }
+jest.mock('@/stores/notificationStore', () => ({ useNotificationStore: (selector: any) => selector(mockNotifications) }))
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: jest.fn() }
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, usePathname: () => '/my', useLocalSearchParams: () => ({}), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
 jest.mock('@/lib/outlink', () => ({ openOutlink: jest.fn().mockResolvedValue(undefined) }))
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, bottom: 24 }) }))
@@ -20,8 +22,6 @@ jest.mock('@/stores/themeStore', () => ({ useThemeStore: () => ({ isDark: false,
 jest.mock('@/hooks/useFavorites', () => ({ useFavoriteEvents: () => ({ events: [], refetch: mockRefresh }) }))
 jest.mock('@/stores/placeFavoriteStore', () => ({ usePlaceFavorites: () => ({ favoriteIds: [] }) }))
 jest.mock('@/hooks/useBoard', () => ({ useMyPosts: () => ({ posts: [], refetch: mockRefresh }), useMyComments: () => ({ comments: [], refetch: mockRefresh }) }))
-jest.mock('@/components/TopBar', () => () => null)
-jest.mock('@/components/BottomNav', () => () => null)
 jest.mock('@/components/AvatarPicker', () => () => null)
 jest.mock('@/components/AppSpinner', () => () => null)
 beforeEach(async () => {

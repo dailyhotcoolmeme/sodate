@@ -30,8 +30,12 @@ it('keeps all three details on external reviews and removes obsolete review entr
   expect(fs.existsSync(path.join(root, 'components/ReviewSheet.tsx'))).toBe(false)
   expect(fs.existsSync(path.join(root, 'components/ReviewCard.tsx'))).toBe(false)
 })
-it('uses the same public partnership page from My and settings', () => {
-  for (const file of ['app/my/index.tsx', 'app/settings.tsx']) {
-    expect(fs.readFileSync(path.join(root, file), 'utf8')).toContain('openOutlink(PARTNER_PAGE_URL)')
+it('keeps partnership in My and excludes the retired settings screen and entry', () => {
+  expect(fs.readFileSync(path.join(root, 'app/my/index.tsx'), 'utf8')).toContain('openOutlink(PARTNER_PAGE_URL)')
+  for (const file of ['app/settings.tsx', 'components/ProfileSheet.tsx', 'stores/profileSheetStore.ts']) {
+    expect(fs.existsSync(path.join(root, file))).toBe(false)
+  }
+  for (const file of [...allSources(path.join(root, 'app')), ...allSources(path.join(root, 'components'))]) {
+    expect(fs.readFileSync(file, 'utf8')).not.toMatch(/['\"]\/settings['\"]|name=\"settings\"|ProfileSheet/)
   }
 })

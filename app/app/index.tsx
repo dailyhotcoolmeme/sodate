@@ -99,7 +99,6 @@ export default function HomeScreen() {
     if (participationPrompt.visible) { setFortuneVisible(true); participationPrompt.dismiss() }
   }, [participationPrompt.visible])
   const { favoriteIds, toggle: toggleFavorite } = useFavorites()
-  // 내 정보(나이·성별) 시트는 전역(ProfileSheet, _layout)으로 이동 — 홈에서도 TopBar '내 정보'로 열림
   const [viewMode, setViewMode] = useState<'card' | 'list'>('list')
   const [showFab, setShowFab] = useState(false)
   const flatListRef = useRef<FlatList>(null)

@@ -20,7 +20,6 @@ import { usePushNotification } from '@/hooks/usePushNotification'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { initAppUpdateChecker } from '@/lib/appUpdates'
 import { useUpdateHold } from '@/hooks/useUpdateHold'
-import ProfileSheet from '@/components/ProfileSheet'
 import AppDialogHost from '@/components/AppDialogHost'
 import { useFonts } from 'expo-font'
 import { AppTypographyProvider } from '@/components/AppTypography'
@@ -173,7 +172,6 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="favorites/index" options={{ headerShown: false }} />
         <Stack.Screen name="alerts" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="privacy" options={{ headerShown: false }} />
         <Stack.Screen name="terms" options={{ headerShown: false }} />
         <Stack.Screen name="partner" options={{ headerShown: false }} />
@@ -183,8 +181,6 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
         />
       </Stack>
 
-      {/* 내 정보(나이·성별) 시트 — 전역 마운트. 어느 화면에서든 TopBar '내 정보'로 그 자리에서 열림 */}
-      <ProfileSheet />
       <AppDialogHost />
 
     </SafeAreaProvider>
