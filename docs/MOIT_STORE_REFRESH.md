@@ -471,3 +471,9 @@
 - iOS 네이티브 TextInput의 tintColor에 연결되는 selectionColor와 Android cursorColor를 기존 앱 강조색으로 지정했다. 입력 커서·텍스트 선택은 유지한다.
 - 실제 BoardComposer 웹 미리보기의 입력 중 라이트·다크 화면에서 테두리 없이 표시됨을 스크린샷으로 확인했다. 10개 관련 테스트 및 TypeScript 검사 통과. 실기기는 조작하지 않았다.
 - 증거: `/Users/ourmine/dev/sodate-builds/2026-12-11-composer-no-focus-border/`. Android·iOS OTA를 함께 반영한다.
+
+### 포커스 테두리 제거 OTA 검증 완료
+- 소스 커밋: `b382cd900549c3d8662cc89efdebb658f612b42a`.
+- ios: 그룹 `488e0016-baab-40a6-a85b-58fbf7f27c81`, 업데이트 `01a262f0-1ffd-78be-b36f-dd603303dd90`, 런타임 `1.3.0-moit2`.
+- android: 그룹 `bea84370-cb22-47ef-a6b2-4c48cf2eb3ac`, 업데이트 `01a262f0-1ffd-7642-b7fa-5d51fc8bf4d4`, 런타임 `1.3.0-moit3`.
+- 양쪽 production 응답 HTTP 200, 업데이트 ID·원격 번들 해시·로컬 내보내기 일치 확인. 상태: OTA 업로드됨. 실기기 확인·스토어 작업 없음.
