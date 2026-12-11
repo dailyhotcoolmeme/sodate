@@ -1,16 +1,19 @@
 import React from 'react'
 import { FlatList, Text } from 'react-native'
+import { useFortuneStore } from '../stores/fortuneStore'
+import { fortuneDay } from '../lib/loveFortune'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { render, fireEvent, act } from '@testing-library/react-native'
 import HomeScreen from '../app/index'
-let mockLocked=true,mockCount=8,mockHasMore=true
+let mockLocked=true,mockCount=8,mockHasMore=true,mockRealGate=false
 const mockLoadMore=jest.fn(),mockNoop=jest.fn()
-jest.mock('expo-router',()=>({useRouter:()=>({push:mockNoop,setParams:mockNoop}),useLocalSearchParams:()=>({})}))
+jest.mock('expo-router',()=>({useRouter:()=>({push:mockNoop,setParams:mockNoop}),useLocalSearchParams:()=>({}),useFocusEffect:(effect:any)=>require('react').useEffect(effect,[effect])}))
 jest.mock('react-native-safe-area-context',()=>({useSafeAreaInsets:()=>({top:0,bottom:24})}))
 jest.mock('react-native-keyboard-controller',()=>({KeyboardAwareScrollView:require('react-native').ScrollView}))
 jest.mock('@expo/vector-icons',()=>({Ionicons:'Icon'}))
 jest.mock('expo-image',()=>({Image:'Image'}))
 jest.mock('@/hooks/useEvents',()=>({useEvents:()=>({events:Array.from({length:mockCount},(_,i)=>({id:String(i),title:`일정${i+1}`})),loading:false,loadingMore:false,error:null,hasMore:mockHasMore,refetch:mockNoop,loadMore:mockLoadMore})}))
-jest.mock('@/hooks/useParticipationGate',()=>({useParticipationGate:()=>({card:mockLocked?null:{score:82},status:null,locked:mockLocked,loading:false,error:'',refresh:mockNoop,vote:mockNoop,posted:mockNoop})}))
+jest.mock('@/hooks/useParticipationGate',()=>({useParticipationGate:()=>mockRealGate?jest.requireActual('../hooks/useParticipationGate').useParticipationGate():({card:mockLocked?null:{score:82},status:null,locked:mockLocked,loading:false,error:'',refresh:mockNoop,vote:mockNoop,posted:mockNoop})}))
 jest.mock('@/hooks/useFilter',()=>({useFilter:()=>({regions:[],themes:[],hashtags:[],ageGroups:[],days:[],timeSlots:[],companies:[],regionLabels:[],ageGroupLabels:[],activeFilterCount:0,toggleRegion:mockNoop,setRegionsBulk:mockNoop,toggleTheme:mockNoop,toggleHashtag:mockNoop,toggleAgeGroup:mockNoop,toggleDay:mockNoop,toggleTimeSlot:mockNoop,toggleCompany:mockNoop,resetFilters:mockNoop})}))
 jest.mock('@/stores/filterStore',()=>({useFilterStore:()=>({sortBy:'date',setSortBy:mockNoop,excludeClosed:false,setExcludeClosed:mockNoop}),useFilterHydrated:()=>true}))
 jest.mock('@/stores/profileStore',()=>({useProfileStore:()=>({})}))
@@ -37,7 +40,7 @@ jest.mock('@/components/AdListItem',()=>()=>{const{Text}=require('react-native')
 jest.mock('@/components/ParticipationPopup',()=>({visible,onClose}:any)=>{const{Text,View}=require('react-native');return visible?<View testID="popup"><Text onPress={onClose}>닫기</Text></View>:null})
 const scroll=(y:number)=>({nativeEvent:{contentOffset:{y},layoutMeasurement:{height:600},contentSize:{height:1000}}})
 const touch=(y:number)=>({nativeEvent:{pageY:y}})
-beforeEach(()=>{mockLocked=true;mockCount=8;mockHasMore=true;jest.clearAllMocks();jest.useFakeTimers()})
+beforeEach(()=>{mockRealGate=false;mockLocked=true;mockCount=8;mockHasMore=true;jest.clearAllMocks();jest.useFakeTimers()})
 afterEach(()=>{act(()=>jest.runOnlyPendingTimers());jest.useRealTimers()})
 it('keeps the feed free of inline cards and waits for an intentional forward gesture',()=>{
  const screen=render(<HomeScreen/>),list=screen.UNSAFE_getByType(FlatList);expect(screen.getAllByTestId('event')).toHaveLength(4);expect(screen.queryByText('일정5')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull();expect(screen.queryByTestId('home-community')).toBeNull();expect(screen.getAllByTestId('ad').length).toBeGreaterThan(0)
@@ -56,12 +59,13 @@ it('does not gate complete short results, and fetches enough matches to reach fo
  mockCount=3;mockHasMore=true;screen.rerender(<HomeScreen/>);fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1)
 })
 
-it('opens fortune above the first event before lookup without counting it as an event',()=>{
+it('hides the header entry before today lookup while preserving the normal scroll prompt',()=>{
  const screen=render(<HomeScreen/>), list=screen.UNSAFE_getByType(FlatList)
  expect(screen.getAllByTestId('event')).toHaveLength(4)
  expect(list.props.data[0]).toMatchObject({type:'event'})
- expect(list.props.ListHeaderComponent.props.children[1].props.score).toBeUndefined()
- fireEvent.press(screen.getByLabelText('오늘의 연애운 열기'));expect(screen.getByTestId('popup')).toBeTruthy()
+ expect(screen.queryByLabelText('오늘의 연애운 열기')).toBeNull()
+ expect(screen.queryByText(/오늘 연애운 .*점 · 다시 보기/)).toBeNull()
+ expect(screen.getByLabelText('연애운 조회하고 더 보기')).toBeTruthy()
 })
 
 it('keeps the fortune result popup open when a successful lookup unlocks the list',()=>{
@@ -77,4 +81,25 @@ it('places reopen in the header, preserves ads, and opens the result without loc
  expect(list.props.ListHeaderComponent.props.children[1].props.score).toBe(82)
  fireEvent.press(screen.getByLabelText('오늘 연애운 82점 다시 보기'));expect(screen.getByTestId('popup')).toBeTruthy();expect(screen.getAllByTestId('event')).toHaveLength(8)
  fireEvent.press(screen.getByText('닫기'));fireEvent(list,'endReached');expect(screen.queryByTestId('popup')).toBeNull()
+})
+
+it('shows the feed entry only after a successful daily lookup and hides it at Korean midnight',async()=>{
+ mockRealGate=true;jest.setSystemTime(new Date('2026-12-10T14:59:40Z'));await AsyncStorage.clear()
+ const profile:any={birthday:'1996-05-21',gender:'male',calendar:'solar',leapMonth:false,birthTime:null,region:null}
+ useFortuneStore.setState({profile,viewedDay:'2026-12-09',loaded:true,error:''})
+ const screen=render(<HomeScreen/>);await act(async()=>{})
+ expect(screen.queryByText(/오늘 연애운 .*점 · 다시 보기/)).toBeNull()
+ let first:any;await act(async()=>{first=await useFortuneStore.getState().view(profile)})
+ expect(screen.getByLabelText(`오늘 연애운 ${first.score}점 다시 보기`)).toBeTruthy()
+ expect(screen.getAllByTestId('event')).toHaveLength(8)
+ await act(async()=>{jest.advanceTimersByTime(20001)})
+ expect(fortuneDay()).toBe('2026-12-11')
+ expect(screen.queryByText(/오늘 연애운 .*점 · 다시 보기/)).toBeNull()
+ expect(screen.getAllByTestId('event')).toHaveLength(4)
+ expect(useFortuneStore.getState().profile).toEqual(profile)
+ screen.unmount()
+ const reopened=render(<HomeScreen/>);await act(async()=>{})
+ expect(reopened.queryByText(/오늘 연애운 .*점 · 다시 보기/)).toBeNull()
+ let second:any;await act(async()=>{second=await useFortuneStore.getState().view(profile)})
+ expect(second.date).toBe('2026-12-11');expect(reopened.getByLabelText(`오늘 연애운 ${second.score}점 다시 보기`)).toBeTruthy()
 })

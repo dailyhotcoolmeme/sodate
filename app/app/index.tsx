@@ -897,7 +897,7 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
-          ListHeaderComponent={<View><BannerCarousel menu="dating" /><FortuneReopenRow score={participation.card?.score} onPress={() => setFortuneVisible(true)} /></View>}
+          ListHeaderComponent={<View><BannerCarousel menu="dating" />{!participation.locked && participation.card && <FortuneReopenRow score={participation.card.score} onPress={() => setFortuneVisible(true)} />}</View>}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponent={
             gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="연애운 조회하고 더 보기"

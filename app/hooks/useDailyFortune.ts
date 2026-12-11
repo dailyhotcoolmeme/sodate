@@ -14,8 +14,10 @@ export function useDailyFortune() {
   useEffect(() => {
     const listener = AppState.addEventListener('change', value => { if (value === 'active') refresh() })
     const tick = setInterval(refresh, 30000)
-    return () => { listener.remove(); clearInterval(tick) }
-  }, [refresh])
+    const midnight = Date.parse(`${fortuneDay()}T00:00:00+09:00`) + 86400000
+    const rollover = setTimeout(refresh, Math.max(1, midnight - Date.now() + 1))
+    return () => { listener.remove(); clearInterval(tick); clearTimeout(rollover) }
+  }, [refresh, day])
   const result = useMemo(() => {
     if (!state.loaded || !state.profile || state.viewedDay !== today) return { card: null, calculationError: '' }
     try { return { card: calculateLoveFortune(state.profile, today), calculationError: '' } }

@@ -91,7 +91,7 @@ export default function ParticipationPopup({ visible, onClose, continueToHome = 
   const footer = footerAction ? <View style={{ gap: 8 }}>{!!displayError && <Text accessibilityRole="alert" style={{ color: colors.error, fontSize: 13 }}>{displayError}</Text>}{footerAction}</View> : undefined
   return <AppPopup visible={visible} title="오늘의 연애운" scroll busy={busy} onClose={onClose} onDismiss={finishDismiss}
     footer={footer}
-    headerActions={fortune.card && !editing ? <TouchableOpacity accessibilityRole="button" onPress={() => { setEditing(true); setError('') }} disabled={busy} style={[s.editPill, { backgroundColor: colors.surfaceHigh }]}><Text style={{ color: colors.textSecondary, fontSize: 13 }}>다시보기</Text></TouchableOpacity> : undefined}>
+    headerActions={fortune.card && !editing ? <TouchableOpacity accessibilityRole="button" onPress={() => { setEditing(true); setError('') }} disabled={busy} style={[s.editPill, { backgroundColor: colors.primary }]}><Text style={{ color: '#fff', fontSize: 13 }}>다시보기</Text></TouchableOpacity> : undefined}>
     {!fortune.loaded ? <View style={s.pending}>{fortune.error ? <><Text style={{ color: colors.error }}>{fortune.error}</Text><TouchableOpacity onPress={() => { void fortune.hydrate() }} style={s.retry}><Text style={{ color: colors.primaryDark }}>다시 불러오기</Text></TouchableOpacity>
       <TouchableOpacity onPress={() => setEditing(true)} style={s.retry}><Text style={{ color: colors.textSecondary }}>다시 입력</Text></TouchableOpacity>
       {editing && <FortuneProfileForm ref={form} profile={null} busy={busy} onSave={save} onError={setError} />}</> : <AppSpinner />}</View>
