@@ -54,6 +54,7 @@ import ParticipationPopup from '@/components/ParticipationPopup'
 import { useScrollParticipationPrompt } from '@/hooks/useScrollParticipationPrompt'
 import { FREE_EVENT_COUNT, koreaDay } from '@/lib/participation'
 import FortuneReopenRow from '@/components/FortuneReopenRow'
+import FortuneGateFooter from '@/components/FortuneGateFooter'
 
 type SortOption = { id: FilterState['sortBy']; label: string }
 const SORT_OPTIONS: SortOption[] = [
@@ -899,11 +900,9 @@ export default function HomeScreen() {
           }
           ListHeaderComponent={<View><BannerCarousel menu="dating" />{!participation.locked && participation.card && <FortuneReopenRow score={participation.card.score} onPress={() => setFortuneVisible(true)} />}</View>}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
+          ListFooterComponentStyle={gateVisible ? { flexGrow: 1 } : undefined}
           ListFooterComponent={
-            gateVisible ? <TouchableOpacity onPress={participationPrompt.open} accessibilityRole="button" accessibilityLabel="연애운 조회하고 더 보기"
-              style={{ alignItems: 'center', paddingVertical: 18, gap: 4 }}>
-              <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '600' }}>연애운 조회하고 더 보기</Text>
-            </TouchableOpacity> : loadingMore ? (
+            gateVisible ? <FortuneGateFooter onPress={participationPrompt.open} /> : loadingMore ? (
               <View style={{ paddingVertical: 24 }}>
                 <AppSpinner size={28} />
               </View>
@@ -911,7 +910,7 @@ export default function HomeScreen() {
           }
           onEndReached={() => { participationPrompt.onEndReached(); if (!participation.locked || events.length <= FREE_EVENT_COUNT) loadMore() }}
           onEndReachedThreshold={0.5}
-          contentContainerStyle={{ paddingTop: 6, paddingBottom: insets.bottom + 16 }}
+          contentContainerStyle={{ paddingTop: 6, paddingBottom: gateVisible ? 16 : insets.bottom + 16, flexGrow: gateVisible ? 1 : undefined }}
           showsVerticalScrollIndicator={true}
           indicatorStyle={isDark ? 'white' : 'black'}
         />
