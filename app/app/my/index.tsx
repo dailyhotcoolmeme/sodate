@@ -6,7 +6,6 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Switch, Linking, Modal,
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import TopBar from '@/components/TopBar'
 import FortuneCredits from '@/components/FortuneCredits'
 import ParticipationPopup from '@/components/ParticipationPopup'
@@ -63,7 +62,6 @@ function Row({
 
 export default function MyScreen() {
   const colors = useColors()
-  const insets = useSafeAreaInsets()
   const styles = useMemo(() => makeStyles(colors), [colors])
   const router = useRouter()
   const { isDark, toggle } = useThemeStore()
@@ -161,7 +159,7 @@ export default function MyScreen() {
       <TopBar />
       <ScrollView
         style={{ flex: 1 }} showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: 8 }}
       >
         {/* 프로필 요약 — 닉네임·나이·성별 어느 줄을 눌러도 같은 '프로필 설정' 팝업이 열린다. */}
         <View style={styles.profile}>
