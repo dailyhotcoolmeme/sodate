@@ -1,0 +1,135 @@
+{
+  "app_version": "1.3.0",
+  "source_commit": "acd5b8d",
+  "ios_build": "35",
+  "android_version_code": 30,
+  "scope": [
+    "First-post terms link distinct from agree-and-post button",
+    "Remove unrequested fortune opt-in UI while recording four requested input fields",
+    "Correct screenshot display order"
+  ],
+  "screenshot_order": [
+    "01-dating.png",
+    "02-filter.png",
+    "03-socialing.png",
+    "04-honsul.png",
+    "05-community.png"
+  ],
+  "google": {
+    "api_commit_accepted": true,
+    "production_track_version_codes": [
+      "30"
+    ],
+    "console_state": "Automatic checks before review",
+    "automatic_release": true,
+    "countries": [
+      "KR"
+    ],
+    "persisted_order_verified": true,
+    "pre_review_checks_progress_percent": 45,
+    "pre_review_checks_remaining_ui": "Up to 8 minutes",
+    "status": "Production submission accepted; automatic checks before review",
+    "old_public_order_was": [
+      "04-honsul.png",
+      "02-filter.png",
+      "03-socialing.png",
+      "05-community.png",
+      "01-dating.png"
+    ]
+  },
+  "apple": {
+    "upload_succeeded": true,
+    "processing": "VALID",
+    "formal_submission_replaced": true,
+    "automatic_release": "AFTER_APPROVAL",
+    "countries": [
+      "KOR"
+    ],
+    "state": "WAITING_FOR_REVIEW",
+    "submission_id": "8d4349d4-d370-4a8e-be23-963556a2abbf",
+    "build_id": "07575a31-a3d9-41f4-a33f-7f15cbc02fbb",
+    "submitted_date_utc": "2026-12-11T15:43:37.074Z",
+    "screenshot_sets": [
+      {
+        "display": "APP_IPHONE_61",
+        "order": [
+          "01-dating.png",
+          "02-filter.png",
+          "03-socialing.png",
+          "04-honsul.png",
+          "05-community.png"
+        ]
+      },
+      {
+        "display": "APP_IPHONE_67",
+        "order": [
+          "01-dating.png",
+          "02-filter.png",
+          "03-socialing.png",
+          "04-honsul.png",
+          "05-community.png"
+        ]
+      },
+      {
+        "display": "APP_IPAD_PRO_3GEN_129",
+        "order": [
+          "01-dating.png",
+          "02-filter.png",
+          "03-socialing.png",
+          "04-honsul.png",
+          "05-community.png"
+        ]
+      }
+    ]
+  },
+  "verification": {
+    "ios_embedded_bundle": {
+      "version": "1.3.0",
+      "build": "35",
+      "bundle": "com.sodate.app",
+      "runtime": "1.3.0-moit2",
+      "channel": {
+        "expo-channel-name": "production"
+      },
+      "checks": {
+        "이용약관 보기": true,
+        "fortune_view": true,
+        "birthday_calendar": true,
+        "birth_region": true,
+        "이용자 정보 기록 동의": false,
+        "fortune-profile-2026-12-11-v1": false,
+        "profileRecording": false
+      }
+    },
+    "android_embedded_bundle": {
+      "이용약관 보기": true,
+      "fortune_view": true,
+      "birthday_calendar": true,
+      "birth_region": true,
+      "이용자 정보 기록 동의": false,
+      "fortune-profile-2026-12-11-v1": false,
+      "profileRecording": false
+    },
+    "android_manifest": {
+      "versionCode": "30",
+      "versionName": "1.3.0",
+      "package": "com.ourmine.sodate",
+      "sameUploadCertificate": true
+    },
+    "ios_export": {
+      "file": "sogaetingmoa-1.3.0-35-store.ipa",
+      "bytes": 28347558,
+      "sha256": "8506ff498224cdfed33740c7ea86b52ff92c0514012a09726d4ca40cd94e48c9",
+      "build": "35"
+    },
+    "tests": {
+      "suites": 42,
+      "tests": 238,
+      "result": "passed before binary rebuild"
+    },
+    "typecheck": "passed",
+    "physical_devices_used": false,
+    "google_bundle_sha256": "49fc67b3e363463e4b4101ea39250acf5fcf70632a779946bf413068de4b4b18"
+  },
+  "artifact_directory": "/Users/ourmine/dev/sodate-builds/2026-12-12-store-popup-release"
+}
