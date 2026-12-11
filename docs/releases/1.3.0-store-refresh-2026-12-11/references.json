@@ -1,0 +1,44 @@
+[
+  {
+    "id": "munto",
+    "name": "1. 문토",
+    "description": "큰 제목 + 실제 목록 화면을 크게 보여주는 구성",
+    "source": "https://apps.apple.com/kr/app/%EB%AC%B8%ED%86%A0-%EC%86%8C%EB%AA%A8%EC%9E%84-%EC%B7%A8%EB%AF%B8-%EB%8F%99%ED%98%B8%ED%9A%8C-%EB%8F%99%EB%84%A4%EC%B9%9C%EA%B5%AC-%EC%9B%90%EB%8D%B0%EC%9D%B4%ED%81%B4%EB%9E%98%EC%8A%A4/id1535886772?uo=4",
+    "screen_numbers": [
+      1,
+      4
+    ],
+    "screens": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/06/b4/61/06b46185-8e83-a86e-cabb-ba5e79240ba7/6ed0754d-5a4d-4913-bc9f-87130e4fbf59_Apple_b1.png/392x696bb.png",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e7/ee/e3/e7eee344-470f-09d2-6565-5adb526db0d6/9f34d75e-c213-4107-9519-addc1e32d8d3_Apple_b4.png/392x696bb.png"
+    ]
+  },
+  {
+    "id": "sumone",
+    "name": "2. 썸원",
+    "description": "연한 배경 + 캐릭터를 보조로 활용하는 구성",
+    "source": "https://apps.apple.com/kr/app/%EC%8D%B8%EC%9B%90-sumone/id1469506430?uo=4",
+    "screen_numbers": [
+      3,
+      6
+    ],
+    "screens": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e3/b7/ab/e3b7aba6-e12d-79c5-3e52-9b97eb070e07/1242_2208_03_ko.png/392x696bb.png",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a3/a5/5e/a3a55ea7-4c1e-6ad8-f74a-82adb2645114/1242_2208_05_ko.png/392x696bb.png"
+    ]
+  },
+  {
+    "id": "everytime",
+    "name": "3. 에브리타임",
+    "description": "짧은 제목 + 화면 확대 위주의 담백한 구성",
+    "source": "https://apps.apple.com/kr/app/%EC%97%90%EB%B8%8C%EB%A6%AC%ED%83%80%EC%9E%84/id642416310?uo=4",
+    "screen_numbers": [
+      3,
+      4
+    ],
+    "screens": [
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0f/23/36/0f23367e-054b-525d-1080-89eb44132d2d/3590fee0-1c25-4250-8019-8fe9a1c33332_platform_U003dios2_U002c_page_U003d4.png/392x696bb.png",
+      "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5f/d4/31/5fd4318e-6063-67e1-f322-c85cf56ea9b1/5f71915e-0f45-4b71-ae3d-ebe64fa574c7_platform_U003dios2_U002c_page_U003d5.png/392x696bb.png"
+    ]
+  }
+]

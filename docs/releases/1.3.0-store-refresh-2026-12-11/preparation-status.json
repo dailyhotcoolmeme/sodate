@@ -1,0 +1,17 @@
+{
+  "status": "draft",
+  "copy_prepared": true,
+  "review_notes_ko_en_prepared": true,
+  "reference_images_reviewed": 6,
+  "reference_apps": [
+    "문토",
+    "썸원",
+    "에브리타임"
+  ],
+  "reference_preview": "https://sodate-admin.pages.dev/media/previews/20261211/store-reference-board.png",
+  "final_store_images_created": false,
+  "new_binary_built": false,
+  "console_metadata_changed": false,
+  "review_submitted": false,
+  "production_released": false
+}

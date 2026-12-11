@@ -1,0 +1,17 @@
+Review Notes — Sogaeting Moa 1.3.0 (preparation draft)
+
+No login, registration or demo credentials are required. This is an update to the existing Moit app with a new display name and refreshed community and daily love-fortune features. Dating-event discovery, social activities and solo-friendly bar listings remain available.
+
+The app opens on the dating-event list (the center heart tab). Event cards open native detail screens. The application button opens the organizer's external application page; this app does not process bookings or payments or match users to each other.
+
+After four dating-event cards, continuing to scroll opens the daily love-fortune sheet. Users can calculate today's fortune using their birth date and gender. Alternatively, closing the sheet offers a button leading to the community composer, where posting one public message also unlocks the remaining list. Only one option is needed per device per day. Birth-date input is therefore optional for using the overall app. The saved birth information and daily participation state are stored on the device.
+
+The Community tab contains asynchronous public posts and replies, not random live chat. The composer above the bottom navigation accepts text and emoji. Use the upward arrow to publish after accepting the posting terms on first use. The speech-bubble action opens replies; like and save actions are available. Each post's three-dot menu offers reporting and author blocking for other authors, and editing/deletion for the device's own posts. The My tab includes the block list.
+
+My > Today's Love Fortune reopens the feature. Birth date and gender are required for this calculation; birth time and Korean birth region are optional. Calendar and astrology calculations run locally. Birth information is not sent to our server, analytics or advertising. The Revisit control opens the information editor and allows deletion of saved information. Share Card opens the system share menu with the generated card image; birth details are not included.
+
+Location permission is requested for the optional nearby-bar sorting feature, and photo access for image attachments. Advertising remains present. Denying the iOS tracking request does not prevent use of the app.
+
+Support: admin@ourmine.co.kr
+
+This is a local draft. Final review notes will accompany the new locally built binary after the remaining branding and screenshot work is complete.

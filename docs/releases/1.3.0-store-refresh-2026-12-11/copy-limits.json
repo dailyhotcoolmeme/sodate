@@ -1,0 +1,42 @@
+[
+  {
+    "field": "iOS name",
+    "used": 22,
+    "limit": 30
+  },
+  {
+    "field": "iOS subtitle",
+    "used": 17,
+    "limit": 30
+  },
+  {
+    "field": "iOS promo",
+    "used": 83,
+    "limit": 170
+  },
+  {
+    "field": "iOS keywords UTF-8",
+    "used": 79,
+    "limit": 100
+  },
+  {
+    "field": "iOS description",
+    "used": 868,
+    "limit": 4000
+  },
+  {
+    "field": "Play title",
+    "used": 22,
+    "limit": 30
+  },
+  {
+    "field": "Play short",
+    "used": 38,
+    "limit": 80
+  },
+  {
+    "field": "Play description",
+    "used": 868,
+    "limit": 4000
+  }
+]

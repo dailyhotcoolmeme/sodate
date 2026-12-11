@@ -1,3 +1,5 @@
+> **과거 심사 안내 보관본.** 현재 소개팅모아 1.3.0 준비본은 [review-notes-ko.txt](releases/1.3.0-store-refresh-2026-12-11/review-notes-ko.txt) / [review-notes-en.txt](releases/1.3.0-store-refresh-2026-12-11/review-notes-en.txt)를 사용합니다. 아래 옛 글쓰기 버튼·메뉴 경로는 현재 앱과 다릅니다.
+
 # 앱 심사 노트 (App Review Information → Notes)
 
 > 이전 회신의 문제: 기능을 나열만 하고 "어디를 눌러라"가 없었다. 심사자는 눌러보지 않은
