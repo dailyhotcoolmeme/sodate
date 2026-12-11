@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { openOutlink } from '@/lib/outlink'
 import { useColors } from '@/hooks/useColors'
-import ReviewCard from '@/components/ReviewCard'
 import type { ReviewRow } from '@/lib/supabase'
 import type { AppColors } from '@/constants/colors'
 
@@ -23,56 +22,38 @@ function cleanText(text: string): string {
     .trim()
 }
 
-type TabKey = 'user' | 'blog' | 'instagram' | 'youtube'
+type TabKey = 'blog' | 'instagram' | 'youtube'
 
 interface Props {
   reviews: ReviewRow[]
-  myReviewIds: string[]
-  onEdit: (review: ReviewRow) => void
-  onDelete: (review: ReviewRow) => void
-  onReport: (review: ReviewRow) => void
 }
 
-export default function ReviewSection({ reviews, myReviewIds, onEdit, onDelete, onReport }: Props) {
+export default function ReviewSection({ reviews }: Props) {
   const colors = useColors()
-
-  const userReviews = useMemo(() => reviews.filter((r) => r.source === 'user').sort(byNewest), [reviews])
   const blogReviews = useMemo(() => reviews.filter((r) => r.source === 'naver_blog').sort(byNewest), [reviews])
   const instaReviews = useMemo(() => reviews.filter((r) => r.source === 'instagram').sort(byNewest), [reviews])
   const youtubeReviews = useMemo(() => reviews.filter((r) => r.source === 'youtube').sort(byNewest), [reviews])
 
-  // 모잇 탭은 항상 표시(0개여도). 나머지 출처는 있을 때만.
+  // 외부 출처만 표시한다. 직접 작성 후기와 작성·관리 UI는 제공하지 않는다.
   const tabs = useMemo(() => {
-    const list: { key: TabKey; label: string; count: number }[] = [
-      { key: 'user', label: '모잇', count: userReviews.length },
-    ]
+    const list: { key: TabKey; label: string; count: number }[] = []
     if (blogReviews.length > 0) list.push({ key: 'blog', label: '블로그', count: blogReviews.length })
     if (instaReviews.length > 0) list.push({ key: 'instagram', label: '인스타', count: instaReviews.length })
     if (youtubeReviews.length > 0) list.push({ key: 'youtube', label: '유튜브', count: youtubeReviews.length })
     return list
-  }, [userReviews.length, blogReviews.length, instaReviews.length, youtubeReviews.length])
+  }, [blogReviews.length, instaReviews.length, youtubeReviews.length])
 
-  const [activeTab, setActiveTab] = useState<TabKey>('user')
-  const currentTab: TabKey = tabs.some((t) => t.key === activeTab) ? activeTab : 'user'
-
-  const avgRating = useMemo(() => {
-    const rated = userReviews.filter((r) => typeof r.rating === 'number' && r.rating! > 0)
-    if (rated.length === 0) return null
-    const sum = rated.reduce((acc, r) => acc + (r.rating ?? 0), 0)
-    return Math.round((sum / rated.length) * 10) / 10
-  }, [userReviews])
+  const [activeTab, setActiveTab] = useState<TabKey>('blog')
+  const currentTab = tabs.some((t) => t.key === activeTab) ? activeTab : tabs[0]?.key
 
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   return (
     <View style={styles.section}>
-      {/* 별점 평균(사용자 후기 있을 때만). 총 개수는 탭 라벨에 표시하므로 생략 */}
-      {avgRating !== null && (
-        <View style={styles.summaryRow}>
-          <Ionicons name="star" size={18} color="#FFB800" />
-          <Text style={styles.avgText}>{avgRating.toFixed(1)}</Text>
-        </View>
-      )}
+      {!tabs.length && <View style={styles.emptyBox}>
+        <Ionicons name="link-outline" size={30} color={colors.textTertiary} />
+        <Text style={styles.emptyTitle}>등록된 외부 후기가 없습니다</Text>
+      </View>}
 
       {/* 책갈피 탭 — 가로 균등분할 */}
       <View style={styles.tabRow}>
@@ -99,30 +80,6 @@ export default function ReviewSection({ reviews, myReviewIds, onEdit, onDelete, 
       </View>
 
       {/* 탭별 내용 */}
-      {currentTab === 'user' && (
-        userReviews.length > 0 ? (
-          <View style={styles.userList}>
-            {userReviews.map((review) => (
-              <ReviewCard
-                key={review.id}
-                review={review}
-                isMine={myReviewIds.includes(review.id)}
-                hideSourceBadge
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onReport={onReport}
-              />
-            ))}
-          </View>
-        ) : (
-          <View style={styles.emptyBox}>
-            <Ionicons name="chatbubble-ellipses-outline" size={30} color={colors.textTertiary} />
-            <Text style={styles.emptyTitle}>아직 모잇 후기가 없어요</Text>
-            <Text style={styles.emptySub}>이 업체에 다녀오셨다면 첫 후기를 남겨보세요!</Text>
-          </View>
-        )
-      )}
-
       {currentTab === 'blog' &&
         blogReviews.map((r) => (
           <ReviewListRow key={r.id} review={r} sourceLabel="네이버 블로그" icon="logo-rss" styles={styles} colors={colors} />

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useUpdateHold } from '@/hooks/useUpdateHold'
 import { Modal, type ModalProps, type StyleProp, type ViewStyle } from 'react-native'
 import { dismissAppAlert, useAppAlertStore } from '@/lib/appAlert'
 import AppDialogHost from './AppDialogHost'
@@ -12,6 +13,7 @@ export default function AppPopup({ visible, onClose, onDismiss, children, cardSt
   cardStyle?: StyleProp<ViewStyle>; busy?: boolean; backdropLabel?: string; animationType?: ModalProps['animationType']
   title?: string; footer?: React.ReactNode; headerActions?: React.ReactNode; onShow?: ModalProps['onShow']; cancelText?: string; scroll?: boolean; unifiedListDrag?: boolean
 }) {
+  useUpdateHold(visible)
   const [host] = useState(() => `popup-${++nextPopup}`)
   const underlayHidden = useAppAlertStore(s => s.current?.host === host)
   const close = () => { if (!dismissAppAlert(host) && !busy) onClose() }

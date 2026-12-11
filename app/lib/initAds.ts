@@ -27,6 +27,13 @@ function waitUntilActive(timeoutMs = 5000): Promise<void> {
 // ⚠️ Info.plist의 NSUserTrackingUsageDescription만 있고 ATT 요청이 실제로 안 돌면,
 //    App Store 개인정보 라벨의 "추적 사용" 선언과 바이너리가 어긋나 심사에서 걸린다.
 let started = false
+let finishInitialization: () => void
+let failInitialization: (error: unknown) => void
+const initialized = new Promise<void>((resolve, reject) => { finishInitialization = resolve; failInitialization = reject })
+void initialized.catch(() => {})
+
+/** 온보딩 이후 권한 처리와 SDK 초기화를 마친 다음에만 광고를 요청한다. */
+export function initializeDatingAds(): Promise<void> { return initialized }
 
 export async function runPostOnboardingSetup(): Promise<void> {
   if (started) return
@@ -68,7 +75,7 @@ export async function runPostOnboardingSetup(): Promise<void> {
   // Google Play is enabled" 다이얼로그를 띄운다(우리 JS 로는 못 막는 네이티브 팝업).
   // 첫 화면이 뜨고 광고가 실제로 필요해지기 전까지 몇 초 여유를 주면 Play Services 가
   // 준비돼 이 충돌이 크게 줄어든다. 광고는 목록을 스크롤해야 자리가 나오므로 지연돼도 무방.
-  setTimeout(() => { mobileAds().initialize().catch(() => {}) }, 4000)
+  setTimeout(() => { mobileAds().initialize().then(() => finishInitialization(), failInitialization) }, 4000)
 }
 
 /** @deprecated 이름만 남긴 하위호환. runPostOnboardingSetup을 쓸 것. */

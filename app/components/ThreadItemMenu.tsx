@@ -106,7 +106,7 @@ export default function ThreadItemMenu({ target, onClose, onChanged, onRemoved }
         {!!error && <Text accessibilityRole="alert" style={[s.description, { color: colors.error }]}>{error}</Text>}
       </>}
     </AppPopup>
-    {!!reportTarget && <ReportSheet visible reviewId={null} board={reportTarget}
+    {!!reportTarget && <ReportSheet visible board={reportTarget}
       onClose={onClose} onReported={onChanged} />}
   </>
 }

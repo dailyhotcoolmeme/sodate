@@ -4,8 +4,6 @@ import React, { useRef, useEffect, useState, useMemo } from 'react'
 import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/hooks/useColors'
-import { reportReview } from '@/lib/reviews'
-import { reportPlaceReview } from '@/lib/placeReviews'
 import { report as reportBoard } from '@/lib/board'
 
 // 시중 표준 신고 사유 + 기타(직접 입력)
@@ -16,21 +14,12 @@ const DETAIL_MAX = 200
 interface Props {
   visible: boolean
   onClose: () => void
-  reviewId: string | null
-  /**
-   * 게시판에서 쓸 때 지정한다. 주면 후기가 아니라 이쪽으로 신고가 간다.
-   * 사유 목록·화면 구조는 후기와 똑같이 두고, 제목·안내문의 대상 이름만
-   * 신고 대상에 맞게 바꾼다(2026-08-01 — "후기 신고"로 고정돼 있던 걸 지적받아 고침).
-   */
-  /** 'content' = 첨부(사진+유튜브 링크 등) 전체를 한꺼번에 신고 — 2026-08-13 일반화. */
-  board?: { type: 'post' | 'comment' | 'content'; id: string } | null
-  /** 혼술바(매장) 후기 신고면 true — reviews Edge Function 대신 place_reviews RPC로 보낸다. */
-  placeReview?: boolean
+  board: { type: 'post' | 'comment' | 'content'; id: string }
   /** 신고 완료 시 호출 (already: 이미 신고한 대상 여부) */
   onReported?: (already: boolean) => void
 }
 
-export default function ReportSheet({ visible, onClose, reviewId, board, placeReview, onReported }: Props) {
+export default function ReportSheet({ visible, onClose, board, onReported }: Props) {
   const colors = useColors()
 
   const submittingRef = useRef(false)
@@ -63,26 +52,18 @@ export default function ReportSheet({ visible, onClose, reviewId, board, placeRe
   const isEtc = selected !== null && REASONS[selected] === ETC
   const detailTrim = detail.trim()
   const canSubmit = selected !== null && (!isEtc || detailTrim.length >= 2) && !submitting
-  // 화면 구조·사유 목록은 후기와 게시판이 똑같이 쓰지만, 제목·안내문에 들어가는
-  // 대상 이름은 실제 신고 대상에 맞게 보여준다 — 게시글을 신고하는데 "후기"라고
-  // 뜨면 헷갈린다(오너 지적, 2026-08-01: 제목만 고쳤다가 안내문에 "후기"가 남아있던
-  // 걸 또 지적받아 여기서 같이 뺐다).
-  const subject = !board ? '후기'
-    : board.type === 'comment' ? '댓글'
-    : board.type === 'content' ? '첨부'
-    : '게시글'
+  const subject = board.type === 'comment' ? '댓글' : board.type === 'content' ? '첨부' : '게시글'
   const sheetTitle = `${subject} 신고`
 
   const handleSubmit = async () => {
-    if (submittingRef.current || (!reviewId && !board)) return
+    if (submittingRef.current || !board) return
     if (selected === null) { setError('신고 사유를 선택해주세요.'); return }
     if (isEtc && detailTrim.length < 2) { setError('기타 사유를 2자 이상 입력해주세요.'); return }
     submittingRef.current = true
     setSubmitting(true); setError(null)
     try {
       const reason = isEtc ? detailTrim : REASONS[selected]
-      const result = board ? await reportBoard(board.type, board.id, reason)
-        : placeReview ? await reportPlaceReview(reviewId!) : await reportReview(reviewId!, reason)
+      const result = await reportBoard(board.type, board.id, reason)
       if ('error' in result) { setError(result.error); return }
       setSuccess({ already: ('already' in result && result.already) === true })
     } catch { setError('연결을 확인하고 다시 시도해주세요') }

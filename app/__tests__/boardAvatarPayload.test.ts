@@ -18,6 +18,30 @@ beforeEach(() => {
   ;(getOrCreateToken as jest.Mock).mockResolvedValue(token)
   ;(supabase.functions.invoke as jest.Mock).mockResolvedValue({ data: { post: { id: 'post-new' }, comment: { id: 'comment-new' } }, error: null })
 })
+it('retries a lost create response once with the same ownership, content and avatar', async () => {
+  jest.useFakeTimers()
+  try {
+    ;(supabase.functions.invoke as jest.Mock).mockResolvedValueOnce({ data: null, error: { name: 'FunctionsFetchError', message: 'Failed to send a request' } })
+    const pending = createPost({ nickname: '작성자', title: '제목', content: '본문' })
+    await jest.runAllTimersAsync()
+    expect(await pending).toEqual({ id: 'post-new' })
+    const calls = (supabase.functions.invoke as jest.Mock).mock.calls
+    expect(calls).toHaveLength(2)
+    expect(calls[1]).toEqual(calls[0])
+    expect(addMyPostId).toHaveBeenCalledTimes(1)
+  } finally { jest.useRealTimers() }
+})
+it('does not retry a lost toggle response because that could undo a vote or scrap', async () => {
+  ;(supabase.functions.invoke as jest.Mock).mockResolvedValue({ data: null, error: { name: 'FunctionsFetchError', message: 'Network request failed' } })
+  expect(await vote('p', 1)).toEqual({ error: expect.stringContaining('연결') })
+  expect(await toggleScrap('p')).toEqual({ error: expect.stringContaining('연결') })
+  expect(supabase.functions.invoke).toHaveBeenCalledTimes(2)
+})
+it('preserves server validation errors without retrying them', async () => {
+  ;(supabase.functions.invoke as jest.Mock).mockResolvedValue({ data: { error: '입력 내용을 확인해주세요' }, error: { context: {}, message: 'HTTP 400' } })
+  expect(await createComment({ postId: 'p', nickname: '작성자', content: '내용' })).toEqual({ error: '입력 내용을 확인해주세요' })
+  expect(supabase.functions.invoke).toHaveBeenCalledTimes(1)
+})
 it.each(['bitti_26', 'bitti_30'])('uses the selected %s for both new posts and comments without losing ownership or comment options', async (id) => {
   mockAvatarId = id
   expect(await createPost({ nickname: '작성자', title: '제목', content: '<p>본문</p>' })).toEqual({ id: 'post-new' })

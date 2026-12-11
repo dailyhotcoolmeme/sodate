@@ -1,8 +1,10 @@
 import { Text } from '@/components/AppTypography'
+import { initializeDatingAds } from '@/lib/initAds'
 import React, { useEffect, useMemo, useState } from 'react'
 import { View, StyleSheet, Platform, Dimensions } from 'react-native'
 import {
   NativeAd,
+  NativeAdEventType,
   NativeAdView,
   NativeAsset,
   NativeAssetType,
@@ -37,6 +39,18 @@ export default function AdListItem({ slot = 'feed', variant = 'thumb', adUnitId 
   const [ad, setAd] = useState<NativeAd | null>(null)
 
   useEffect(() => {
+    if (!ad) return
+    const subscription = ad.addAdEventListener(NativeAdEventType.IMPRESSION, () => {
+      void track('ad_impression', { properties: { slot, variant, unit: adUnitId ?? getFeedNativeAdUnitId() } })
+    })
+    return () => subscription.remove()
+  }, [ad, slot, variant, adUnitId])
+
+  const recordLayout = (width: number, height: number) => {
+    void track('ad_layout', { properties: { slot, variant, width: Math.round(width), height: Math.round(height) } })
+  }
+
+  useEffect(() => {
     let mounted = true
     let owned: NativeAd | null = null
     const unitId = adUnitId ?? getFeedNativeAdUnitId()
@@ -49,7 +63,7 @@ export default function AdListItem({ slot = 'feed', variant = 'thumb', adUnitId 
       setAd(pooled)
     } else {
       // 세션 시작 직후 등 풀이 아직 안 찼으면 그 자리에서 즉석 요청(예전 방식)으로 폴백.
-      NativeAd.createForAdRequest(unitId)
+      initializeDatingAds().then(() => NativeAd.createForAdRequest(unitId))
         .then((nativeAd) => {
           if (mounted) {
             owned = nativeAd
@@ -95,7 +109,7 @@ export default function AdListItem({ slot = 'feed', variant = 'thumb', adUnitId 
     },
     // iOS GADNativeAdView(네이티브뷰)에 flex를 직접 주면 자식이 우측하단으로 치우침 →
     // NativeAdView는 폭만 채우고, 실제 레이아웃은 내부 RN View가 담당.
-    nativeAdView: { width: '100%' },
+    nativeAdView: { width: '100%', minHeight: variant === 'wide' ? WIDE_HEIGHT + 120 : THUMB + 24 },
 
     // ── thumb 레이아웃(A안): 지금 모양 그대로, 이미지만 120으로 ──
     row: {
@@ -145,7 +159,7 @@ export default function AdListItem({ slot = 'feed', variant = 'thumb', adUnitId 
     },
     ctaTight: { marginTop: 0 },
     ctaText: { fontSize: 12, color: '#fff', fontWeight: '700' },
-  }), [colors])
+  }), [colors, variant])
 
   if (!ad) return null
 
@@ -160,7 +174,7 @@ export default function AdListItem({ slot = 'feed', variant = 'thumb', adUnitId 
   if (variant === 'wide') {
     return (
       <View style={styles.card}>
-        <NativeAdView nativeAd={ad} style={styles.nativeAdView}>
+        <NativeAdView nativeAd={ad} style={styles.nativeAdView} onLayout={(e) => recordLayout(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}>
           <View style={styles.wideOuter}>
             <View style={styles.wideMediaWrap}>
               {media}
@@ -200,7 +214,7 @@ export default function AdListItem({ slot = 'feed', variant = 'thumb', adUnitId 
 
   return (
     <View style={styles.card}>
-    <NativeAdView nativeAd={ad} style={styles.nativeAdView}>
+    <NativeAdView nativeAd={ad} style={styles.nativeAdView} onLayout={(e) => recordLayout(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}>
       <View style={styles.row}>
       {/* 썸네일 (광고 미디어) + '광고' 배지 */}
       <View style={styles.thumbWrap}>

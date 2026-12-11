@@ -4,6 +4,7 @@ import { Modal, Platform, StyleSheet, TouchableOpacity, View } from 'react-nativ
 import { useColors } from '@/hooks/useColors'
 import { finishAppAlert, registerAlertHost, useAppAlertStore } from '@/lib/appAlert'
 import BottomSheetFrame from './BottomSheetFrame'
+import { useUpdateHold } from '@/hooks/useUpdateHold'
 
 /** 폼 위 확인창은 그 폼의 모달 안에 표시한다. iOS 모달 중첩으로 사라지는 문제를 피한다. */
 export default function AppDialogHost({ host = 'root', inline = false, active = true }: { host?: string; inline?: boolean; active?: boolean }) {
@@ -12,6 +13,7 @@ export default function AppDialogHost({ host = 'root', inline = false, active = 
   const rootBlockers = useAppAlertStore(s => s.rootBlockers)
   const dismissId = useAppAlertStore(s => s.dismissId)
   const request = current?.host === host ? current : null
+  useUpdateHold(!!request)
   const [visible, setVisible] = useState(false)
   const pending = useRef<(() => void) | null>(null)
   const closing = useRef(false)

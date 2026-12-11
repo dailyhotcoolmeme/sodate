@@ -4,10 +4,10 @@ import { View, StyleSheet } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 
 /**
- * 제휴업체 딱지 '모잇 할인' — 일정 제목 / 혼술바 매장명 앞에 붙는다(2026-09-02 오너 확정).
+ * 제휴업체 딱지 '소개팅모아 할인' — 일정 제목 / 혼술바 매장명 앞에 붙는다(2026-09-02 오너 확정).
  *
- * ## 왜 '제휴'가 아니라 '모잇 할인'인가
- * '제휴'는 우리 사정이지 사용자 이득이 아니다. 제휴사에 약속한 건 "모잇 통해서
+ * ## 왜 '제휴'가 아니라 '소개팅모아 할인'인가
+ * '제휴'는 우리 사정이지 사용자 이득이 아니다. 제휴사에 약속한 건 "소개팅모아 통해서
  * 신청을 언급한 참여자에게 할인"이므로, 사용자가 볼 문구도 그쪽이어야 한다.
  *
  * ## 왜 꽉 찬 핑크에 각진 모서리인가
@@ -40,7 +40,7 @@ export default function PartnerBadge({ size = 'sm' }: { size?: 'sm' | 'md' }) {
   )
   return (
     <View style={styles.badge}>
-      <Text style={styles.text}>모잇 할인</Text>
+      <Text style={styles.text}>소개팅모아 할인</Text>
     </View>
   )
 }

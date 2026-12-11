@@ -9,8 +9,6 @@ import TopBar from '@/components/TopBar'
 import BottomNav from '@/components/BottomNav'
 import AppSpinner from '@/components/AppSpinner'
 import ReviewSection from '@/components/ReviewSection'
-import ReviewSheet, { type ReviewSheetInitial } from '@/components/ReviewSheet'
-import ReportSheet from '@/components/ReportSheet'
 import PlaceMap, { NAVER_MAP_AVAILABLE } from '@/components/PlaceMap'
 import PlaceMapCard from '@/components/PlaceMapCard'
 import AdBanner from '@/components/AdBanner'
@@ -26,8 +24,6 @@ import {
   fetchPlace, fetchPlaceReviews, fetchNearbyPlaces, openStatus,
   osmTiles, topConveniences, type PlaceRow, type PlaceReview,
 } from '@/lib/places'
-import { deletePlaceReview } from '@/lib/placeReviews'
-import { getMyReviewIds } from '@/lib/reviewIdentity'
 import { usePlaceFavorites } from '@/stores/placeFavoriteStore'
 import { addRecentView } from '@/lib/recentViews'
 import { confirmFavorite } from '@/lib/confirmToggle'
@@ -79,17 +75,6 @@ export default function PlaceDetailScreen() {
   }, [place, nearby])
   const closePreview = useCallback(() => { setPreviewPlace(null); setPreviewAnchor(null) }, [])
 
-  // 후기 작성/수정 시트 + 내 후기 식별 + 신고 (소개팅 event/[id] 와 동일 흐름)
-  const [sheetVisible, setSheetVisible] = useState(false)
-  const [editTarget, setEditTarget] = useState<ReviewSheetInitial | null>(null)
-  const [myReviewIds, setMyReviewIds] = useState<string[]>([])
-  const [reportTarget, setReportTarget] = useState<string | null>(null)
-
-  const loadMyReviewIds = useCallback(() => { getMyReviewIds().then(setMyReviewIds) }, [])
-  const refetchReviews = useCallback(async () => {
-    if (id) setReviews(await fetchPlaceReviews(String(id)))
-  }, [id])
-
   useEffect(() => {
     // 화면(id)이 바뀌는 순간 이전 화면의 미리보기 카드·주변 표시가 남아있으면 안 된다.
     closePreview()
@@ -107,7 +92,6 @@ export default function PlaceDetailScreen() {
     return () => { alive = false }
   }, [id])
 
-  useEffect(() => { loadMyReviewIds() }, [loadMyReviewIds])
 
   // MY '최근 본 기록' 기록(2026-08-24) — 로컬 저장, 무해. 이전엔 이 화면만 누락돼 있었다.
   useEffect(() => {
@@ -118,19 +102,6 @@ export default function PlaceDetailScreen() {
       })
     }
   }, [place?.id])
-
-  const openWrite = () => { setEditTarget(null); setSheetVisible(true) }
-  const openEdit = (review: ReviewRow) => {
-    setEditTarget({ id: review.id, author_name: review.author_name, rating: review.rating, content: review.content, gender: review.gender })
-    setSheetVisible(true)
-  }
-  const handleSheetDone = () => { loadMyReviewIds(); refetchReviews() }
-  const handleDelete = async (review: ReviewRow) => {
-    const result = await deletePlaceReview(review.id)
-    if ('error' in result) { Alert.alert('삭제 실패', result.error); return }
-    loadMyReviewIds(); refetchReviews()
-  }
-  const handleReport = (review: ReviewRow) => { setReportTarget(review.id) }
 
   // ⚠️(2026-08-26) onLogoPress 를 안 넘기면 TopBar 자체 기본 동작(5탭 개편 이전
   // segment='event'|'board' 2분법)이 무조건 소개팅 홈(/)으로 보낸다 — 혼술바 상세에서
@@ -324,38 +295,15 @@ export default function PlaceDetailScreen() {
             2026-08-26). 혼술바엔 신청버튼이 없어 후기 바로 위에 둔다. */}
         <AdBanner variant="thumb" adUnitId={getHonsulDetailNativeAdUnitId()} />
 
-        {/* 후기 — 소개팅과 동일 디자인(ReviewSection) + 작성/수정/삭제/신고 */}
+        {/* 외부 후기 — 소개팅과 같은 출처별 목록 */}
         <View style={styles.reviewsSection}>
           <View style={styles.reviewsHeader}>
             <Text style={styles.sectionTitle}>후기</Text>
-            <TouchableOpacity style={styles.writeInline} onPress={openWrite} hitSlop={8} activeOpacity={0.7}>
-              <Ionicons name="create-outline" size={16} color={colors.primary} />
-              <Text style={styles.writeInlineText}>후기 작성</Text>
-            </TouchableOpacity>
           </View>
-          <ReviewSection
-            reviews={reviews as unknown as ReviewRow[]}
-            myReviewIds={myReviewIds}
-            onEdit={openEdit}
-            onDelete={handleDelete}
-            onReport={handleReport}
-          />
+          <ReviewSection reviews={reviews as unknown as ReviewRow[]} />
         </View>
       </ScrollView>
 
-      <ReviewSheet
-        visible={sheetVisible}
-        onClose={() => setSheetVisible(false)}
-        placeId={place.id}
-        initial={editTarget}
-        onDone={handleSheetDone}
-      />
-      <ReportSheet
-        visible={reportTarget !== null}
-        reviewId={reportTarget}
-        placeReview
-        onClose={() => setReportTarget(null)}
-      />
       <PartnerNotice
         visible={partnerNotice}
         kind="place"

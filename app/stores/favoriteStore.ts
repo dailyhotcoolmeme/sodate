@@ -39,6 +39,7 @@ interface FavoriteState {
 }
 
 let initPromise: Promise<void> | null = null
+const pendingIds = new Set<string>()
 
 export const useFavoriteStore = create<FavoriteState>((set, get) => ({
   favoriteIds: new Set(),
@@ -65,7 +66,8 @@ export const useFavoriteStore = create<FavoriteState>((set, get) => ({
 
   toggle: async (eventId) => {
     const { deviceId, favoriteIds } = get()
-    if (!deviceId) return
+    if (!deviceId || pendingIds.has(eventId)) return
+    pendingIds.add(eventId)
     const isFav = favoriteIds.has(eventId)
 
     // 낙관적 업데이트 — 새 Set 을 만들어야 zustand 가 변경을 감지한다
@@ -85,6 +87,8 @@ export const useFavoriteStore = create<FavoriteState>((set, get) => ({
       if (isFav) rollback.add(eventId)
       else rollback.delete(eventId)
       set({ favoriteIds: rollback })
+    } finally {
+      pendingIds.delete(eventId)
     }
   },
 }))

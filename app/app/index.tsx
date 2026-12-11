@@ -15,6 +15,7 @@ import AppSpinner from '@/components/AppSpinner'
 import FilterSheet from '@/components/FilterSheet'
 import EmptyState from '@/components/EmptyState'
 import { useEvents } from '@/hooks/useEvents'
+import { useUpdateHold } from '@/hooks/useUpdateHold'
 import { useFilter } from '@/hooks/useFilter'
 import { useFavorites } from '@/hooks/useFavorites'
 import { useColors } from '@/hooks/useColors'
@@ -71,6 +72,7 @@ export default function HomeScreen() {
   const [searchModalVisible, setSearchModalVisible] = useState(false)
   const [fortuneVisible, setFortuneVisible] = useState(false)
   const { events, loading, loadingMore, hasMore, error, refetch, loadMore } = useEvents(search)
+  useUpdateHold(loading && events.length === 0)
   const participation = useParticipationGate()
   const gateVisible = !participation.loading && participation.locked && (events.length > FREE_EVENT_COUNT || (events.length === FREE_EVENT_COUNT && hasMore))
   const gateShownDay = useRef('')

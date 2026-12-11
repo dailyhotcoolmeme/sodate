@@ -12,7 +12,7 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import { useProfileSheetStore } from '@/stores/profileSheetStore'
 import { NEW_TABS_ENABLED } from '@/constants/features'
 
-// 일정↔커뮤니티 토글 치수 — 바깥 테두리 높이(24)가 옆 "모잇" 로고 높이(24)와
+// 일정↔커뮤니티 토글 치수 — 바깥 테두리 높이(24)가 옆 로고 높이(24)와
 // 정확히 같아야 한다(2026-08-12 오너 지시). 시스템 Switch는 iOS에서 51x31 고정이라
 // transform:scale로 흉내 내도 실측이 딱 안 맞아, 아예 자체 디자인 트랙+손잡이로 교체.
 const SEG_BORDER_H = 24
@@ -23,7 +23,7 @@ const SEG_THUMB_INSET = 2
 
 /**
  * 공용 상단 톱바 — 모든 화면 공통.
- * 왼쪽: (서브페이지면 뒤로) + 앱아이콘 + 모잇
+ * 왼쪽: (서브페이지면 뒤로) + 앱아이콘 + 소개팅모아
  * 오른쪽: (홈이면 필터) + 햄버거 메뉴
  */
 export default function TopBar({
@@ -141,17 +141,7 @@ export default function TopBar({
     // 서브페이지 인라인 제목 — 큰 제목 대신(A안). 뒤로가기 옆, 본문 좌측선과 맞춘다.
     inlineTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.3 },
     logoBtn: { flexDirection: 'row', alignItems: 'center' },
-    // 하트+"모잇"이 한 이미지로 된 워드마크(653x231 = 2.83:1).
-    // ⚠️ 2026-08-31 앱 이름이 모잇으로 확정되며 글자만 교체했다. 하트는 원본 그대로고,
-    //    글자는 외부에서 받은 이미지에서 흰 배경을 걷어내 원본 글자 자리(x292, y36,
-    //    높이 159)에 그대로 앉혔다 — 색도 원본과 같은 #EA6491 로 맞췄다.
-    // 라이트·다크 양쪽에서 보이는 핑크 버전만 사용(검정/흰색은 한쪽에서 사라짐).
-    // 소개팅|커뮤니티 알약(글자 14)과 덩치를 맞춘다. 653x231 = 2.83:1 이라
-    // 높이 24 에 맞는 폭은 68 이다.
-    // ⚠️ 글자 높이는 하트의 90%(208/231). 두 글자뿐이라 그보다 작으면 하트에 눌린다.
-    // ⚠️ '모잇' 글자는 외부에서 받은 레터링(assets/logo-letters-moit.png)이다.
-    //    옛 글자 재조합 → 폰트 조판을 거쳐 이걸로 확정했다(2026-08-31). 하트만 원본.
-    //    크기·자간을 바꾸려면 assets/build-logos.py 를 돌리고 여기 상수도 갱신.
+    // 소개팅모아 워드마크 원본을 사용한다.
     logoWordmark: { width: 126, height: 26 },
     // 일정 ↔ 게시판 전환. 예전엔 '소개팅|커뮤니티' 글자 알약이었는데(심사 중엔 심사자가
     // 눌러보게 하려고 일부러 글자를 남겨뒀었다 — docs/BOARD_SPEC.md), 통과 후 토글로 교체.
@@ -224,19 +214,14 @@ export default function TopBar({
   }), [colors])
 
   // 첫 줄만 화면에 따라 다르다. 메뉴가 통째로 바뀌면 '아까 있던 게 없어졌다'가 된다.
-  const firstItem = seg === 'board'
-    ? { label: '내가 쓴 글', icon: 'create-outline', action: () => router.push('/board/mine') }
-    : { label: '내가 쓴 후기', icon: 'create-outline', action: () => router.push({ pathname: '/reviews', params: { tab: 'mine' } }) }
-
   // 메뉴는 지금 있는 쪽(일정/커뮤니티)에 필요한 것만 보여준다(2026-08-12 오너 지시).
-  // 후기 모음·관심 모임·알림 설정·내 정보는 전부 '모임' 쪽 기능이라 커뮤니티에서는 뺀다.
+  // 관심 모임·알림 설정·내 정보는 일정 쪽에서만 보여준다.
   // '설정'은 앱 전체 설정이라 양쪽에 둔다.
   const MENU: { label: string; icon: string; action: () => void; badge?: number; highlight?: boolean }[] = [
-    firstItem,
+    ...(seg === 'board' ? [{ label: '내가 쓴 글', icon: 'create-outline', action: () => router.push('/board/mine') }] : []),
     ...(seg === 'board'
       ? [{ label: '차단 목록', icon: 'eye-off-outline', action: () => router.push('/board/blocked') }]
       : [
-          { label: '후기 모음', icon: 'chatbubble-ellipses-outline', action: () => router.push('/reviews') },
           { label: '관심 모임', icon: 'bookmark', action: () => router.push('/favorites') },
           { label: '알림 설정', icon: 'notifications-outline', action: () => router.push('/alerts') },
           { label: '내 정보', icon: 'person-outline', action: () => useProfileSheetStore.getState().openSheet() },

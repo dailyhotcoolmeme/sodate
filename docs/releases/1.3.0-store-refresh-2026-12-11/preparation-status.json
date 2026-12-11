@@ -10,8 +10,8 @@
   ],
   "reference_preview": "https://sodate-admin.pages.dev/media/previews/20261211/store-reference-board.png",
   "final_store_images_created": true,
-  "new_binary_built": false,
-  "console_metadata_changed": false,
+  "new_binary_built": true,
+  "console_metadata_changed": true,
   "review_submitted": false,
   "production_released": false,
   "design_sample_created": true,
@@ -32,7 +32,7 @@
   "store_image_count": 21,
   "store_image_dimensions_verified": true,
   "store_images_native_device_verified": false,
-  "store_status": "draft",
+  "store_status": "partially_uploaded",
   "play_feature_graphic_status": "owner_approved",
   "play_feature_graphic_candidate": "docs/store-assets/sogaetingmoa-feature-banner-v2/feature-graphic-1024x500.png",
   "previous_play_feature_graphic_rejected": true,
@@ -42,20 +42,26 @@
   "partner_webpage_url": "https://moitbiz.com/partner",
   "legal_webpages_branding_updated": true,
   "legal_app_sources_branding_updated": true,
-  "legal_app_release_status": "pending_rebuild",
+  "legal_app_release_status": "fixed_in_source_pending_ota_and_rebuild",
   "copy_owner_review_status": "awaiting_final_review",
   "copy_prepared_date": "2026-12-11",
   "copy_branding_verified": true,
   "copy_limits_verified": true,
   "optional_marketing_url_omitted": true,
-  "native_branding_remaining": [
-    "app/app/partner.tsx",
-    "app/components/PartnerBadge.tsx"
-  ],
-  "homepage_branding_status": "old_brand_remaining_not_changed_in_this_task",
+  "native_branding_remaining": [],
+  "homepage_branding_status": "updated_and_redeploying",
   "owner_review_url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-review/index.html?v=2",
   "owner_review_page_verified": true,
   "owner_review_mobile_width": 430,
   "owner_review_mobile_scroll_width": 430,
-  "owner_review_images_loaded": 6
+  "owner_review_images_loaded": 6,
+  "app_store_upload_status": "uploaded",
+  "app_store_build": "32",
+  "google_play_upload_status": "uncommitted_edit_only_draft_save_blocked",
+  "google_play_build": 27,
+  "previous_build_invalidated": true,
+  "replacement_builds": {
+    "android": 28,
+    "ios": 33
+  }
 }

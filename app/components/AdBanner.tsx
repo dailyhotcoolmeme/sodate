@@ -1,3 +1,4 @@
+import { initializeDatingAds } from '@/lib/initAds'
 import { Text } from '@/components/AppTypography'
 import React, { useEffect, useMemo, useState } from 'react'
 import { View, StyleSheet, Platform } from 'react-native'
@@ -38,7 +39,7 @@ export default function AdBanner({ variant = 'thumb', adUnitId }: { variant?: Va
     let loaded: NativeAd | null = null
     // 어떤 광고 단위로 나갔는지 남긴다 — 테스트 ID로 새는 실행을 구분하기 위함
     const unitId = adUnitId ?? getDetailNativeAdUnitId()
-    NativeAd.createForAdRequest(unitId)
+    initializeDatingAds().then(() => NativeAd.createForAdRequest(unitId))
       .then((nativeAd) => {
         if (mounted) {
           loaded = nativeAd

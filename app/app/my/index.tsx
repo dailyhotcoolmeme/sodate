@@ -1,3 +1,5 @@
+import { PARTNER_PAGE_URL } from '@/lib/serviceLinks'
+import { openOutlink } from '@/lib/outlink'
 import { Text, TextInput } from '@/components/AppTypography'
 import AppPopup from '@/components/AppPopup'
 import { AppAlert as Alert } from '@/lib/appAlert'
@@ -17,7 +19,7 @@ import { useProfileStore } from '@/stores/profileStore'
 import { useFavoriteEvents } from '@/hooks/useFavorites'
 import { usePlaceFavorites } from '@/stores/placeFavoriteStore'
 import { useMyPosts, useMyComments } from '@/hooks/useBoard'
-import { ensureNickname, setLastNickname, generateNickname, getMyReviewIds } from '@/lib/reviewIdentity'
+import { ensureNickname, setLastNickname, generateNickname } from '@/lib/reviewIdentity'
 import { getScrappedIds, getBlockedAuthors } from '@/lib/boardIdentity'
 import { useAvatarStore } from '@/stores/avatarStore'
 import { getAvatar } from '@/lib/avatars'
@@ -73,7 +75,6 @@ export default function MyScreen() {
   const [nickname, setNickname] = useState('')
   // 로컬 저장 기반 카운트(스크랩·후기·차단) — 진입할 때마다 새로 읽는다.
   const [scrapCount, setScrapCount] = useState(0)
-  const [reviewCount, setReviewCount] = useState(0)
   const [blockedCount, setBlockedCount] = useState(0)
   // 프로필 편집 팝업 — 닉네임·나이·성별을 한 팝업에서 함께 고친다(2026-09-01 오너 제안).
   // 예전엔 닉네임 팝업과 내 정보(나이·성별) 팝업이 따로였다. 프로필 한 덩어리를 두 번
@@ -98,7 +99,6 @@ export default function MyScreen() {
     // 닉네임 없으면 자동 생성해 저장(최초 진입 시 1회).
     ensureNickname().then((n) => setNickname(n || ''))
     getScrappedIds().then((s) => setScrapCount(s.size))
-    getMyReviewIds().then((ids) => setReviewCount(ids.length))
     getBlockedAuthors().then((b) => setBlockedCount(b.length))
   }, [refetchPosts, refetchComments, refetchFavs]))
 
@@ -190,7 +190,6 @@ export default function MyScreen() {
         <Text style={styles.grpLabel}>내 활동</Text>
         <Row colors={colors} icon="create-outline" label="내가 쓴 글·댓글" right={`글 ${postCount} · 댓글 ${commentCount}`} onPress={() => router.push('/board/mine')} />
         <Row colors={colors} icon="bookmarks-outline" label="스크랩한 글" right={`${scrapCount}`} onPress={() => router.push('/my/scraps')} />
-        <Row colors={colors} icon="star-outline" label="내가 쓴 후기" right={`${reviewCount}`} onPress={() => router.push('/my/reviews')} />
         <Row colors={colors} icon="ban-outline" label="차단 목록" right={`${blockedCount}`} onPress={() => router.push('/board/blocked')} />
 
         {/* 설정 — 알림·다크모드·내 정보·약관을 한 그룹으로 */}
@@ -204,7 +203,7 @@ export default function MyScreen() {
         <Row colors={colors} icon="shield-checkmark-outline" label="개인정보처리방침" onPress={() => router.push('/privacy')} />
         <Row colors={colors} icon="document-text-outline" label="이용약관" onPress={() => router.push('/terms')} />
         {/* 예전엔 빈 메일이 바로 열렸다 — 안내 화면을 먼저 보여준다(2026-09-01 오너 지시). */}
-        <Row colors={colors} icon="mail-outline" label="제휴문의" onPress={() => router.push('/partner')} />
+        <Row colors={colors} icon="mail-outline" label="제휴문의" onPress={() => { void openOutlink(PARTNER_PAGE_URL) }} />
         <Row colors={colors} icon="cube-outline" label="버전" right={APP_VERSION} />
         <FortuneCredits />
       </ScrollView>

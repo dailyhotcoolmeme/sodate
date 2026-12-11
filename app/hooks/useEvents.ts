@@ -1,3 +1,4 @@
+import { fetchWithRetry } from '@/lib/readRetry'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { supabase, type EventWithCompany } from '@/lib/supabase'
@@ -272,7 +273,7 @@ export function useEvents(
    */
   const fetchFilteredPages = useCallback(async (page: number) => {
     const from = page * PAGE_SIZE
-    const { data, error: err } = await buildQuery(from, from + PAGE_SIZE - 1)
+    const { data, error: err } = await fetchWithRetry(() => buildQuery(from, from + PAGE_SIZE - 1))
     if (err) throw err
     const rows = (data ?? []) as EventWithCompany[]
     // exhausted 는 반드시 걸러내기 전 개수로 판단한다 — 걸러진 뒤 개수로 판단하면

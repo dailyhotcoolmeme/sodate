@@ -28,6 +28,7 @@ interface PlaceFavState {
 }
 
 let initPromise: Promise<void> | null = null
+const pendingIds = new Set<string>()
 
 export const usePlaceFavoriteStore = create<PlaceFavState>((set, get) => ({
   favoriteIds: new Set(),
@@ -46,7 +47,8 @@ export const usePlaceFavoriteStore = create<PlaceFavState>((set, get) => ({
   },
   toggle: async (placeId) => {
     const { deviceId, favoriteIds } = get()
-    if (!deviceId) return
+    if (!deviceId || pendingIds.has(placeId)) return
+    pendingIds.add(placeId)
     const isFav = favoriteIds.has(placeId)
     const next = new Set(favoriteIds)
     if (isFav) next.delete(placeId); else next.add(placeId)
@@ -58,6 +60,8 @@ export const usePlaceFavoriteStore = create<PlaceFavState>((set, get) => ({
       const rollback = new Set(get().favoriteIds)
       if (isFav) rollback.add(placeId); else rollback.delete(placeId)
       set({ favoriteIds: rollback })
+    } finally {
+      pendingIds.delete(placeId)
     }
   },
 }))

@@ -1,3 +1,5 @@
+import { PARTNER_PAGE_URL } from '@/lib/serviceLinks'
+import { openOutlink } from '@/lib/outlink'
 import { Text } from '@/components/AppTypography'
 import TopBar from '@/components/TopBar'
 import { Image } from 'expo-image'
@@ -9,8 +11,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
 import { useThemeStore } from '@/stores/themeStore'
 import * as Updates from 'expo-updates'
+import * as Application from 'expo-application'
+import Constants from 'expo-constants'
+import { checkAndApplyUpdate } from '@/lib/appUpdates'
 
-const APP_VERSION = '1.0.0'
+const APP_VERSION = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? ''
 // 2026-08-07: iOS build 8이 OTA 업데이트를 아예 못 받는 문제(채널 헤더 누락) 진단용.
 // 이 줄 자체가 화면에 안 뜬다면 그 사실 자체가 "이 기기가 OTA를 못 받는다"는 증거다.
 const updateInfo = `${Updates.channel ?? '없음(채널 미설정)'} · ${Updates.isEmbeddedLaunch ? '내장번들' : (Updates.updateId ?? '').slice(0, 8)}`
@@ -104,12 +109,8 @@ export default function SettingsScreen() {
     let alive = true
     ;(async () => {
       try {
-        const r = await Updates.checkForUpdateAsync()
-        if (!alive) return
-        if (!r.isAvailable) { setUpdateState({ kind: 'latest' }); return }
-        setUpdateState({ kind: 'applying' })
-        await Updates.fetchUpdateAsync()
-        await Updates.reloadAsync()   // 여기서 앱이 새 번들로 다시 시작된다
+        const result = await checkAndApplyUpdate()
+        if (alive) setUpdateState({ kind: result })
       } catch {
         if (alive) setUpdateState({ kind: 'error' })
       }
@@ -124,10 +125,10 @@ export default function SettingsScreen() {
       {/* 앱 정보 */}
       <View style={styles.appInfo}>
         <Image
-          source={require('../assets/logo-stack.png')}
+          source={require('../assets/logo-dating-wordmark.png')}
           style={styles.appLogo}
           contentFit="contain"
-          accessibilityLabel="모잇"
+          accessibilityLabel="소개팅모아"
         />
         <Text style={styles.appDesc}>
           전국 소개팅 일정을 한눈에
@@ -168,7 +169,7 @@ export default function SettingsScreen() {
         <SettingRow
           iconName="mail-outline"
           label="제휴문의"
-          onPress={() => router.push('/partner')}
+          onPress={() => { void openOutlink(PARTNER_PAGE_URL) }}
         />
       </View>
 
@@ -184,7 +185,7 @@ export default function SettingsScreen() {
         />
         <SettingRow
           iconName="information-circle-outline"
-          label="모잇 소개"
+          label="소개팅모아 소개"
           value="전국 로테이션 소개팅 일정 모음"
         />
       </View>
@@ -192,9 +193,9 @@ export default function SettingsScreen() {
       {/* 면책사항 */}
       <View style={styles.disclaimer}>
         <Text style={styles.disclaimerText}>
-          모잇은 각 업체의 공개된 정보를 수집·제공하는 서비스입니다.{'\n'}
+          소개팅모아는 각 업체의 공개된 정보를 수집·제공하는 서비스입니다.{'\n'}
           실제 신청 및 결제는 각 업체 사이트에서 진행됩니다.{'\n'}
-          업체와의 분쟁에 대해 모잇은 책임지지 않습니다.
+          업체와의 분쟁에 대해 소개팅모아는 책임지지 않습니다.
         </Text>
       </View>
 
@@ -216,13 +217,8 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       borderBottomWidth: 1,
       borderBottomColor: colors.divider,
     },
-    // 세로형 로고(하트 위 · 글자 아래). 원본 429x698 비율 유지.
-    appLogo: {
-      // 하트 크기를 예전과 같게 두려고 높이를 기준으로 잡는다(이름이 짧아져 폭만 줄었다).
-      width: 118 * (429 / 821),
-      height: 118 * (698 / 821),
-      marginBottom: 10,
-    },
+    // 소개팅모아 원본 워드마크 비율 유지.
+    appLogo: { width: 220, height: 220 * 231 / 1042, alignSelf: 'center', marginBottom: 20 },
     appDesc: {
       fontSize: 13,
       color: colors.textTertiary,

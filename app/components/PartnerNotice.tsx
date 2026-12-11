@@ -15,7 +15,7 @@ import type { AppColors } from '@/constants/colors'
  * 신청률은 그대로다. 들어올 때 띄워야 "그래서 여기로 신청하자"가 된다.
  *
  * ## 구성 (오너가 직접 잡은 순서)
- *   모잇 할인
+ *   소개팅모아 할인
  *   → 무엇을 하면 되는지 (한 문장)
  *   → 혜택 내용 (강조, **비어 있으면 이 줄 자체를 안 그린다**)
  *   [확인]
@@ -38,7 +38,7 @@ export type PartnerKind = 'event' | 'place'
 /**
  * 안내 문장을 조각으로 돌려준다 — **사용자가 실제로 말해야 하는 말만 핑크로** 뽑기 위해서다
  * (2026-09-02 오너 지시). 문장 전체가 한 색이면 뭘 해야 하는지가 안 집힌다.
- * 소개팅은 따옴표 안 문구가, 혼술바는 '모잇 앱'이 그 자리다.
+ * 소개팅은 따옴표 안 문구가, 혼술바는 '소개팅모아 앱'이 그 자리다.
  */
 type ActionPart = { text: string; em?: boolean }
 
@@ -46,13 +46,13 @@ export function partnerActionParts(kind: PartnerKind): ActionPart[] {
   if (kind === 'place') {
     return [
       { text: '매장에서 ' },
-      { text: '모잇 앱', em: true },
+      { text: '소개팅모아 앱', em: true },
       { text: '을 보여주시면\n서비스를 받으실 수 있어요' },
     ]
   }
   return [
     { text: '신청하실 때 ' },
-    { text: '"모잇 통해서 신청"', em: true },
+    { text: '"소개팅모아 통해서 신청"', em: true },
     { text: '이라고\n알려주시면 혜택을 받을 수 있어요' },
   ]
 }
@@ -74,7 +74,7 @@ export default function PartnerNotice({
   const b = (benefit ?? '').trim()
 
   return (
-    <AppPopup visible={visible} title="모잇 할인" onClose={onClose} cardStyle={styles.card}
+    <AppPopup visible={visible} title="소개팅모아 할인" onClose={onClose} cardStyle={styles.card}
       footer={<TouchableOpacity style={styles.ok} onPress={onClose} activeOpacity={0.85}><Text style={styles.okText}>확인</Text></TouchableOpacity>}>
           <Text style={styles.action}>
             {partnerActionParts(kind).map((part, i) => (

@@ -183,6 +183,7 @@ export async function fetchPlaceReviews(placeId: string): Promise<PlaceReview[]>
   const { data } = await sb.from('place_reviews')
     .select('id,source,content,source_url,thumbnail_url,published_at,author_name,rating')
     .eq('place_id', placeId).eq('is_active', true)
+    .in('source', ['naver_blog', 'instagram', 'youtube'])
     .order('published_at', { ascending: false, nullsFirst: false })
   return (data ?? []) as PlaceReview[]
 }

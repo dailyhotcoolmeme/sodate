@@ -19,6 +19,7 @@ import { useStartupStore } from '@/stores/startupStore'
 import { usePushNotification } from '@/hooks/usePushNotification'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { initAppUpdateChecker } from '@/lib/appUpdates'
+import { useUpdateHold } from '@/hooks/useUpdateHold'
 import ProfileSheet from '@/components/ProfileSheet'
 import AppDialogHost from '@/components/AppDialogHost'
 import { useFonts } from 'expo-font'
@@ -50,6 +51,7 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
   useEffect(() => initAppUpdateChecker(), [])
   // 온보딩 이동이 정해질 때까지 네이티브 아이콘 화면을 유지한다.
   const [gateOff, setGateOff] = useState(false)
+  useUpdateHold(!fontsReady || !gateOff)
   useEffect(() => { if (fontsReady && (gateOff || !isSupabaseConfigured)) SplashScreen.hideAsync().catch(() => {}) }, [gateOff, fontsReady])
 
   useEffect(() => {

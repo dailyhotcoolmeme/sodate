@@ -19,7 +19,7 @@ const SLIDES: { icon: keyof typeof Ionicons.glyphMap; color: string; title: stri
   {
     icon: 'heart',
     color: '#FF6B9D',
-    title: '모잇',
+    title: '소개팅모아',
     logo: true,
     subtitle: '새로운 사람을 만나는 모든 방법',
   },
@@ -81,9 +81,9 @@ export default function OnboardingScreen() {
       paddingTop: 250,
     },
     brandLogo: {
-      // 하트 크기를 예전과 같게 두려고 높이를 기준으로 잡는다(이름이 짧아져 폭만 줄었다).
-      width: 200 * (429 / 821),
-      height: 200 * (698 / 821),
+      // 소개팅모아 원본 워드마크의 가로세로 비율을 유지한다.
+      width: 240,
+      height: 240 * 231 / 1042,
       marginBottom: 32,
     },
     iconCircle: {
@@ -108,7 +108,7 @@ export default function OnboardingScreen() {
       lineHeight: 24,
       minHeight: 48,          // 두 줄 자리 고정(장마다 높이가 달라지지 않게)
     },
-    // 1장은 제목이 따로 없다(로고 이미지에 '모잇'이 들어 있다). 그래서 부제를 조금 키워
+    // 1장은 제목이 따로 없다(로고 이미지에 이름이 들어 있다). 그래서 부제를 조금 키워
     // 브랜드 문구처럼 읽히게 한다 — 다른 장의 제목 자리를 대신하는 셈.
     tagline: {
       fontSize: 18,
@@ -183,7 +183,7 @@ export default function OnboardingScreen() {
       <View style={styles.slideContent}>
         {slide.logo ? (
           <Image
-            source={require('../assets/logo-stack.png')}
+            source={require('../assets/logo-dating-wordmark.png')}
             style={styles.brandLogo}
             resizeMode="contain"
             accessibilityLabel={slide.title}

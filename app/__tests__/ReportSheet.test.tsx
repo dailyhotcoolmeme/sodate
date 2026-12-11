@@ -8,13 +8,11 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }))
 jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', surface: '#fff', error: '#f44' }) }))
 jest.mock('@/lib/board', () => ({ report: jest.fn() }))
-jest.mock('@/lib/reviews', () => ({ reportReview: jest.fn() }))
-jest.mock('@/lib/placeReviews', () => ({ reportPlaceReview: jest.fn() }))
 jest.mock('../components/AppSpinner', () => () => null)
 beforeEach(() => { jest.clearAllMocks(); useAppAlertStore.setState({ current: null, queue: [], dismissId: 0 }) })
 function setup() {
   const close = jest.fn(), reported = jest.fn()
-  return { close, reported, ...render(<ReportSheet visible reviewId={null} board={{ type: 'post', id: 'selected-post' }} onClose={close} onReported={reported} />) }
+  return { close, reported, ...render(<ReportSheet visible board={{ type: 'post', id: 'selected-post' }} onClose={close} onReported={reported} />) }
 }
 it('does not submit when the sheet is dismissed without a reason', () => {
   const screen = setup()
