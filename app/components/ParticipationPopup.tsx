@@ -69,7 +69,7 @@ export default function ParticipationPopup({ visible, onClose, continueToHome = 
     catch (e) { if (alive.current && (e as Error)?.name !== 'AbortError') setError(e instanceof Error ? e.message : '다시 시도해주세요.') }
     finally { working.current = false; if (alive.current) setBusy(false) }
   }
-  const save = (profile: FortuneProfile) => { void run(async () => { await fortune.view(profile); if (alive.current) setEditing(false) }) }
+  const save = (profile: FortuneProfile, recordProfile: boolean) => { void run(async () => { await fortune.view(profile, recordProfile); if (alive.current) setEditing(false) }) }
   const remove = () => AppAlert.alert('저장 정보 삭제', '이 기기에 저장한 출생 정보를 삭제할까요?', [
     { text: '닫기', style: 'cancel' }, { text: '삭제', style: 'destructive', onPress: () => { void run(async () => { await fortune.clear(); if (alive.current) setEditing(false) }) } },
   ])
@@ -96,7 +96,7 @@ export default function ParticipationPopup({ visible, onClose, continueToHome = 
     {!fortune.loaded ? <View style={s.pending}>{fortune.error ? <><Text style={{ color: colors.error }}>{fortune.error}</Text><TouchableOpacity onPress={() => { void fortune.hydrate() }} style={s.retry}><Text style={{ color: colors.primaryDark }}>다시 불러오기</Text></TouchableOpacity>
       <TouchableOpacity onPress={() => setEditing(true)} style={s.retry}><Text style={{ color: colors.textSecondary }}>다시 입력</Text></TouchableOpacity>
       {editing && <FortuneProfileForm ref={form} profile={null} busy={busy} onSave={save} onError={setError} />}</> : <AppSpinner />}</View>
-      : !fortune.profile || editing || !fortune.card ? <FortuneProfileForm ref={form} profile={fortune.profile} busy={busy} onSave={save} onError={setError}
+      : !fortune.profile || editing || !fortune.card ? <FortuneProfileForm ref={form} profile={fortune.profile} profileRecording={fortune.profileRecording} busy={busy} onSave={save} onError={setError}
         onCancel={fortune.card ? () => { setEditing(false); setError('') } : undefined} onDelete={fortune.profile ? remove : undefined} />
         : <View style={s.result}>
           <LoveFortuneCard ref={svg} card={fortune.card} width={Math.max(240, Math.min(480, width - 40))} avatarUri={art?.avatar} logoUri={art?.logo} />

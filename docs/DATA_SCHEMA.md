@@ -380,7 +380,8 @@ const THEMES = [
 - 기존 `analytics_events`에 `event_type='fortune_view'`로 저장하며 새 테이블·공개 읽기 권한을 만들지 않는다.
 - `properties`: `date`(운세 기준 한국 날짜), `score`, `title`, `description`, `action`, `tags`, `calculation_version`.
 - `created_at`는 실제 계산 완료 시각, `device_id`/`session_id`/`platform`은 기존 이용 기록 식별 방식과 동일하다. 설치별 식별값이며 사람의 실명을 식별하는 값이 아니다.
-- 생년월일·성별·양음력·윤달·출생 시각·출생 지역·사주 원국·팔레트·프로필 캐릭터·닉네임은 전송하지 않는다.
+- 새 기록 안내에 명시적으로 동의한 조회에만 `birthday`, `birthday_calendar`, `birthday_leap_month`, `age`(조회일 기준 만 나이), `gender`, `birth_region`(입력 없으면 null), `profile_consent_version`, `profile_consent_at`를 추가한다. 음력 생년월일은 원래 입력값을 보관하며 나이는 양력 변환 후 계산한다.
+- 기존 기기 저장 정보는 동의로 간주하지 않는다. 동의하지 않은 조회는 결과만 기록하며 이용 제한이 없다. 출생 시각·사주 원국·팔레트·프로필 캐릭터·닉네임은 전송하지 않는다.
 - `fortuneStore.view()`의 계산 및 기기 저장 성공 후에만 기록한다. 저장 정보 복원, 팝업 열기, 카드 재표시만으로 과거 조회를 만들지 않는다.
 - 앱 로컬 outbox에 전송 대기 기록을 보관하고 실행·포그라운드 전환·활성 상태 60초 주기로 재시도한다. 같은 UUID 재전송 시 중복키 응답을 수신 확인으로 처리한다. 서버 기록은 기존 개인정보 파기 작업이 12개월 후 제거한다.
 - 관리자 분석 화면 ‘연애운 기록’에서 기간·기기별로 조회하고 30건씩 서버 페이지를 읽는다. 총 건수는 서버 exact count로 계산한다.

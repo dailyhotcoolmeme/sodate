@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase'
 
 type FortuneRead = {
   id: string; device_id: string; platform: string; created_at: string
-  properties: { date?: string; score?: number; title?: string; description?: string; action?: string; tags?: string[] }
+  properties: { date?: string; score?: number; title?: string; description?: string; action?: string; tags?: string[]
+    birthday?: string; birthday_calendar?: string; birthday_leap_month?: boolean; age?: number; gender?: string; birth_region?: string | null }
 }
 const PAGE_SIZE = 30
 const time = (value: string) => new Date(value).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false })
@@ -33,6 +34,9 @@ export default function FortuneHistory({ from, to }: { from: string; to: string 
           const p = row.properties && typeof row.properties === 'object' ? row.properties : {}
           return { ...row, properties: { date: text(p.date), title: text(p.title), description: text(p.description), action: text(p.action),
             score: typeof p.score === 'number' && Number.isFinite(p.score) ? p.score : undefined,
+            birthday: text(p.birthday), birthday_calendar: text(p.birthday_calendar), birthday_leap_month: p.birthday_leap_month === true,
+            age: Number.isInteger(p.age) && p.age >= 0 && p.age < 150 ? p.age : undefined,
+            gender: text(p.gender), birth_region: p.birth_region === null ? null : text(p.birth_region),
             tags: Array.isArray(p.tags) ? p.tags.filter((tag: unknown): tag is string => typeof tag === 'string') : [] } }
         })
         if (alive) setState({ rows, count: count || 0, loading: false, error: '' })
@@ -47,7 +51,7 @@ export default function FortuneHistory({ from, to }: { from: string; to: string 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-base font-semibold text-gray-900">연애운 조회 기록</h2>
-        <p className="text-xs text-gray-500 mt-1">계산을 완료한 조회만 기록합니다. 출생정보는 저장하지 않습니다. 기록은 12개월 보관됩니다.</p></div>
+        <p className="text-xs text-gray-500 mt-1">이용자가 기록에 동의한 생년월일·나이·성별·출생 지역을 확인합니다. 기록은 12개월 보관됩니다.</p></div>
       <button onClick={() => setRefresh(n => n + 1)} className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">새로고침</button>
     </div>
     {device && <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">기기 {device}
@@ -64,6 +68,12 @@ export default function FortuneHistory({ from, to }: { from: string; to: string 
             <div className="flex items-center gap-3"><span>{row.platform === 'ios' ? 'iPhone' : row.platform === 'android' ? 'Android' : row.platform}</span>
               <button onClick={() => setDevice(row.device_id)} title={row.device_id} className="text-pink-600">기기 {row.device_id.slice(0, 12)}</button></div>
           </div>
+          {card.birthday ? <dl className="grid grid-cols-2 md:grid-cols-4 gap-3 rounded-lg bg-gray-50 p-3 text-sm">
+            <div><dt className="text-xs text-gray-400">생년월일</dt><dd className="mt-1 text-gray-900">{card.birthday}<span className="ml-1 text-xs text-gray-500">{card.birthday_calendar === 'lunar' ? `음력${card.birthday_leap_month ? '·윤달' : ''}` : '양력'}</span></dd></div>
+            <div><dt className="text-xs text-gray-400">나이</dt><dd className="mt-1 text-gray-900">{card.age === undefined ? '기록 없음' : `만 ${card.age}세`}</dd></div>
+            <div><dt className="text-xs text-gray-400">성별</dt><dd className="mt-1 text-gray-900">{card.gender === 'male' ? '남성' : card.gender === 'female' ? '여성' : '기록 없음'}</dd></div>
+            <div><dt className="text-xs text-gray-400">출생 지역</dt><dd className="mt-1 text-gray-900">{card.birth_region || '미입력'}</dd></div>
+          </dl> : <p className="text-xs text-gray-400">이용자 정보 기록 없음 · 동의 전 또는 이전 버전 조회</p>}
           <div className="flex gap-3 items-center"><strong className="text-xl text-pink-600">{card.score ?? '—'}점</strong>
             <div><p className="text-sm font-semibold text-gray-900">{card.title || '제목 없음'}</p><p className="text-xs text-gray-400 mt-1">운세 날짜 {card.date || '—'}</p></div></div>
           <details className="text-sm text-gray-600"><summary className="cursor-pointer text-gray-500">풀이 결과</summary>

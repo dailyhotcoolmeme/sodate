@@ -2,13 +2,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { AppState } from 'react-native'
 import { getAnalyticsContext } from './analytics'
 import { supabase } from './supabase'
-import type { FortuneCardData } from './loveFortune'
+import { BIRTH_REGIONS, birthSolarDate, type FortuneCardData, type FortuneProfile } from './loveFortune'
 
 export const FORTUNE_OUTBOX_KEY = 'sodate-fortune-history-outbox-v1'
+export const FORTUNE_PROFILE_CONSENT_VERSION = 'fortune-profile-2026-12-11-v1'
+export type FortuneProfileConsent = { version: typeof FORTUNE_PROFILE_CONSENT_VERSION; at: string }
+export function fortuneProfileDetails(profile: FortuneProfile, day: string) {
+  const solar = birthSolarDate(profile, day)
+  const age = Number(day.slice(0, 4)) - Number(solar.slice(0, 4)) - (day.slice(5) < solar.slice(5) ? 1 : 0)
+  return { birthday: profile.birthday, birthday_calendar: profile.calendar, birthday_leap_month: profile.leapMonth,
+    age, gender: profile.gender, birth_region: BIRTH_REGIONS.find(r => r.id === profile.region)?.label ?? null }
+}
 type ReadRecord = {
   id: string; event_type: 'fortune_view'; device_id: string; session_id: string; platform: string
   created_at: string
   properties: { date: string; score: number; title: string; description: string; action: string; tags: string[]; calculation_version: number }
+    & Partial<ReturnType<typeof fortuneProfileDetails>> & { profile_consent_version?: string; profile_consent_at?: string }
 }
 let mutations: Promise<unknown> = Promise.resolve()
 let sending: Promise<void> | null = null
@@ -29,13 +38,15 @@ async function readQueue(): Promise<ReadRecord[]> {
   return rows
 }
 
-/** 출생정보·사주 원국·성별을 받지 않는다. 카드의 공개 결과만 명시적으로 추린다. */
-export async function recordFortuneRead(card: FortuneCardData): Promise<void> {
+/** 새 안내에 동의한 경우에만 요청받은 네 가지 입력 정보를 추가한다. 출생 시각·사주 원국은 제외한다. */
+export async function recordFortuneRead(card: FortuneCardData, profile?: FortuneProfile, consent?: FortuneProfileConsent): Promise<void> {
   const identity = await getAnalyticsContext()
   const record: ReadRecord = {
     id: uuid(), event_type: 'fortune_view', ...identity, created_at: new Date().toISOString(),
     properties: { date: card.date, score: card.score, title: card.title, description: card.description,
-      action: card.action, tags: [...card.tags], calculation_version: card.version },
+      action: card.action, tags: [...card.tags], calculation_version: card.version,
+      ...(profile && consent?.version === FORTUNE_PROFILE_CONSENT_VERSION && Number.isFinite(Date.parse(consent.at))
+        ? { ...fortuneProfileDetails(profile, card.date), profile_consent_version: consent.version, profile_consent_at: consent.at } : {}) },
   }
   await serial(async () => {
     const rows = await readQueue()

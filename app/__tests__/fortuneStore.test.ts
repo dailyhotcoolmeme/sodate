@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { FORTUNE_PROFILE_KEY, useFortuneStore } from '../stores/fortuneStore'
 import type { FortuneProfile } from '../lib/loveFortune'
 import { recordFortuneRead } from '../lib/fortuneHistory'
-jest.mock('../lib/fortuneHistory', () => ({ recordFortuneRead: jest.fn().mockResolvedValue(undefined) }))
+jest.mock('../lib/fortuneHistory', () => ({ recordFortuneRead: jest.fn().mockResolvedValue(undefined), FORTUNE_PROFILE_CONSENT_VERSION: 'fortune-profile-2026-12-11-v1' }))
 const profile: FortuneProfile = { birthday: '1996-05-21', gender: 'female', calendar: 'solar', leapMonth: false, birthTime: null, region: null }
-beforeEach(async () => { await AsyncStorage.clear(); jest.clearAllMocks(); useFortuneStore.setState({ profile: null, viewedDay: null, loaded: false, error: '' }) })
+beforeEach(async () => { await AsyncStorage.clear(); jest.clearAllMocks(); useFortuneStore.setState({ profile: null, viewedDay: null, loaded: false, error: '', profileRecording: false, profileConsentAt: null }) })
 afterEach(() => jest.restoreAllMocks())
 it('saves explicitly and restores on next launch without resubmission', async () => {
   await useFortuneStore.getState().save(profile)
@@ -59,4 +59,20 @@ it('still completes a valid lookup when logging is unavailable', async () => {
   jest.mocked(recordFortuneRead).mockRejectedValueOnce(new Error('offline'))
   const card = await useFortuneStore.getState().view(profile)
   expect(useFortuneStore.getState().viewedDay).toBe(card.date)
+})
+it('does not treat a legacy profile as consent and restores a new explicit decision', async () => {
+  await AsyncStorage.setItem(FORTUNE_PROFILE_KEY, JSON.stringify({ version: 2, profile, viewedDay: '2026-12-10', profileRecording: true }))
+  await useFortuneStore.getState().hydrate()
+  expect(useFortuneStore.getState().profileRecording).toBe(false)
+  await useFortuneStore.getState().view(profile, true)
+  expect(recordFortuneRead).toHaveBeenLastCalledWith(expect.anything(), profile, expect.objectContaining({ version: 'fortune-profile-2026-12-11-v1' }))
+  const accepted = useFortuneStore.getState().profileConsentAt
+  useFortuneStore.setState({ loaded: false, profileRecording: false, profileConsentAt: null })
+  await useFortuneStore.getState().hydrate()
+  expect(useFortuneStore.getState().profileRecording).toBe(true)
+  expect(useFortuneStore.getState().profileConsentAt).toBe(accepted)
+  await useFortuneStore.getState().view(profile, false)
+  expect(recordFortuneRead).toHaveBeenLastCalledWith(expect.anything())
+  expect(useFortuneStore.getState().profileRecording).toBe(false)
+  expect(JSON.parse((await AsyncStorage.getItem(FORTUNE_PROFILE_KEY))!)).not.toHaveProperty('profileConsent')
 })
