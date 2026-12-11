@@ -2,41 +2,73 @@
   {
     "field": "iOS name",
     "used": 22,
-    "limit": 30
+    "limit": 30,
+    "unit": "characters"
   },
   {
     "field": "iOS subtitle",
     "used": 17,
-    "limit": 30
+    "limit": 30,
+    "unit": "characters"
   },
   {
     "field": "iOS promo",
-    "used": 83,
-    "limit": 170
+    "used": 76,
+    "limit": 170,
+    "unit": "characters"
   },
   {
-    "field": "iOS keywords UTF-8",
+    "field": "iOS keywords",
     "used": 79,
-    "limit": 100
+    "limit": 100,
+    "unit": "UTF-8 bytes"
   },
   {
     "field": "iOS description",
     "used": 868,
-    "limit": 4000
+    "limit": 4000,
+    "unit": "characters"
+  },
+  {
+    "field": "iOS whats new",
+    "used": 170,
+    "limit": 4000,
+    "unit": "characters"
   },
   {
     "field": "Play title",
     "used": 22,
-    "limit": 30
+    "limit": 30,
+    "unit": "characters"
   },
   {
     "field": "Play short",
-    "used": 38,
-    "limit": 80
+    "used": 40,
+    "limit": 80,
+    "unit": "characters"
   },
   {
     "field": "Play description",
     "used": 868,
-    "limit": 4000
+    "limit": 4000,
+    "unit": "characters"
+  },
+  {
+    "field": "Play release notes",
+    "used": 170,
+    "limit": 500,
+    "unit": "characters"
+  },
+  {
+    "field": "iOS review notes ko",
+    "used": 3241,
+    "limit": 4000,
+    "unit": "UTF-8 bytes"
+  },
+  {
+    "field": "iOS review notes en",
+    "used": 2221,
+    "limit": 4000,
+    "unit": "UTF-8 bytes"
   }
 ]

@@ -1,6 +1,6 @@
-Review Notes — Sogaeting Moa 1.3.0 (preparation draft)
+Review Notes — Sogaeting Moa 1.3.0
 
-No login, registration or demo credentials are required. This is an update to the existing Moit app with a new display name and refreshed community and daily love-fortune features. Dating-event discovery, social activities and solo-friendly bar listings remain available.
+No login, registration or demo credentials are required. This update refreshes the community and daily love-fortune features in Sogaeting Moa. Dating-event discovery, social activities and solo-friendly bar listings remain available.
 
 The app opens on the dating-event list (the center heart tab). Event cards open native detail screens. The application button opens the organizer's external application page; this app does not process bookings or payments or match users to each other.
 
@@ -13,5 +13,3 @@ My > Today's Love Fortune reopens the feature. Birth date and gender are require
 Location permission is requested for the optional nearby-bar sorting feature, and photo access for image attachments. Advertising remains present. Denying the iOS tracking request does not prevent use of the app.
 
 Support: admin@ourmine.co.kr
-
-This is a local draft. Final review notes will accompany the new locally built binary after the remaining branding and screenshot work is complete.
