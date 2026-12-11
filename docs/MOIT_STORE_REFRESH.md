@@ -465,3 +465,9 @@
 - Android OTA: 그룹 `e592c0f8-9a36-43f6-9f7c-70bb6c83aaa9`, 업데이트 `01a262e8-d212-7e19-b49b-f9164a79b078` (`1.3.0-moit3`).
 - iOS OTA: 그룹 `6b260236-d23b-4acf-80fc-e574e459864b`, 업데이트 `01a262e8-d212-7bf7-b223-85619484a2f7` (`1.3.0-moit2`).
 - 두 플랫폼 production 응답 HTTP 200, 업데이트 ID 및 내려받은 번들의 해시·로컬 내보내기 일치 확인. 기존 운세·프로필·팝업 관련 전달 자료도 유지됨을 확인했다. 상태: OTA 업로드됨. 스토어 작업 없음.
+
+## 2026-12-11 오늘 한마디 입력창 포커스 테두리 제거
+- TextInput의 테두리·외곽선 폭을 0, 색을 투명으로 지정하고 외곽선 스타일을 solid로 고정해 브라우저 기본 auto 포커스선도 제거했다.
+- iOS 네이티브 TextInput의 tintColor에 연결되는 selectionColor와 Android cursorColor를 기존 앱 강조색으로 지정했다. 입력 커서·텍스트 선택은 유지한다.
+- 실제 BoardComposer 웹 미리보기의 입력 중 라이트·다크 화면에서 테두리 없이 표시됨을 스크린샷으로 확인했다. 10개 관련 테스트 및 TypeScript 검사 통과. 실기기는 조작하지 않았다.
+- 증거: `/Users/ourmine/dev/sodate-builds/2026-12-11-composer-no-focus-border/`. Android·iOS OTA를 함께 반영한다.

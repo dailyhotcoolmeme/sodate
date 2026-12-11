@@ -122,6 +122,7 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
           onSelectionChange={e => { selection.current = e.nativeEvent.selection }}
           autoFocus={autoFocus} onFocus={() => { setEmojiOpen(false); onFocused?.() }}
           underlineColorAndroid="transparent" autoCorrect={false} spellCheck={false}
+          selectionColor={tint} cursorColor={tint}
           onContentSizeChange={e => setInputHeight(Math.max(40, Math.min(132, e.nativeEvent.contentSize.height)))}
           style={[s.input, { color: inputColor || colors.textPrimary, height: inputHeight, textAlignVertical: inputHeight > 40 ? 'top' : 'center' }]}
         />
@@ -140,7 +141,7 @@ const s = StyleSheet.create({
   inline: { backgroundColor: 'transparent', borderTopWidth: 0, paddingHorizontal: 12, paddingTop: 0, paddingBottom: 14 },
   field: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 24, paddingLeft: 7, paddingRight: 5, paddingVertical: 4, gap: 8 },
   emojiToggle: { width: ACTION_SIZE, height: ACTION_SIZE, marginBottom: ACTION_BOTTOM_INSET, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, fontSize: 15, lineHeight: INPUT_LINE_HEIGHT, paddingVertical: INPUT_VERTICAL_PADDING, includeFontPadding: false },
+  input: { flex: 1, fontSize: 15, lineHeight: INPUT_LINE_HEIGHT, paddingVertical: INPUT_VERTICAL_PADDING, includeFontPadding: false, borderWidth: 0, borderColor: 'transparent', outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent' },
   send: { width: ACTION_SIZE, height: ACTION_SIZE, marginBottom: ACTION_BOTTOM_INSET, borderRadius: ACTION_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
 
 })
