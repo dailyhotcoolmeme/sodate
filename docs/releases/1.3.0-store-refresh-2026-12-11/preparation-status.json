@@ -57,7 +57,7 @@
   "owner_review_images_loaded": 6,
   "app_store_upload_status": "uploaded_build34_attached",
   "app_store_build": "34",
-  "google_play_upload_status": "bundle29_uploaded_ui_metadata_images_draft_saved_attachment_pending",
+  "google_play_upload_status": "production_draft_saved_build29",
   "google_play_build": 29,
   "previous_build_invalidated": true,
   "replacement_builds": {
@@ -65,8 +65,8 @@
     "ios": 34
   },
   "replacement_build_status": {
-    "android29": "built_installed_and_uploaded_to_api_edit",
+    "android29": "built_installed_uploaded_and_production_draft_saved",
     "ios34": "built_installed_uploaded_VALID_attached_to_1.3.0"
   },
-  "replacement_upload_status": "apple_complete_google_console_draft_attachment_pending"
+  "replacement_upload_status": "apple_build34_attached_google_build29_production_draft_saved"
 }
