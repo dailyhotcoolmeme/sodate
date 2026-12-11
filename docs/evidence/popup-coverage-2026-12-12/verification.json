@@ -352,5 +352,36 @@
   "physical_device_tested": false,
   "native_keyboard_tested": false,
   "keyboard_transition": "Preview fixture reduces keyboard frame height; full-screen blocker remains full-height",
-  "ota_status": "pending"
+  "ota_status": "published and production response verified",
+  "ota": [
+    {
+      "platform": "android",
+      "http": 200,
+      "update_id": "01a26788-ed46-75bd-9726-061fff68e395",
+      "published_id_matches": true,
+      "runtime": "1.3.0-moit3",
+      "bundle_hash_verified": true,
+      "local_export_matches": true,
+      "history_code_present": true,
+      "ui_correction_verified": true,
+      "popup_coverage_markers": true,
+      "fonts_verified": true
+    },
+    {
+      "platform": "ios",
+      "http": 200,
+      "update_id": "01a26788-ed46-7f3e-ae56-4a620e2b1131",
+      "published_id_matches": true,
+      "runtime": "1.3.0-moit2",
+      "bundle_hash_verified": true,
+      "local_export_matches": true,
+      "history_code_present": true,
+      "ui_correction_verified": true,
+      "popup_coverage_markers": true,
+      "fonts_verified": true
+    }
+  ],
+  "source_commit": "13c23cc7155b774eb4844e52af0f801a776bcb6a",
+  "preview_url": "https://sodate-admin.pages.dev/media/previews/84206703-1bc1-48fe-9853-8d3bcc7c0964.jpg",
+  "native_alert_imports": []
 }
