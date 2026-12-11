@@ -409,7 +409,7 @@ export default function HonsulScreen() {
 
           {/* 정렬(거리순·평점순, 왼쪽) + 영업중·현재 위치(오른쪽) — 소개팅 정렬칩(날짜순 등)과
               완전히 동일한 규격(2026-08-24 오너 지시: "날짜순 그거랑 같게"). */}
-          <HorizontalFilterScrollView style={{ flexGrow: 0 }} contentContainerStyle={[styles.resultRow, { flexGrow: 1 }]}>
+          <HorizontalFilterScrollView style={{ flexGrow: 0, flexShrink: 0, height: 44 }} contentContainerStyle={[styles.resultRow, { flexGrow: 1, minHeight: 44 }]}>
             <TouchableOpacity
               style={[styles.sortChip, sortMode === 'distance' && styles.sortChipActive]}
               onPress={selectDistanceSort} disabled={locBusy}
@@ -605,7 +605,7 @@ function makeStyles(colors: AppColors) {
     resultRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 16, paddingVertical: 6 },
     sortChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: 'transparent' },
     sortChipActive: { backgroundColor: '#FF6B9D18', borderColor: colors.primary },
-    sortChipText: { fontSize: 12, color: colors.textTertiary, fontWeight: '500' },
+    sortChipText: { fontSize: 12, lineHeight: 18, includeFontPadding: false, color: colors.textTertiary, fontWeight: '500' },
     sortChipTextActive: { color: colors.primary, fontWeight: '700' },
     excludeChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 2 },
     excludeChipActive: { backgroundColor: '#FF6B9D18', borderColor: colors.primary, paddingLeft: 10 },

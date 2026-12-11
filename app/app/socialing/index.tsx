@@ -312,7 +312,7 @@ function makeStyles(colors: AppColors) {
     sortRow: { gap: 6, alignItems: 'center', paddingRight: 12 },
     sortChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: 'transparent' },
     sortChipActive: { backgroundColor: '#FF6B9D18', borderColor: colors.primary },
-    sortChipText: { fontSize: 12, color: colors.textTertiary, fontWeight: '500' },
+    sortChipText: { fontSize: 12, lineHeight: 18, includeFontPadding: false, color: colors.textTertiary, fontWeight: '500' },
     sortChipTextActive: { color: colors.primary, fontWeight: '700' },
     excludeChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 2 },
     excludeChipActive: { backgroundColor: '#FF6B9D18', borderColor: colors.primary, paddingLeft: 10 },

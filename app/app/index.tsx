@@ -463,6 +463,8 @@ export default function HomeScreen() {
     },
     sortChipText: {
       fontSize: 12,
+      lineHeight: 18,
+      includeFontPadding: false,
       color: colors.textTertiary,
       fontWeight: '500',
     },

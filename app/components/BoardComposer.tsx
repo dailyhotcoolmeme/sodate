@@ -1,4 +1,4 @@
-import { TextInput } from '@/components/AppTypography'
+import { Text, TextInput } from '@/components/AppTypography'
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { View, TouchableOpacity, StyleSheet, Keyboard, BackHandler, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -35,6 +35,7 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
   const tint = accent || colors.primary
   const [draft, setDraft] = useState(draftKey ? (fortuneDraft.key === draftKey ? fortuneDraft.text : '') : retainedDraft)
   const [inputHeight, setInputHeight] = useState(40)
+  const displayedInputHeight = draft ? inputHeight : 40
   const [sending, setSending] = useState(false)
   const [emojiOpen, setEmojiOpen] = useState(false)
   const input = useRef<TextInput>(null)
@@ -119,17 +120,21 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
           disabled={sending} onPress={() => { Keyboard.dismiss(); setEmojiOpen(open => !open) }} activeOpacity={0.7} style={s.emojiToggle}>
           <Ionicons name={emojiOpen ? 'happy' : 'happy-outline'} size={25} color={accent || colors.primaryDark} />
         </TouchableOpacity>
+        <View style={[s.inputWrap, { height: displayedInputHeight }]}>
         <TextInput
           ref={input}
-          accessibilityLabel="오늘 한마디" placeholder="오늘 한마디" placeholderTextColor={accent || (colors.background === '#0F0F0F' ? colors.primary : colors.primaryDark)}
+          accessibilityLabel="오늘 한마디"
           value={draft} onChangeText={value => { selection.current = null; change(value) }} multiline maxLength={limit} editable={!sending}
           onSelectionChange={e => { selection.current = e.nativeEvent.selection }}
           autoFocus={autoFocus} onFocus={() => { setEmojiOpen(false); onFocused?.() }}
           underlineColorAndroid="transparent" autoCorrect={false} spellCheck={false}
           selectionColor={tint} cursorColor={tint}
           onContentSizeChange={e => setInputHeight(Math.max(40, Math.min(132, e.nativeEvent.contentSize.height)))}
-          style={[s.input, { color: inputColor || colors.textPrimary, height: inputHeight, textAlignVertical: inputHeight > 40 ? 'top' : 'center' }]}
+          style={[s.input, { color: inputColor || colors.textPrimary, height: displayedInputHeight, textAlignVertical: displayedInputHeight > 40 ? 'top' : 'center' }]}
         />
+        {!draft && <Text pointerEvents="none" accessible={false} importantForAccessibility="no"
+          style={[s.placeholder, { color: accent || (colors.background === '#0F0F0F' ? colors.primary : colors.primaryDark) }]}>오늘 한마디</Text>}
+        </View>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="한마디 전송" accessibilityState={{ disabled: !enabled }}
           disabled={!enabled} onPress={() => { void send() }} activeOpacity={0.75}
           style={[s.send, { backgroundColor: tint, opacity: enabled ? 1 : 0.6 }]}>
@@ -145,6 +150,8 @@ const s = StyleSheet.create({
   inline: { backgroundColor: 'transparent', borderTopWidth: 0, paddingHorizontal: 12, paddingTop: 0, paddingBottom: 14 },
   field: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 24, paddingLeft: 7, paddingRight: 5, paddingVertical: 4, gap: 8 },
   emojiToggle: { width: ACTION_SIZE, height: ACTION_SIZE, marginBottom: ACTION_BOTTOM_INSET, alignItems: 'center', justifyContent: 'center' },
+  inputWrap: { flex: 1, minWidth: 0, position: 'relative' },
+  placeholder: { position: 'absolute', left: 0, right: 0, top: INPUT_VERTICAL_PADDING, fontSize: 15, lineHeight: INPUT_LINE_HEIGHT, includeFontPadding: false, fontWeight: '400' },
   input: { flex: 1, fontSize: 15, lineHeight: INPUT_LINE_HEIGHT, paddingVertical: INPUT_VERTICAL_PADDING, includeFontPadding: false, borderWidth: 0, borderColor: 'transparent', outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent' },
   send: { width: ACTION_SIZE, height: ACTION_SIZE, marginBottom: ACTION_BOTTOM_INSET, borderRadius: ACTION_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
 
