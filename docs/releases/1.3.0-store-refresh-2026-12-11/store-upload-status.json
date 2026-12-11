@@ -2,13 +2,13 @@
   "date": "2026-12-11",
   "version": "1.3.0",
   "build_method": "local Gradle and xcodebuild; no EAS build",
-  "artifacts_directory": "/Users/ourmine/dev/sodate-builds/2026-12-11-store-upload",
+  "artifacts_directory": "/Users/ourmine/dev/sodate-builds/2026-12-11-brand-rebuild",
   "android": {
-    "file": "sogaetingmoa-1.3.0-27.aab",
-    "bytes": 114118984,
-    "sha256": "d81e8ace781376e3366ff002ec8cd64e971f26cde349e6a01430159b8dfd4cdf",
+    "file": "sogaetingmoa-1.3.0-29.aab",
+    "bytes": 114095770,
+    "sha256": "319fb7fa1dff5751f802d62589ee96571507c153723e1a899faf056d7bc6c516",
     "package": "com.ourmine.sodate",
-    "versionCode": "27",
+    "versionCode": "29",
     "versionName": "1.3.0",
     "abis": [
       "arm64-v8a",
@@ -19,21 +19,22 @@
     "productionChannel": "{\"expo-channel-name\":\"production\"}",
     "runtimeIncluded": true,
     "nameIncluded": true,
-    "embeddedBundleBytes": 4566188,
+    "embeddedBundleBytes": 4519608,
     "gmarketFontAssets": 2,
     "newTermsInBundle": true,
     "fortuneModuleInBundle": true,
     "expoSharingLibrary": true,
     "certificateSha256": "SHA256: 49:9A:A6:9D:95:07:39:EE:2A:28:E8:9B:71:81:F4:15:93:B9:60:4E:3F:28:9B:2F:F0:4F:CE:6C:9F:DD:30:BB",
-    "sameUploadCertificate": true
+    "sameUploadCertificate": true,
+    "legacy_brand_strings_in_bundle": 0
   },
   "ios": {
-    "file": "sogaetingmoa-1.3.0-32-store.ipa",
-    "bytes": 28412368,
-    "sha256": "f07de8d475ed33cb7ddeded4155ead6bfe10a08a2ab753da5caecad69f98ba38",
+    "file": "sogaetingmoa-1.3.0-34-store.ipa",
+    "bytes": 28345245,
+    "sha256": "4e8980543dbf1e214083b65a0570810db3033a6a68a6696615558169e61dbbc1",
     "name": "소개팅모아",
     "version": "1.3.0",
-    "build": "32",
+    "build": "34",
     "bundleId": "com.sodate.app",
     "runtime": "1.3.0-moit2",
     "channel": {
@@ -42,19 +43,23 @@
     "gmarketFontAssets": 2,
     "termsUpdated": true,
     "privacyUpdated": true,
-    "archiveSignatureValid": true
+    "archiveSignatureValid": true,
+    "legacy_brand_strings_in_bundle": 0
   },
   "validation": {
     "typescript": "passed",
-    "test_suites": 31,
-    "tests_passed": 191,
+    "test_suites": 41,
+    "tests_passed": 228,
     "ios_validate_app": "passed; SDK 27 requirement starts April 2027 warning only",
-    "physical_devices_used": false
+    "physical_devices_used": true,
+    "iphone_legal_back_round_trips": 6,
+    "official_partner_page_body_verified": true,
+    "verified_events_unchanged": true
   },
   "app_store": {
     "status": "uploaded",
     "version_id": "7a56f1fa-9f4a-41ac-a37f-c21790df927c",
-    "build_id": "824220f7-163d-4eea-af6e-fe98a49dbd2b",
+    "build_id": "76796c83-352d-4868-93bf-1aeae815d434",
     "build_processing_state": "VALID",
     "build_attached": true,
     "app_store_state": "PREPARE_FOR_SUBMISSION",
@@ -68,7 +73,7 @@
     "url": "https://appstoreconnect.apple.com/apps/6795389152/distribution/ios/version/inflight"
   },
   "google_play": {
-    "status": "draft_save_incomplete",
+    "status": "bundle_uploaded_console_production_draft_attachment_pending",
     "bundle_uploaded_to_uncommitted_edit": true,
     "bundle_hash_matches": true,
     "staged_production_release_status": "draft",
@@ -80,19 +85,31 @@
     "test_tracks_modified": false,
     "review_submitted": false,
     "released": false,
-    "browser_draft_url": "https://play.google.com/console/u/2/developers/8453186829963576154/app/4973229702839896174/tracks/4697944214699765784/releases/10/prepare"
+    "browser_draft_url": "https://play.google.com/console/u/2/developers/8453186829963576154/app/4973229702839896174/tracks/4697944214699765784/releases/10/prepare",
+    "metadata_and_images_saved_in_console_draft": true,
+    "blocker": "Shared Safari interaction and authentication window changes; coordination permission requested in this chat."
   },
   "browser_handoff": {
     "requested_browser": "Safari",
     "apple_login_page_opened_in_safari": true,
     "both_editors_verified_open": false,
-    "blocker": "Local browser access is unavailable for this chat; native Chrome coordinate actions failed noWindowsAvailable. Safari getApp/getAXState/getScreenshot repeatedly timeoutReached, including after CUA session reset.",
+    "blocker": "Google production draft attachment pending due to shared browser interference; asynchronous coordination approval requested.",
     "owner_note": "Owner says Safari login field offers automatic login; do not request existing password. Owner will edit copy and keywords; do not overwrite their edits."
   },
-  "superseded_due_to_regressions": true,
-  "use_as_final_build": false,
+  "superseded_due_to_regressions": false,
+  "use_as_final_build": true,
   "replacement_builds": {
-    "android": 28,
-    "ios": 33
+    "android": 29,
+    "ios": 34
+  },
+  "retired_builds": {
+    "android": [
+      27,
+      28
+    ],
+    "ios": [
+      32,
+      33
+    ]
   }
 }
