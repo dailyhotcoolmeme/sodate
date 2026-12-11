@@ -176,7 +176,7 @@ export default function Analytics() {
             className="border border-gray-200 rounded-lg px-2 py-1.5 text-sm"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 mt-3">
+        {tab !== 'fortune' && <div className="flex flex-wrap items-center gap-2 mt-3">
           {BUCKETS.map((b) => (
             <button
               key={b.key}
@@ -189,10 +189,8 @@ export default function Analytics() {
             </button>
           ))}
           <span className="text-xs text-gray-400">아래 방문자 표를 이 단위로 묶습니다</span>
-        </div>
+        </div>}
       </div>
-
-      <VisitorStats from={from} to={to} bucket={bucket} />
 
       {/* 탭 */}
       <div className="flex gap-1 border-b border-gray-200">
@@ -209,6 +207,7 @@ export default function Analytics() {
         ))}
       </div>
 
+      {tab !== 'fortune' && <VisitorStats from={from} to={to} bucket={bucket} />}
       {tab === 'fortune' && <FortuneHistory from={from} to={to} />}
 
       {tab === 'overview' && (
