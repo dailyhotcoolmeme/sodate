@@ -1,0 +1,97 @@
+{
+  "status": "design_sample_v6",
+  "page_priority": [
+    "소개팅 목록",
+    "조건 필터",
+    "소셜링",
+    "혼술바",
+    "커뮤니티"
+  ],
+  "dimensions": [
+    1290,
+    2796
+  ],
+  "device_geometry": {
+    "left": 150,
+    "top": 810,
+    "width": 990,
+    "aspect_ratio": "1520/3068",
+    "applies_to": "all 5 pages"
+  },
+  "device_frame_source": "https://github.com/weirdapps/mockups",
+  "device_frame_license": "../sogaetingmoa-sample-v2/assets/frame-LICENSE.txt",
+  "rotation": "none",
+  "duplicate_apply_button_removed": true,
+  "source_ui": "현재 앱 컴포넌트를 브라우저에서 렌더링한 디자인 검토용 캡처; 실기기 캡처 아님",
+  "source_data": "소셜링·혼술바 공개 조회 스냅샷; 실제 값 유지",
+  "community_posts": "로컬 예시 5건; 서버 미등록",
+  "production_data_written": false,
+  "physical_devices_used": false,
+  "native_build_created": false,
+  "store_uploaded": false,
+  "r2_verified": true,
+  "header_alignment": "center",
+  "enlarged_ui": {
+    "01-dating": [
+      "일정 카드"
+    ],
+    "02-filter": [
+      "지역",
+      "나이대"
+    ],
+    "03-socialing": [
+      "소셜링 카드"
+    ],
+    "04-honsul": [
+      "혼술바 정보 카드"
+    ],
+    "05-community": [
+      "커뮤니티 글",
+      "오늘 한마디 입력창"
+    ]
+  },
+  "public_previews": [
+    {
+      "file": "01-dating.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v6/01-dating.png",
+      "sha256": "554a4542db128ab3beae68e5d7b2d7ecd90aa2fab15337660059ca95d9be18a8",
+      "matches_local": true
+    },
+    {
+      "file": "02-filter.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v6/02-filter.png",
+      "sha256": "6f393c6af04c17b41673bd26b8d61d003ecd2f48f3f09440a9cb65ab24f919ed",
+      "matches_local": true
+    },
+    {
+      "file": "03-socialing.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v6/03-socialing.png",
+      "sha256": "72f599446922334447e34ef691acd44e297adb1c6cf04ca15724e69966e09301",
+      "matches_local": true
+    },
+    {
+      "file": "04-honsul.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v6/04-honsul.png",
+      "sha256": "b393dc3e0b98c0d56dd15e9fc9f1abb7f5f51f8e34c1b71342946f8bf14add5d",
+      "matches_local": true
+    },
+    {
+      "file": "05-community.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v6/05-community.png",
+      "sha256": "42301743fd053ffc60b7b67c440826b3008dc8f2c556b6c303f59f0373b7b0a3",
+      "matches_local": true
+    },
+    {
+      "file": "overview.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v6/overview.png",
+      "sha256": "431910e90ea30c08fd249347f1617c6067f482fe87ebcb41dc8c53a43664ccd0",
+      "matches_local": true
+    },
+    {
+      "file": "added-pages.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v6/added-pages.png",
+      "sha256": "44b95a2f4f90037be68101b7895eeca90456c0d09ab1f446ef157790680d5db3",
+      "matches_local": true
+    }
+  ]
+}

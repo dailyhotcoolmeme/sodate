@@ -15,9 +15,9 @@
   "review_submitted": false,
   "production_released": false,
   "design_sample_created": true,
-  "design_sample_path": "docs/store-assets/sogaetingmoa-sample-v5",
+  "design_sample_path": "docs/store-assets/sogaetingmoa-sample-v6",
   "design_sample_count": 5,
-  "design_sample_version": 5,
+  "design_sample_version": 6,
   "design_sample_priority": [
     "소개팅 목록",
     "조건 필터",
@@ -26,5 +26,6 @@
     "커뮤니티"
   ],
   "previous_sample_rejected": true,
-  "device_rotation": "none"
+  "device_rotation": "none",
+  "header_alignment": "center"
 }

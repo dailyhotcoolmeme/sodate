@@ -1,6 +1,6 @@
 {
   "status": "sample_review",
-  "recommended_direction": "소개팅 목록·조건 필터·소셜링·혼술바·커뮤니티 순서. 모든 기기는 동일한 크기와 기준선으로 직립 배치하며 중복 신청 버튼 확대는 제거한다.",
+  "recommended_direction": "소개팅·필터·소셜링·혼술바·커뮤니티 5장. 상단 로고·제목·설명 중앙 정렬. 기기는 동일한 크기와 기준선으로 직립 배치. 각 장마다 실제 핵심 UI를 확대한다.",
   "brand_color": "#FF6B9D",
   "logo": "app/assets/logo-dating-wordmark.png",
   "icon": "기존 아이콘 유지",
@@ -10,31 +10,31 @@
       "order": 1,
       "headline": "소개팅 일정,\n한 번에 모아보기",
       "screen": "소개팅 목록",
-      "focus": "여러 업체 일정 탐색; 전체 폰 목업과 일정 카드 확대"
+      "focus": "소개팅 일정 카드 확대"
     },
     {
       "order": 2,
       "headline": "내 조건에 맞는\n소개팅만 골라요",
       "screen": "조건 필터",
-      "focus": "지역·나이대 선택을 원본 UI 확대 레이어로 강조"
+      "focus": "지역·나이대 선택 확대"
     },
     {
       "order": 3,
       "headline": "함께 즐기는 취미,\n소셜링도 한곳에",
       "screen": "소셜링",
-      "focus": "실제 카테고리와 소셜링 일정"
+      "focus": "카테고리·모임 정보 카드 확대"
     },
     {
       "order": 4,
       "headline": "혼자 가도 좋은\n혼술바를 찾아요",
       "screen": "혼술바",
-      "focus": "실제 혼술바 지역·영업시간·후기"
+      "focus": "영업시간·지역·평점이 담긴 매장 카드 확대"
     },
     {
       "order": 5,
       "headline": "오늘의 한마디로\n가볍게 이야기해요",
       "screen": "커뮤니티",
-      "focus": "캐릭터 프로필·스레드형 글·오늘 한마디 입력"
+      "focus": "커뮤니티 글과 오늘 한마디 입력창 확대"
     }
   ],
   "planned_exports": {
@@ -67,8 +67,9 @@
     "실기기 조작은 사용자의 별도 허용 전 진행하지 않음"
   ],
   "sample_count": 5,
-  "sample_directory": "docs/store-assets/sogaetingmoa-sample-v5",
+  "sample_directory": "docs/store-assets/sogaetingmoa-sample-v6",
   "rejected_sample_directory": "docs/store-assets/sogaetingmoa-sample-v1",
-  "design_sample_version": 5,
-  "device_rotation": "none"
+  "design_sample_version": 6,
+  "device_rotation": "none",
+  "header_alignment": "center"
 }
