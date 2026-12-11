@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing, AccessibilityInfo } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import Svg, { Path } from 'react-native-svg'
 import { useColors } from '@/hooks/useColors'
 
 export default function FortuneGateFooter({ onPress }: { onPress: () => void }) {
@@ -33,7 +34,9 @@ export default function FortuneGateFooter({ onPress }: { onPress: () => void }) 
       {[0, 1, 2].map(index => <Animated.View key={index} style={[styles.arrow, {
         opacity: wave.interpolate({ inputRange: [0, 0.6, 1.2, 1.8, 2.4, 3], outputRange: [0.3, ...[0, 1, 2].map(step => step === index ? 1 : 0.3), 0.3, 0.3] }),
       }]}>
-        <Ionicons name="chevron-down" size={22} color={colors.primary} />
+        <Svg width={22} height={14} viewBox="0 0 22 14">
+          <Path d="M4 3 L11 10 L18 3" fill="none" stroke={colors.primary} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
       </Animated.View>)}
     </View>
   </View>
@@ -43,6 +46,6 @@ const styles = StyleSheet.create({
   space: { flex: 1, minHeight: 176, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 24 },
   button: { minHeight: 56, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
   label: { color: '#fff', fontSize: 16, lineHeight: 24, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
-  arrows: { marginTop: 10, height: 36, alignItems: 'center', justifyContent: 'center' },
-  arrow: { height: 12, alignItems: 'center', justifyContent: 'center' },
+  arrows: { marginTop: 10, height: 48, alignItems: 'center', justifyContent: 'center' },
+  arrow: { height: 16, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
 })
