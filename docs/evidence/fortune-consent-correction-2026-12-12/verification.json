@@ -1,0 +1,58 @@
+{
+  "tests": {
+    "suites": 42,
+    "passed": 238,
+    "app_typescript": true,
+    "admin_build": true
+  },
+  "server": {
+    "anonymous_insert": 201,
+    "duplicate_retry": "23505; one row only",
+    "anonymous_read": "blocked by RLS (empty)",
+    "unauthenticated_admin_proxy": 401,
+    "authenticated_admin_read": "one record, complete result preserved",
+    "birth_information_in_payload": true,
+    "demographic_fields_verified": [
+      "birthday",
+      "age",
+      "gender",
+      "birth_region"
+    ],
+    "birth_time_in_payload": false,
+    "cleanup_pending": false,
+    "qa_record_removed": true,
+    "extra_consent_fields_in_payload": false
+  },
+  "ota": [
+    {
+      "platform": "android",
+      "http": 200,
+      "update_id": "01a265a9-1bcd-7a7e-a456-19d3f25ecd6a",
+      "published_id_matches": true,
+      "runtime": "1.3.0-moit3",
+      "bundle_hash_verified": true,
+      "local_export_matches": true,
+      "history_code_present": true,
+      "ui_correction_verified": true,
+      "fonts_verified": true
+    },
+    {
+      "platform": "ios",
+      "http": 200,
+      "update_id": "01a265a9-1bcd-7662-89d4-af69bbe3a354",
+      "published_id_matches": true,
+      "runtime": "1.3.0-moit2",
+      "bundle_hash_verified": true,
+      "local_export_matches": true,
+      "history_code_present": true,
+      "ui_correction_verified": true,
+      "fonts_verified": true
+    }
+  ],
+  "preview_image": "https://sodate-admin.pages.dev/media/previews/7e3cda66-2d83-4d9e-8b28-d50fbf9e779f.png",
+  "admin_deployment": "https://6636bf53.sodate-admin.pages.dev",
+  "privacy_deployment": "https://d0567b92.moit-web.pages.dev",
+  "production_web_verified": true,
+  "store_console_modified": false,
+  "physical_devices_used": false
+}
