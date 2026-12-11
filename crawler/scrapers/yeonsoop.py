@@ -270,6 +270,25 @@ class YeonsoopScraper(BaseScraper):
         old, young = min(years), max(years)
         return event_year - young, event_year - old
 
+    @staticmethod
+    def _caption_birth_ages(line: str, event_year: int) -> dict:
+        """같은 공식 공고의 완전한 성별 출생연도 범위만 읽는다. 가이드라인도 표시한다."""
+        if '년생' not in line:
+            return {}
+        pair = r'(\d{2})(?:\s*년생)?\s*[~\-–～]\s*(\d{2})(?:\s*년생)?'
+        match = re.fullmatch(rf'\s*남성\s*{pair}\s*[,/·]\s*여성\s*{pair}\s*(\([^()]*\))?\s*', line)
+        if not match:
+            return {}
+        values = [event_year - (1900 + int(y) if int(y) >= 50 else 2000 + int(y))
+                  for y in match.groups()[:4]]
+        if any(age < 18 or age > 60 for age in values):
+            return {}
+        male, female = sorted(values[:2]), sorted(values[2:])
+        note = ' (가이드라인)' if '가이드라인' in (match.group(5) or '') else ''
+        return {'age_male': f'{male[0]}~{male[1]}세{note}',
+                'age_female': f'{female[0]}~{female[1]}세{note}',
+                'age_range_min': min(values), 'age_range_max': max(values)}
+
     def _parse_post(self, post: dict, now: datetime) -> Optional[dict]:
         """게시물 하나 → 일정 정보. 모집 공고가 아니면 None."""
         caption = (post.get('caption') or '').strip()
@@ -290,7 +309,13 @@ class YeonsoopScraper(BaseScraper):
                     or not (_AMPM.search(times[0]) or _EN_AMPM.search(times[0]))
                     or len(_STATION.findall(places[0])) != 1):
                 return None
-            return self._parse_poster_text(f'로테이션 소개팅\n{times[0]}\n{places[0]}', post)
+            candidate = self._parse_poster_text(f'로테이션 소개팅\n{times[0]}\n{places[0]}', post)
+            targets = _LINE_TARGET.findall(body)
+            if candidate and len(targets) == 1:
+                ages = self._caption_birth_ages(targets[0], candidate['event_date'].year)
+                candidate.update(ages)
+                candidate['_caption_age_fields'] = tuple(ages)
+            return candidate
 
         posted = datetime.fromisoformat(post['timestamp'].replace('Z', '+00:00'))
         posted_kst = posted.astimezone(KST).replace(tzinfo=None)
@@ -596,6 +621,7 @@ class YeonsoopScraper(BaseScraper):
         events = []
         for p in by_key.values():
             p.pop('posted_at')
+            caption_age_fields = p.pop('_caption_age_fields', ())
             if p.pop('_poster', False):
                 matches = [row for row in image_rows
                            if row['source_url'] == p['source_url'] or (
@@ -610,7 +636,7 @@ class YeonsoopScraper(BaseScraper):
                     p['source_url'] = old['source_url']
                     for field in ('title', 'description', 'location_detail', 'age_range_min',
                                   'age_range_max', 'age_male', 'age_female', 'is_closed'):
-                        if field in old:
+                        if field in old and field not in caption_age_fields:
                             p[field] = old[field]
             events.append(EventModel(thumbnail_urls=[PROFILE_IMAGE], **p))
 
@@ -624,12 +650,36 @@ class YeonsoopScraper(BaseScraper):
         return events
 
 
+def replay_existing_collection() -> dict:
+    """기존 수집 결과만 재사용하며 verified·미확인 행과 모든 기존 ID를 보존한다."""
+    os.environ['YEONSOOP_REUSE_LAST_RUN'] = '1'
+    scraper = YeonsoopScraper()
+    scraper.cleanup_skip_reason = '연숲 기존 자료 재검증: 기존 행과 이미지 정리 금지'
+    save = scraper.save_events
+
+    def guarded_save(events):
+        cid = scraper.get_company_id()
+        before = scraper._select_all('*', company_id=cid)
+        confirmed = {e.source_url for e in events}
+        result = save(events)
+        after = {row['id']: row for row in scraper._select_all('*', company_id=cid)}
+        for row in before:
+            assert row['id'] in after, '기존 행 삭제'
+            if row.get('verified') or row['source_url'] not in confirmed:
+                assert after[row['id']] == row, 'verified/미확인 행 변경'
+        assert result['deleted'] == 0
+        print('YEONSOOP_PRESERVATION', len(before), 'existing IDs preserved; deleted=0')
+        return result
+
+    scraper.save_events = guarded_save
+    return scraper.run()
+
+
 if __name__ == '__main__':
     import sys
     # 수동 검증은 기존 자료 재사용만 허용한다. 잘못된 인자가 유료 실행으로
     # 떨어지는 것을 막고, 정기 main.py 경로의 하루 2회 호출은 그대로 유지한다.
     if sys.argv[1:] != ['--reuse-last-run']:
         raise SystemExit('사용법: python -m scrapers.yeonsoop --reuse-last-run')
-    os.environ['YEONSOOP_REUSE_LAST_RUN'] = '1'
-    result = YeonsoopScraper().run()
+    result = replay_existing_collection()
     raise SystemExit(0 if result['status'] == 'success' else 1)

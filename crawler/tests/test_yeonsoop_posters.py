@@ -262,3 +262,59 @@ def test_provider_error_without_source_confirmation_still_fails():
     s._reconfirm_owner_events = lambda: []
     with pytest.raises(RuntimeError, match='정상 게시물'):
         s.scrape()
+
+
+@pytest.mark.parametrize('target,births', [
+    ('남성 97-01년생, 여성 97~03 (연령 제한은 가이드라인이며, 기타 밸런스에 따라 승인여부가 결정됩니다)', (1997, 2001, 1997, 2003)),
+    ('남성 92-97년생, 여성 96~00 (연령 제한은 가이드라인이며, 기타 밸런스에 따라 승인여부가 결정됩니다)', (1992, 1997, 1996, 2000)),
+])
+def test_price_unpublished_caption_keeps_explicit_gender_birth_guidelines(target, births):
+    date, post, _ = source()
+    post['caption'] = (f'▪️ 일시: {date.month}월 {date.day}일 오후 1:30\n'
+                       f'▪️ 장소: 언주역 인근\n▪️ 대상: {target}\n'
+                       '▪️ 신청: 프로필 링크 클릭\n#로테이션소개팅')
+    s = scraper()
+    s._fetch_posts = lambda: [post]
+    s.get_company_id = lambda: 'c'
+    old = dict(source_url=post['url'], event_date=date.isoformat(), location_region='언주역',
+               event_type='dating', title='기존 제목', is_closed=True,
+               age_male=None, age_female=None, age_range_min=None, age_range_max=None)
+    s._select_all = lambda *a, **kw: [old]
+    event, = s.scrape()
+    ages = [date.year - y for y in births]
+    assert event.age_male == f'{min(ages[:2])}~{max(ages[:2])}세 (가이드라인)'
+    assert event.age_female == f'{min(ages[2:])}~{max(ages[2:])}세 (가이드라인)'
+    assert (event.age_range_min, event.age_range_max) == (min(ages), max(ages))
+    assert event.price_male is None and event.price_female is None
+    assert event.source_url == old['source_url'] and event.title == old['title']
+    assert event.event_date == date.replace(tzinfo=None) and event.is_closed
+    assert not s.DELETE_STALE and not s.WRITES_AGE and s.PRESERVE_MISSING_PRICES
+
+
+@pytest.mark.parametrize('target', [
+    '남성 25-29세, 여성 23-29세', '남성 97-01년생',
+    '남성 97-01세, 여성 97~03년생', '남성 97-01년생, 여성 03~15',
+    '남성 97-01년생, 여성 97~03 또는 92~00',
+])
+def test_unconfirmed_or_mixed_caption_ages_are_not_filled(target):
+    assert YeonsoopScraper._caption_birth_ages(target, 2026) == {}
+
+
+def test_replay_keeps_all_existing_and_unconfirmed_rows_without_cleanup(monkeypatch):
+    from scrapers.yeonsoop import replay_existing_collection
+    monkeypatch.setenv('YEONSOOP_REUSE_LAST_RUN', '0')
+    s = scraper()
+    s.get_company_id = lambda: 'c'
+    old = [dict(id='confirmed', source_url='same', verified=False),
+           dict(id='unknown', source_url='missing', verified=False),
+           dict(id='owner', source_url='owner', verified=True)]
+    s._select_all = lambda *a, **kw: old
+    s.save_events = MagicMock(return_value=dict(new=0,updated=1,deleted=0,failed=0))
+    def run():
+        assert s.cleanup_skip_reason
+        s.save_events([SimpleNamespace(source_url='same'),SimpleNamespace(source_url='owner')])
+        return {'status':'success'}
+    s.run = run
+    monkeypatch.setattr('scrapers.yeonsoop.YeonsoopScraper', lambda: s)
+    assert replay_existing_collection()['status']=='success'
+    assert __import__('os').environ['YEONSOOP_REUSE_LAST_RUN']=='1'
