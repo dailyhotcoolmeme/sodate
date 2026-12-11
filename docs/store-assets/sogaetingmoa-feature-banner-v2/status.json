@@ -1,0 +1,15 @@
+{
+  "status": "revision_review",
+  "dimensions": [
+    1024,
+    500
+  ],
+  "format": "RGB PNG without alpha",
+  "bytes": 348561,
+  "photos": "existing app content",
+  "store_console_changed": false,
+  "previous_delivery_zip_replaced": false,
+  "public_url": "https://sodate-admin.pages.dev/media/previews/20261211/feature-banner-v2.png",
+  "r2_verified": true,
+  "sha256": "48dc95d63c0bc01a90ed0eb5960441ecd3868cb7590f2c2ad9e17086b5faa066"
+}
