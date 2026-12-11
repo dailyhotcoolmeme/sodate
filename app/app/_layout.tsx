@@ -24,6 +24,7 @@ import AppDialogHost from '@/components/AppDialogHost'
 import { useFonts } from 'expo-font'
 import { AppTypographyProvider } from '@/components/AppTypography'
 import { APP_FONT_ENABLED, APP_FONT_SOURCES } from '@/constants/typography'
+import { initFortuneReadSync } from '@/lib/fortuneHistory'
 
 // 네이티브 아이콘 화면을 유지해 별도의 글자 로고가 끼어들지 않게 한다.
 SplashScreen.preventAutoHideAsync().catch(() => {})
@@ -48,6 +49,7 @@ function RootContent({ fontsReady }: { fontsReady: boolean }) {
   // 앱을 강제 종료 안 하고 계속 켜둔 사용자도 OTA를 받게 — 포그라운드 전환마다 확인
   // (2026-08-14 오너 지시, lib/appUpdates.ts 참고).
   useEffect(() => initAppUpdateChecker(), [])
+  useEffect(() => initFortuneReadSync(), [])
   // 온보딩 이동이 정해질 때까지 네이티브 아이콘 화면을 유지한다.
   const [gateOff, setGateOff] = useState(false)
   useUpdateHold(!fontsReady || !gateOff)

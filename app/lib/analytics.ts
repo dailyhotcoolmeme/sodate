@@ -84,6 +84,13 @@ async function getDeviceId(): Promise<string> {
   }
 }
 
+/** 연애운 기록도 기존 이용 기록과 동일한 설치·세션 구분을 사용한다. */
+export async function getAnalyticsContext() {
+  const device_id = await getDeviceId()
+  if (device_id === 'unknown') throw new Error('기기 기록을 준비하지 못했습니다.')
+  return { device_id, session_id: SESSION_ID, platform: Platform.OS }
+}
+
 async function flush() {
   if (queue.length === 0) return
   const batch = queue.splice(0, queue.length)

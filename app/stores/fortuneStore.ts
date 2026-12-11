@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { birthSolarDate, calculateLoveFortune, fortuneDay, type FortuneCardData, type FortuneProfile } from '@/lib/loveFortune'
+import { recordFortuneRead } from '@/lib/fortuneHistory'
 
 export const FORTUNE_PROFILE_KEY = 'sodate-love-fortune-v1'
 let loading: Promise<void> | null = null
@@ -48,6 +49,8 @@ export const useFortuneStore = create<FortuneState>((set, get) => ({
       leapMonth: profile.leapMonth, birthTime: profile.birthTime, region: profile.region }
     // 조회 계산과 완료 이력을 하나의 저장으로 확정한다. 실패·작성·단순 팝업 열기는 잠금을 해제하지 않는다.
     await AsyncStorage.setItem(FORTUNE_PROFILE_KEY, JSON.stringify({ version: 2, profile: clean, viewedDay: card.date }))
+    // 계산·기기 저장이 끝난 실제 조회만 기록한다. 통신 실패는 조회 성공을 취소하지 않는다.
+    await recordFortuneRead(card).catch(() => {})
     set({ profile: clean, viewedDay: card.date, loaded: true, error: '' })
     return card
   },

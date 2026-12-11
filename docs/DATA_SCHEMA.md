@@ -374,3 +374,14 @@ const THEMES = [
 - 기존 일반 글 이력을 반영하고 `board_post_records_participation` 트리거가 새 글과 동일한 트랜잭션으로 기록한다. 공지·home_message는 제외한다.
 - RLS 활성화, public/anon/authenticated 권한 없음. service_role CRUD/기록 함수 실행만 허용한다. 공개 응답에는 완료 여부만 노출한다.
 - 마이그레이션 `20261210110842_community_participation_once.sql`. 기존 `community_daily_votes`는 역사 자료로만 유지하고 소개팅 참여 투표는 제거했다.
+
+## 연애운 조회 기록 (2026-12-11)
+
+- 기존 `analytics_events`에 `event_type='fortune_view'`로 저장하며 새 테이블·공개 읽기 권한을 만들지 않는다.
+- `properties`: `date`(운세 기준 한국 날짜), `score`, `title`, `description`, `action`, `tags`, `calculation_version`.
+- `created_at`는 실제 계산 완료 시각, `device_id`/`session_id`/`platform`은 기존 이용 기록 식별 방식과 동일하다. 설치별 식별값이며 사람의 실명을 식별하는 값이 아니다.
+- 생년월일·성별·양음력·윤달·출생 시각·출생 지역·사주 원국·팔레트·프로필 캐릭터·닉네임은 전송하지 않는다.
+- `fortuneStore.view()`의 계산 및 기기 저장 성공 후에만 기록한다. 저장 정보 복원, 팝업 열기, 카드 재표시만으로 과거 조회를 만들지 않는다.
+- 앱 로컬 outbox에 전송 대기 기록을 보관하고 실행·포그라운드 전환·활성 상태 60초 주기로 재시도한다. 같은 UUID 재전송 시 중복키 응답을 수신 확인으로 처리한다. 서버 기록은 기존 개인정보 파기 작업이 12개월 후 제거한다.
+- 관리자 분석 화면 ‘연애운 기록’에서 기간·기기별로 조회하고 30건씩 서버 페이지를 읽는다. 총 건수는 서버 exact count로 계산한다.
+- 일반 앱의 공개 키는 INSERT만 RLS로 허용하며 읽기 결과는 빈 목록이다. 관리자는 HttpOnly 세션 검증 프록시를 거쳐서만 조회한다.

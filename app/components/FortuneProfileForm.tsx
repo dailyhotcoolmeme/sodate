@@ -41,7 +41,7 @@ const FortuneProfileForm = forwardRef<FortuneProfileFormHandle, {
         editable={!busy} underlineColorAndroid="transparent" onChangeText={v => setTime(v.replace(/\D/g, ''))} style={[s.input, { color: colors.textPrimary, backgroundColor: colors.surfaceHigh }]} />
       <Text style={[s.label, { color: colors.textPrimary }]}>출생 지역 <Text style={{ color: colors.textSecondary, fontWeight: '400' }}>선택 · 국내</Text></Text>
       <View style={s.regions}>{choice('선택 안 함', region === null, () => setRegion(null))}{BIRTH_REGIONS.map(r => choice(r.label, region === r.id, () => setRegion(r.id)))}</View>
-    <Text style={[s.note, { color: colors.textSecondary }]}>출생 정보는 이 기기에만 저장돼요.</Text>
+    <Text style={[s.note, { color: colors.textSecondary }]}>출생 정보는 이 기기에만 저장돼요. 조회 시각·점수·풀이 결과는 서비스 운영을 위해 12개월 보관해요.</Text>
     {onCancel && <TouchableOpacity onPress={onCancel} disabled={busy} style={s.textButton}><Text style={{ color: colors.textSecondary }}>돌아가기</Text></TouchableOpacity>}
     {onDelete && <TouchableOpacity onPress={onDelete} disabled={busy} style={s.textButton}><Text style={{ color: colors.error }}>저장 정보 삭제</Text></TouchableOpacity>}
   </View>

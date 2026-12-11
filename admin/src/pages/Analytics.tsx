@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import VisitorStats, { type Bucket } from '../components/VisitorStats'
+import FortuneHistory from '../components/FortuneHistory'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend,
@@ -51,6 +52,7 @@ const EVENT_LABELS: Record<string, string> = {
   review_view: '후기 조회',
   review_click: '후기 클릭',
   participant_stats_view: '참가자 정보 조회',
+  fortune_view: '연애운 조회',
   ad_sdk_init: '광고 SDK 초기화',
   ad_slot_mount: '광고 영역 표시',
   ad_request_start: '광고 요청',
@@ -82,7 +84,7 @@ export default function Analytics() {
   const [bucket, setBucket] = useState<Bucket>('day')
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<'overview' | 'company' | 'behavior'>('overview')
+  const [tab, setTab] = useState<'overview' | 'company' | 'behavior' | 'fortune'>('overview')
 
   useEffect(() => {
     load()
@@ -194,7 +196,7 @@ export default function Analytics() {
 
       {/* 탭 */}
       <div className="flex gap-1 border-b border-gray-200">
-        {(['overview', 'company', 'behavior'] as const).map((t) => (
+        {(['overview', 'company', 'behavior', 'fortune'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -202,10 +204,12 @@ export default function Analytics() {
               tab === t ? 'border-pink-500 text-pink-600' : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            {t === 'overview' ? '전체 현황' : t === 'company' ? '업체별 성과' : '사용자 행동'}
+            {t === 'overview' ? '전체 현황' : t === 'company' ? '업체별 성과' : t === 'fortune' ? '연애운 기록' : '사용자 행동'}
           </button>
         ))}
       </div>
+
+      {tab === 'fortune' && <FortuneHistory from={from} to={to} />}
 
       {tab === 'overview' && (
         <div className="space-y-6">
