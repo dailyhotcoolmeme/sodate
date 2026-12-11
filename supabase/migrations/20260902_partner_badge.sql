@@ -1,4 +1,4 @@
--- 제휴업체 딱지('모잇 할인') — 2026-09-02 오너 지시
+-- 제휴업체 딱지('소개팅모아 할인') — 2026-09-02 오너 지시
 --
 -- companies 에는 plan / plan_expires_at 이 이미 있었지만 코드에서 한 번도 안 썼다.
 -- 이제 plan='partner' 를 딱지 표시의 정본으로 쓴다(값 오타 방지용 check 만 추가).
@@ -20,7 +20,7 @@ alter table public.places
   add column if not exists plan_ends_at   date;
 
 comment on column public.places.plan is
-  '제휴 상태. free=일반, partner=제휴(모잇 할인 딱지). 기간은 plan_starts_at~plan_ends_at.';
+  '제휴 상태. free=일반, partner=제휴(소개팅모아 할인 딱지). 기간은 plan_starts_at~plan_ends_at.';
 comment on column public.places.plan_starts_at is
   '제휴 시작일(null=제한 없음). 앱은 오늘이 시작~종료 사이일 때만 딱지를 그린다.';
 comment on column public.places.plan_ends_at is
@@ -33,14 +33,14 @@ alter table public.companies drop constraint if exists companies_plan_check;
 alter table public.companies add  constraint companies_plan_check check (plan in ('free', 'partner'));
 
 comment on column public.companies.plan is
-  '제휴 상태. free=일반, partner=제휴(모잇 할인 딱지). 소개팅·소셜링은 기간을 쓰지 않는다.';
+  '제휴 상태. free=일반, partner=제휴(소개팅모아 할인 딱지). 소개팅·소셜링은 기간을 쓰지 않는다.';
 
 -- 제휴사는 전체의 극히 일부라 부분 인덱스로 충분하다(admin 목록에서 제휴만 골라볼 때).
 create index if not exists places_partner_idx    on public.places(plan)    where plan = 'partner';
 create index if not exists companies_partner_idx on public.companies(plan) where plan = 'partner';
 
 -- ── 혜택 내용(2026-09-02 오너 지시, 딱지 붙인 직후 추가) ───────────────────────
--- 딱지에 '모잇 할인'이라고만 쓰면 사용자가 "얼마?"를 물었을 때 앱이 답을 못 한다.
+-- 딱지에 '소개팅모아 할인'이라고만 쓰면 사용자가 "얼마?"를 물었을 때 앱이 답을 못 한다.
 -- 혜택은 업체마다 다르므로(5,000원 할인 / 10% / 웰컴드링크 …) 업체별로 적어둔다.
 -- 상세 진입 팝업과 제목 위 한 줄에 이 값이 그대로 들어간다.
 --

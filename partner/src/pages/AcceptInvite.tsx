@@ -21,7 +21,7 @@ function LinkProblem({ message }: { message: string }) {
     <div>
       <p className="text-sm text-ink leading-relaxed">{message}</p>
       <p className="text-sm text-ink-muted leading-relaxed mt-3">
-        모잇 담당자{' '}
+        소개팅모아 담당자{' '}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-medium">
           {SUPPORT_EMAIL}
         </a>
@@ -75,7 +75,7 @@ export default function AcceptInvite({ onDone }: { onDone: () => void }) {
       <div className={`${PANEL} relative z-10 w-full max-w-sm p-8`}>
         <p className="text-xs font-semibold tracking-[0.05em] text-primary mb-2">WELCOME</p>
         <h1 className="text-2xl font-bold text-ink leading-tight">
-          {info?.companyName ? `${info.companyName}님, 환영합니다` : '모잇 제휴 센터'}
+          {info?.companyName ? `${info.companyName}님, 환영합니다` : '소개팅모아 제휴 센터'}
         </h1>
         <p className={`${HINT} mt-2 mb-6`}>
           처음 오셨네요. 앞으로 로그인할 때 쓰실 비밀번호를 직접 정해주세요.
@@ -124,7 +124,7 @@ export default function AcceptInvite({ onDone }: { onDone: () => void }) {
                 {submitting ? '설정하는 중...' : '비밀번호 정하고 시작하기'}
               </button>
               <p className="text-xs text-ink-faint text-center leading-relaxed">
-                정하신 비밀번호는 다음부터 로그인할 때 쓰입니다. 잊으셨을 땐 모잇 담당자에게 문의해주세요.
+                정하신 비밀번호는 다음부터 로그인할 때 쓰입니다. 잊으셨을 땐 소개팅모아 담당자에게 문의해주세요.
               </p>
             </form>
           </>

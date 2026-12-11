@@ -4,7 +4,7 @@ import { AlertTriangle, Search, Handshake, Link as LinkIcon, Plus } from 'lucide
 import BannerManager from '../components/BannerManager'
 
 /**
- * 제휴 관리 — '모잇 할인' 딱지를 켜고 끄는 곳(2026-09-02 오너 지시).
+ * 제휴 관리 — '소개팅모아 할인' 딱지를 켜고 끄는 곳(2026-09-02 오너 지시).
  *
  * 소개팅·소셜링(companies)과 혼술바(places)는 규칙이 다르다:
  *
@@ -122,7 +122,7 @@ function BenefitInput({
 function BadgePreview() {
   return (
     <span className="shrink-0 bg-pink-500 text-white text-[11px] font-extrabold rounded-md px-1.5 py-0.5 leading-none">
-      모잇 할인
+      소개팅모아 할인
     </span>
   )
 }
@@ -752,7 +752,7 @@ export default function Partners() {
   return (
     <div className="p-4 md:p-8 space-y-4">
       <div className="flex items-baseline gap-2 flex-wrap">
-        <h1 className="text-xl font-bold text-gray-900">모잇 Pick!</h1>
+        <h1 className="text-xl font-bold text-gray-900">소개팅모아 Pick!</h1>
         {tab !== 'banner' && (
           <span className="text-sm text-gray-400">
             제휴 중인 업체 {partnerCompanies.length}곳 · 혼술바 {partnerPlaces.length}곳

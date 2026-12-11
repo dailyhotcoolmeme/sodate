@@ -164,7 +164,7 @@ export default function MenuStats() {
                 <>
                   <Num label="매장" value={c.items} sub={`${periodLabel} +${(c.items_new ?? 0).toLocaleString()}`} />
                   <Num label="제휴 매장" value={c.partners} />
-                  <Num label="모잇 후기" value={c.reviews} />
+                  <Num label="소개팅모아 후기" value={c.reviews} />
                   <Num label="상세 열람" value={b.item_views} sub={periodLabel} />
                 </>
               ) : (

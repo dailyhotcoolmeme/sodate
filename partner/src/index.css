@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* 모잇 제휴 소개페이지(moitbiz.com/partner)와 같은 디자인 체계를 그대로 쓴다.
+/* 소개팅모아 제휴 소개페이지(moitbiz.com/partner)와 같은 디자인 체계를 그대로 쓴다.
    업체가 그 소개페이지를 보고 들어오는 곳이라 두 화면이 따로 놀면 안 된다.
    색 값은 moit-web/functions/partner.ts 의 tailwind 설정에서 가져왔다. */
 @theme {

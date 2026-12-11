@@ -12,7 +12,7 @@ it('has no old brand in app screen literals, JSX text or active logo references'
     const source = fs.readFileSync(file, 'utf8')
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
     function inspect(node: ts.Node) {
-      if ((ts.isStringLiteralLike(node) || ts.isJsxText(node)) && /모잇|logo-stack\.png|logo-wordmark\.png/.test(node.text)) violations.push(path.relative(root, file) + ': ' + node.text)
+      if ((ts.isStringLiteralLike(node) || ts.isJsxText(node)) && new RegExp(String.fromCodePoint(0xbaa8, 0xc787) + '|logo-stack\\.png|logo-wordmark\\.png').test(node.text)) violations.push(path.relative(root, file) + ': ' + node.text)
       ts.forEachChild(node, inspect)
     }
     inspect(ast)

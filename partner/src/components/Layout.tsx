@@ -24,7 +24,7 @@ function MenuIcon() {
 
 /** 업체 로고. 대부분의 업체는 로고가 없어서, 없으면 이름 첫 글자를 원형으로 보여준다. */
 function CompanyMark({ me }: { me: Me }) {
-  const name = me.companyName ?? '모잇'
+  const name = me.companyName ?? '소개팅모아'
   if (me.logoUrl) {
     return (
       <img
@@ -83,9 +83,9 @@ export default function Layout({ children, me }: { children: React.ReactNode; me
             <CompanyMark me={me} />
             <div className="min-w-0">
               <p className="text-sm font-bold text-ink truncate max-w-[7rem] sm:max-w-none leading-tight">
-                {me.companyName ?? '모잇 제휴'}
+                {me.companyName ?? '소개팅모아 제휴'}
               </p>
-              <p className="text-[11px] text-ink-faint leading-tight">모잇 제휴 센터</p>
+              <p className="text-[11px] text-ink-faint leading-tight">소개팅모아 제휴 센터</p>
             </div>
           </div>
 

@@ -27,7 +27,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!companyId || !email) return json({ error: 'missing_fields' }, 400)
 
   const companies = await sb(env, `companies?select=name&id=eq.${companyId}&limit=1`)
-  const companyName = companies?.[0]?.name ?? '모잇 제휴처'
+  const companyName = companies?.[0]?.name ?? '소개팅모아 제휴처'
 
   try {
     const result = await issueInvite(env, companyId, email, companyName)

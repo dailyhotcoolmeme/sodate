@@ -38,7 +38,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const body = await req.json().catch(() => ({}))
   const email = String(body.email ?? '')
-  const companyName = String(body.companyName ?? '모잇')
+  const companyName = String(body.companyName ?? '소개팅모아')
   const inviteUrl = String(body.inviteUrl ?? '')
   if (!email || !inviteUrl) {
     return new Response(JSON.stringify({ error: 'email과 inviteUrl이 필요합니다' }), {
@@ -49,8 +49,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const html = `
     <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
-      <h2 style="color:#FF6B9D">모잇 제휴 센터 초대</h2>
-      <p><b>${esc(companyName)}</b>님, 모잇과의 제휴가 시작됐습니다.</p>
+      <h2 style="color:#FF6B9D">소개팅모아 제휴 센터 초대</h2>
+      <p><b>${esc(companyName)}</b>님, 소개팅모아과의 제휴가 시작됐습니다.</p>
       <p>아래 버튼을 눌러 로그인에 쓸 비밀번호를 직접 설정해주세요. 링크는 7일간 유효합니다.</p>
       <p style="margin:28px 0">
         <a href="${inviteUrl}" style="background:#FF6B9D;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:bold">
@@ -60,7 +60,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       <p style="color:#999;font-size:13px">버튼이 안 눌리면 아래 주소를 브라우저에 붙여넣어주세요.<br/>${esc(inviteUrl)}</p>
     </div>
   `.trim()
-  const text = `모잇 제휴 센터 초대\n\n${companyName}님, 모잇과의 제휴가 시작됐습니다.\n아래 링크에서 비밀번호를 설정해주세요(7일간 유효):\n${inviteUrl}`
+  const text = `소개팅모아 제휴 센터 초대\n\n${companyName}님, 소개팅모아과의 제휴가 시작됐습니다.\n아래 링크에서 비밀번호를 설정해주세요(7일간 유효):\n${inviteUrl}`
 
   try {
     const transport = nodemailer.createTransport({
@@ -70,9 +70,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD },
     })
     await transport.sendMail({
-      from: `"모잇 제휴 센터" <${GMAIL_USER}>`,
+      from: `"소개팅모아 제휴 센터" <${GMAIL_USER}>`,
       to: email,
-      subject: '[모잇] 제휴 센터 초대 — 비밀번호를 설정해주세요',
+      subject: '[소개팅모아] 제휴 센터 초대 — 비밀번호를 설정해주세요',
       text,
       html,
     })

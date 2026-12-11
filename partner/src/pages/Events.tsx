@@ -186,8 +186,8 @@ export default function Events() {
         <div>
           <h1 className={H1}>일정 등록</h1>
           <p className={`${SUBTITLE} mt-2 max-w-xl`}>
-            여기서 등록하신 일정은 저장하는 즉시 모잇 앱에 올라갑니다. 직접 올리신 일정에는{' '}
-            <b className="text-primary font-semibold">모잇 Pick</b> 표시가 붙어 이용자 눈에 더 띕니다.
+            여기서 등록하신 일정은 저장하는 즉시 소개팅모아 앱에 올라갑니다. 직접 올리신 일정에는{' '}
+            <b className="text-primary font-semibold">소개팅모아 Pick</b> 표시가 붙어 이용자 눈에 더 띕니다.
           </p>
         </div>
         {editingId === null && (
@@ -199,7 +199,7 @@ export default function Events() {
 
       {justSaved && editingId === null && (
         <div className="rounded-2xl border border-line bg-surface-lowest px-4 py-3.5 mb-6">
-          <p className="text-sm text-accent">{justSaved}됐습니다. 모잇 앱에 바로 올라갔습니다.</p>
+          <p className="text-sm text-accent">{justSaved}됐습니다. 소개팅모아 앱에 바로 올라갔습니다.</p>
         </div>
       )}
 
@@ -338,7 +338,7 @@ export default function Events() {
             <div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={LABEL}>남성 모잇 할인가 (원)</label>
+                  <label className={LABEL}>남성 소개팅모아 할인가 (원)</label>
                   <input
                     type="number"
                     value={form.partner_price_male ?? ''}
@@ -348,7 +348,7 @@ export default function Events() {
                   />
                 </div>
                 <div>
-                  <label className={LABEL}>여성 모잇 할인가 (원)</label>
+                  <label className={LABEL}>여성 소개팅모아 할인가 (원)</label>
                   <input
                     type="number"
                     value={form.partner_price_female ?? ''}
@@ -359,8 +359,8 @@ export default function Events() {
                 </div>
               </div>
               <p className={HINT}>
-                <b className="text-ink-muted">모잇을 보고 신청한 분에게만 받으실 금액입니다.</b> 적으시면 앱에서
-                위 참가비에 줄이 그어지고 이 금액이 분홍색으로 보입니다. 그리고 신청할 때 &quot;모잇 통해서
+                <b className="text-ink-muted">소개팅모아을 보고 신청한 분에게만 받으실 금액입니다.</b> 적으시면 앱에서
+                위 참가비에 줄이 그어지고 이 금액이 분홍색으로 보입니다. 그리고 신청할 때 &quot;소개팅모아 통해서
                 신청&quot;이라고 말하라는 안내가 같이 나갑니다. 할인을 안 하실 거면 비워두세요.
               </p>
             </div>

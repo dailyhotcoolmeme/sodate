@@ -141,7 +141,7 @@ Supabase Storage 를 쓰지 않는다. Cloudflare R2 버킷 `sodate-media` 를 �
 
 `docs/` 밖 내용은 `project_sodate_partner_portal_design` 에 있던 것을 아래로 옮긴다.
 
-- 오너가 admin «모잇 Pick!» 화면에서 업체를 골라 초대 → 1회용 토큰 링크가 메일로 나감
+- 오너가 admin «소개팅모아 Pick!» 화면에서 업체를 골라 초대 → 1회용 토큰 링크가 메일로 나감
   → 업체가 비밀번호를 스스로 정함. **자체 비번 재설정은 없다**(오너가 재초대)
 - 목록에 없는 개별 호스트(문토·프립 안의 진행자)는 «목록에 없는 제휴처 초대하기» 로
   새 `companies` 행을 만들며 초대한다. 그 행은 `crawl_enabled=false` 라 크롤러가 안 건드린다

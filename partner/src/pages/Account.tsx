@@ -208,7 +208,7 @@ export default function Account({ me }: { me: Me }) {
       <PasswordSection />
 
       <p className="text-xs text-ink-faint leading-relaxed">
-        비밀번호를 잊으셨을 땐 모잇 담당자{' '}
+        비밀번호를 잊으셨을 땐 소개팅모아 담당자{' '}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-medium">
           {SUPPORT_EMAIL}
         </a>

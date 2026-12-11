@@ -2,7 +2,7 @@
 -- 설계 전체 배경은 memory `project_sodate_partner_portal_design`(세션 밖 기록) 참고.
 --
 -- 핵심 결정: 크롤링된 기존 일정은 손 안 대고, 업체가 완전히 새 일정을 직접 등록한다.
--- 중복 여부는 판단하지 않는다(오너 지시). 대신 직접 등록분에만 "모잇 Pick" 배지를 켠다.
+-- 중복 여부는 판단하지 않는다(오너 지시). 대신 직접 등록분에만 "소개팅모아 Pick" 배지를 켠다.
 --
 -- 크롤러와 안 부딪히는 이유: base_scraper.py 가 이미 verified=true 인 행은
 -- 지난 일정 정리·스테일 삭제에서 전부 건너뛴다("verified는 절대 안 건드림").
@@ -59,13 +59,13 @@ comment on column public.companies.partner_tier is
 
 -- ── 파트너 직접 등록 배지 ────────────────────────────────────────────────────
 -- verified=true 는 "오너가 admin에서 검수한 크롤 데이터"에도 이미 쓰이므로, 그것만으로는
--- "업체가 포털에서 직접 등록했다"를 못 가려낸다. 이 칼럼 하나로 "모잇 Pick" 배지를 켠다.
+-- "업체가 포털에서 직접 등록했다"를 못 가려낸다. 이 칼럼 하나로 "소개팅모아 Pick" 배지를 켠다.
 -- events 는 테이블 단위 GRANT라 anon/authenticated 에 자동 노출된다(20260814 참고,
 -- 별도 grant 불필요).
 alter table public.events add column if not exists is_partner_direct boolean not null default false;
 
 comment on column public.events.is_partner_direct is
-  '제휴 업체가 포털에서 직접 등록한 일정이면 true — 앱에서 "모잇 Pick" 배지를 켠다. '
+  '제휴 업체가 포털에서 직접 등록한 일정이면 true — 앱에서 "소개팅모아 Pick" 배지를 켠다. '
   '크롤러가 만든 일정은 항상 false. 이 값과 무관하게 저장 시 verified=true 도 같이 찍어야 '
   '크롤러의 지난 일정 정리·스테일 삭제에서 제외된다(base_scraper.py 참고).';
 

@@ -56,7 +56,7 @@ function isSoldOut(seats: string): boolean {
 }
 
 /** 앱의 PriceTierValue 와 같은 표시 — 마감이면 취소선 + (마감),
-    모잇 할인가가 있으면 정가에 줄을 긋고 할인가를 분홍으로. */
+    소개팅모아 할인가가 있으면 정가에 줄을 긋고 할인가를 분홍으로. */
 function PriceValue({
   price,
   discount,
@@ -138,7 +138,7 @@ function Badge() {
         letterSpacing: 0.2,
       }}
     >
-      모잇 Pick
+      소개팅모아 Pick
     </span>
   )
 }
@@ -370,7 +370,7 @@ export function DetailPreview({ data }: { data: PreviewData }) {
               }}
             >
               <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: COLORS.textSecondary, fontWeight: 600 }}>
-                신청하실 때 <span style={{ color: COLORS.primary, fontWeight: 800 }}>&quot;모잇 통해서 신청&quot;</span>
+                신청하실 때 <span style={{ color: COLORS.primary, fontWeight: 800 }}>&quot;소개팅모아 통해서 신청&quot;</span>
                 이라고 알려주셔야 이 가격으로 받으실 수 있어요
               </p>
             </div>

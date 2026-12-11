@@ -31,7 +31,7 @@ export interface PlaceRow {
   /** 목록·지도 카드용으로 미리 뽑아둔 리뷰 해시태그(상위 3개). 원본은 keyword_votes. */
   review_tags?: string[]
   keyword_votes?: Record<string, number> | null   // 상세 전용: 네이버 키워드 투표 원본
-  plan?: string | null              // 'free' | 'partner' — partner면 '모잇 할인' 딱지
+  plan?: string | null              // 'free' | 'partner' — partner면 '소개팅모아 할인' 딱지
   plan_starts_at?: string | null    // 제휴 시작일 'YYYY-MM-DD' (null=제한 없음)
   plan_ends_at?: string | null      // 제휴 종료일 'YYYY-MM-DD' (null=무기한)
   partner_benefit?: string | null   // 제휴 혜택 문구. 비면 앱에서 혜택 줄을 안 그린다
@@ -59,7 +59,7 @@ export interface InstaMedia {
 const LIST_COLUMNS =
   'id,name,naver_place_id,category,region,address_road,lat,lng,' +
   'hours,conveniences,naver_rating,naver_review_count,thumbnail_url,profile_image,review_tags,' +
-  // 제휴('모잇 할인' 딱지). 매장은 상시 노출이라 기간이 있다 — lib/partner.ts 참고.
+  // 제휴('소개팅모아 할인' 딱지). 매장은 상시 노출이라 기간이 있다 — lib/partner.ts 참고.
   'plan,plan_starts_at,plan_ends_at'
 
 /** 상세 화면용 — 전부. */

@@ -53,7 +53,7 @@ export interface Database {
           description: string | null
           instagram_url: string | null
           is_active: boolean
-          /** 'free' | 'partner' — partner 면 일정에 '모잇 할인' 딱지가 붙는다(2026-09-02) */
+          /** 'free' | 'partner' — partner 면 일정에 '소개팅모아 할인' 딱지가 붙는다(2026-09-02) */
           plan: string
           /** 제휴 혜택 문구(예: '5,000원 할인'). 비면 앱에서 혜택 줄을 안 그린다 */
           partner_benefit: string | null

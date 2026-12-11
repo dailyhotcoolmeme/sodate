@@ -33,7 +33,7 @@ export default function Banner() {
     <div className="max-w-xl">
       <h1 className={H1}>배너 광고</h1>
       <p className={`${SUBTITLE} mt-2 mb-7`}>
-        앱 커뮤니티 화면 위쪽에 걸리는 배너입니다. 이미지를 올리시면 모잇에서 확인한 뒤 노출해드립니다.
+        앱 커뮤니티 화면 위쪽에 걸리는 배너입니다. 이미지를 올리시면 소개팅모아에서 확인한 뒤 노출해드립니다.
         <br />
         가로로 긴 이미지(가로:세로 = 4:1)가 가장 잘 맞습니다.
       </p>
@@ -56,7 +56,7 @@ export default function Banner() {
                     <span className="text-accent font-semibold">지금 앱에 노출되고 있습니다</span>
                   ) : (
                     <span className="text-primary font-semibold">
-                      모잇에서 확인 중입니다 — 확인이 끝나면 앱에 올라갑니다
+                      소개팅모아에서 확인 중입니다 — 확인이 끝나면 앱에 올라갑니다
                     </span>
                   )}
                 </p>
@@ -74,7 +74,7 @@ export default function Banner() {
             />
             {error && <p className="text-sm text-danger mt-3">{error}</p>}
             <p className="text-xs text-ink-faint mt-4 leading-relaxed">
-              이미지를 새로 올리시면 모잇에서 한 번 더 확인한 뒤 노출됩니다. 그동안은 이전 배너가 내려갑니다.
+              이미지를 새로 올리시면 소개팅모아에서 한 번 더 확인한 뒤 노출됩니다. 그동안은 이전 배너가 내려갑니다.
             </p>
           </>
         )}

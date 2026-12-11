@@ -32,9 +32,9 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
       <div className="hero-glow" />
       <div className={`${PANEL} relative z-10 w-full max-w-sm p-8`}>
         <p className="text-xs font-semibold tracking-[0.05em] text-primary mb-2">PARTNER</p>
-        <h1 className="text-2xl font-bold text-ink leading-tight">모잇 제휴 센터</h1>
+        <h1 className="text-2xl font-bold text-ink leading-tight">소개팅모아 제휴 센터</h1>
         <p className={`${HINT} mt-2 mb-7`}>
-          모잇에 올릴 모임 일정과 할인 혜택을 직접 등록·관리하는 곳입니다.
+          소개팅모아에 올릴 모임 일정과 할인 혜택을 직접 등록·관리하는 곳입니다.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -48,7 +48,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
               placeholder="example@company.com"
               autoComplete="username"
             />
-            <p className={HINT}>모잇에서 보내드린 초대 메일을 받으신 주소예요.</p>
+            <p className={HINT}>소개팅모아에서 보내드린 초대 메일을 받으신 주소예요.</p>
           </div>
           <div>
             <label className={LABEL}>비밀번호</label>
@@ -71,7 +71,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
           <p className="text-xs text-ink-faint leading-relaxed">
             <b className="text-ink-muted">비밀번호를 잊으셨나요?</b>
             <br />
-            모잇 담당자{' '}
+            소개팅모아 담당자{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-medium">
               {SUPPORT_EMAIL}
             </a>

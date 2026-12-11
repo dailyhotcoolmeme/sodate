@@ -30,7 +30,7 @@ export default function Discount() {
     <div className="max-w-xl">
       <h1 className={H1}>할인 혜택 관리</h1>
       <p className={`${SUBTITLE} mt-2 mb-7`}>
-        모잇을 보고 찾아온 이용자에게 드리는 혜택을 적어주세요. 적으신 문구가 앱 상세 화면에 그대로 보입니다.
+        소개팅모아을 보고 찾아온 이용자에게 드리는 혜택을 적어주세요. 적으신 문구가 앱 상세 화면에 그대로 보입니다.
       </p>
 
       <div className={`${PANEL} p-6`}>
@@ -44,7 +44,7 @@ export default function Discount() {
           disabled={!loaded}
           rows={3}
           maxLength={200}
-          placeholder="예: 모잇 보고 오셨다고 말씀해주시면 5,000원 할인해드립니다"
+          placeholder="예: 소개팅모아 보고 오셨다고 말씀해주시면 5,000원 할인해드립니다"
           className={`${INPUT} resize-none`}
         />
         <p className={HINT}>{value.length}/200자 · 비워두시면 앱에 혜택이 표시되지 않습니다.</p>

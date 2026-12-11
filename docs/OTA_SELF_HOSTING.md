@@ -17,7 +17,7 @@ Expo(EAS Update)는 **받아간 횟수**에 한도를 건다. 무료는 **월 1,
 
 **«받아간 횟수»가 정확히 무엇인지 실측으로 확인했다(중요):**
 
-| | 모잇 이번 달 |
+| | 소개팅모아 이번 달 |
 |---|---|
 | 앱이 켜져서 «새 거 있어?» 물어본 횟수 | **782회** |
 | Expo 가 센 횟수 | **149회** |
@@ -101,7 +101,7 @@ Accept: multipart/mixed
 id, createdAt, runtimeVersion, launchAsset, assets, metadata, extra
 ```
 - `launchAsset` 키: `hash, key, contentType, url`
-- `assets[]` 키: `hash, key, contentType, fileExtension, url` — 모잇 기준 **83개**
+- `assets[]` 키: `hash, key, contentType, fileExtension, url` — 소개팅모아 기준 **83개**
 
 `npx expo export` 가 만드는 `metadata.json` 에 번들 경로와 에셋 83개 목록이 그대로 들어 있다.
 **개수가 Expo 서버 응답과 정확히 일치하는 것을 확인했다.**
@@ -152,7 +152,7 @@ id, createdAt, runtimeVersion, launchAsset, assets, metadata, extra
 - 모입찌는 아직 스토어 출시 전이다. **출시 «전»에 이 주소로 맞춰두면
   나중에 되돌릴 일 자체가 없다** — 지금이 옮기기 가장 좋은 시점이다
 - 에셋 개수·번들 크기는 프로젝트마다 다르다. `npx expo export` 로 직접 확인할 것
-- R2 버킷은 프로젝트별로 나누는 게 좋다(모잇은 `sodate-media`, OOTD 는 `ootd-media` 사용 중)
+- R2 버킷은 프로젝트별로 나누는 게 좋다(소개팅모아은 `sodate-media`, OOTD 는 `ootd-media` 사용 중)
 - `runtimeVersion` 이 다르면 다른 업데이트를 받아야 한다. 서버가 이 값으로 갈라줘야 한다
 
 ---

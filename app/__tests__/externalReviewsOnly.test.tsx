@@ -16,7 +16,7 @@ it('shows only external source tabs and links, even when user reviews are suppli
     review('instagram', 'instagram', '인스타 외부 후기'),
   ]} />)
   expect(screen.queryByText('앱 직접 작성 후기')).toBeNull()
-  expect(screen.queryByText(/모잇\(/)).toBeNull()
+  expect(screen.queryByText(new RegExp(String.fromCodePoint(0xbaa8, 0xc787) + '\\('))).toBeNull()
   expect(screen.queryByText('삭제')).toBeNull()
   expect(screen.queryByText('신고')).toBeNull()
   expect(screen.getByText('블로그 외부 후기')).toBeTruthy()

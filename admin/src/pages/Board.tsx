@@ -31,7 +31,7 @@ interface Post {
  * 공지글 작성자 이름. 앱 목록·상세에 이 이름 그대로 보인다(2026-09-01 오너 지시).
  * 사용자가 같은 닉네임을 쓸 수 있으므로 앱에서는 이름이 아니라 is_notice 로 판별한다.
  */
-const OPERATOR_NICK = '모잇 운영자'
+const OPERATOR_NICK = '소개팅모아 운영자'
 
 interface BoardTag {
   id: string
@@ -129,7 +129,7 @@ export default function Board() {
   }
 
   /**
-   * 공지글 등록. 게시판 맨 위에 고정되고 작성자는 '모잇 운영자'로 보인다.
+   * 공지글 등록. 게시판 맨 위에 고정되고 작성자는 '소개팅모아 운영자'로 보인다.
    *
    * ⚠️ owner_token 은 앱에서 '내가 쓴 글'(수정·삭제 권한)과 차단 대상을 가르는 값이다.
    *    공지에 고정 문자열을 넣으면 그 값을 아는 사람이 공지를 지울 수 있고, 사용자가
@@ -356,7 +356,7 @@ export default function Board() {
         ))}
       </div>
 
-      {/* 공지 작성 — 공지 탭에서만. 등록하면 게시판 맨 위에 '모잇 운영자' 이름으로 붙는다. */}
+      {/* 공지 작성 — 공지 탭에서만. 등록하면 게시판 맨 위에 '소개팅모아 운영자' 이름으로 붙는다. */}
       {tab === 'notice' && (
         <div className="mb-4 bg-white rounded-xl border border-gray-200 p-4 space-y-3 max-w-3xl">
           <div className="flex items-center gap-2">
@@ -595,7 +595,7 @@ export default function Board() {
                         <p className="text-xs text-gray-700 whitespace-pre-wrap">{p.content}</p>
 
                         {/* 운영자 댓글 — 공지 문의에 답하거나 안내를 덧붙일 때. 앱에는
-                            '모잇 운영자' 이름으로 보인다(2026-09-01 오너 지시). */}
+                            '소개팅모아 운영자' 이름으로 보인다(2026-09-01 오너 지시). */}
                         <div className="pt-2 border-t border-gray-200">
                           <p className="mb-1.5 text-xs font-medium text-gray-500">
                             운영자 댓글 달기 <span className="font-normal text-gray-400">— &lsquo;{OPERATOR_NICK}&rsquo; 이름으로 등록됩니다</span>
