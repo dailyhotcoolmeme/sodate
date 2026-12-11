@@ -1,0 +1,77 @@
+{
+  "status": "design_sample_v5",
+  "page_priority": [
+    "소개팅 목록",
+    "조건 필터",
+    "소셜링",
+    "혼술바",
+    "커뮤니티"
+  ],
+  "dimensions": [
+    1290,
+    2796
+  ],
+  "device_geometry": {
+    "left": 150,
+    "top": 810,
+    "width": 990,
+    "aspect_ratio": "1520/3068",
+    "applies_to": "all 5 pages"
+  },
+  "device_frame_source": "https://github.com/weirdapps/mockups",
+  "device_frame_license": "../sogaetingmoa-sample-v2/assets/frame-LICENSE.txt",
+  "rotation": "none",
+  "duplicate_apply_button_removed": true,
+  "source_ui": "현재 앱 컴포넌트를 브라우저에서 렌더링한 디자인 검토용 캡처; 실기기 캡처 아님",
+  "source_data": "소셜링·혼술바 공개 조회 스냅샷; 실제 값 유지",
+  "community_posts": "로컬 예시 5건; 서버 미등록",
+  "production_data_written": false,
+  "physical_devices_used": false,
+  "native_build_created": false,
+  "store_uploaded": false,
+  "r2_verified": true,
+  "public_previews": [
+    {
+      "file": "01-dating.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v5/01-dating.png",
+      "sha256": "ffc90d3358e8b4c66f9090a03fe64d3b0ae3071c07cfa8903330b33a6d27dab0",
+      "matches_local": true
+    },
+    {
+      "file": "02-filter.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v5/02-filter.png",
+      "sha256": "b07b86e0b81559bbaad43d68575385f2195d3c330b3cb20158a41b6602b07e0f",
+      "matches_local": true
+    },
+    {
+      "file": "03-socialing.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v5/03-socialing.png",
+      "sha256": "8fa85dcc7b6c77a49837a02195f6374a8e3a3a650486ee063d1057595e393b8a",
+      "matches_local": true
+    },
+    {
+      "file": "04-honsul.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v5/04-honsul.png",
+      "sha256": "0c7b70e0fcd08947eece4c11753041ac67552a2317d37a061faa02392fefb099",
+      "matches_local": true
+    },
+    {
+      "file": "05-community.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v5/05-community.png",
+      "sha256": "eabd9f60c0a136bbf5e045748dbd625ad4d72d797283071fd4ccd876a8ab5bd2",
+      "matches_local": true
+    },
+    {
+      "file": "overview.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v5/overview.png",
+      "sha256": "59a5e622ceef6102cdfbc96f0ce6a455f283f951b2213a0c4748691e8f66a43a",
+      "matches_local": true
+    },
+    {
+      "file": "added-pages.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v5/added-pages.png",
+      "sha256": "516e047c287cf07458f6536222d2f2e7c9f033b83bb9747720f2c369eb7bb56d",
+      "matches_local": true
+    }
+  ]
+}

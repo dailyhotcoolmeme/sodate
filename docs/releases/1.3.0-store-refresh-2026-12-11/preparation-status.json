@@ -15,13 +15,15 @@
   "review_submitted": false,
   "production_released": false,
   "design_sample_created": true,
-  "design_sample_path": "docs/store-assets/sogaetingmoa-sample-v3",
-  "design_sample_count": 3,
-  "design_sample_version": 3,
+  "design_sample_path": "docs/store-assets/sogaetingmoa-sample-v5",
+  "design_sample_count": 5,
+  "design_sample_version": 5,
   "design_sample_priority": [
     "소개팅 목록",
     "조건 필터",
-    "일정 상세·신청"
+    "소셜링",
+    "혼술바",
+    "커뮤니티"
   ],
   "previous_sample_rejected": true,
   "device_rotation": "none"
