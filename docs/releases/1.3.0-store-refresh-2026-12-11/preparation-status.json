@@ -33,7 +33,9 @@
   "store_image_dimensions_verified": true,
   "store_images_native_device_verified": false,
   "store_status": "draft",
-  "play_feature_graphic_status": "revision_review",
+  "play_feature_graphic_status": "owner_approved",
   "play_feature_graphic_candidate": "docs/store-assets/sogaetingmoa-feature-banner-v2/feature-graphic-1024x500.png",
-  "previous_play_feature_graphic_rejected": true
+  "previous_play_feature_graphic_rejected": true,
+  "play_feature_graphic_final": "docs/store-assets/sogaetingmoa-store-2026-12-11/android-1080x1920/feature-graphic-1024x500.png",
+  "store_images_owner_approved": true
 }

@@ -41,5 +41,7 @@
   "native_build_created": false,
   "console_upload_performed": false,
   "review_submitted": false,
-  "production_released": false
+  "production_released": false,
+  "feature_graphic_source": "sogaetingmoa-feature-banner-v2",
+  "feature_graphic_owner_approved": true
 }

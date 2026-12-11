@@ -1,5 +1,5 @@
 {
-  "status": "files_created_and_r2_verified",
+  "status": "owner_approved_files_and_archives_r2_verified",
   "store_console_status": "draft",
   "files": [
     {
@@ -94,8 +94,8 @@
     },
     {
       "file": "android-1080x1920/feature-graphic-1024x500.png",
-      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/android-1080x1920/feature-graphic-1024x500.png",
-      "sha256": "eb5977a400b2a1608b9862a7d89242169455fa552e145f9b35d1bad1cf0313a9",
+      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/android-1080x1920/feature-graphic-1024x500.png",
+      "sha256": "48dc95d63c0bc01a90ed0eb5960441ecd3868cb7590f2c2ad9e17086b5faa066",
       "matches_local": true
     },
     {
@@ -130,26 +130,26 @@
     },
     {
       "file": "downloads/sogaetingmoa-all-store-images.zip",
-      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-all-store-images.zip",
-      "sha256": "c0fc9296584369732bb3fec54d59bc44ed26b5e84ff16f3ca14ef01184d5f819",
+      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-all-store-images.zip",
+      "sha256": "632769b8f518271ee73524668d7a34e588d66fecf61598ea147da31cb785599f",
       "matches_local": true
     },
     {
       "file": "downloads/sogaetingmoa-android.zip",
-      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-android.zip",
-      "sha256": "d5f5726e321c2b6055849183055214971b86cde2d10881b8c5bc1d90a0715ad8",
+      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-android.zip",
+      "sha256": "b827768cb6599d6f8ada5502884cbd8fd9cd385e28ea64f4f768919878f13dd6",
       "matches_local": true
     },
     {
       "file": "downloads/sogaetingmoa-ipad.zip",
-      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-ipad.zip",
-      "sha256": "726ac92735935aa4c465a5614fcdfec3ea37bb37859e47db39a063b68be8facc",
+      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-ipad.zip",
+      "sha256": "0bbe0bb1d9d41cb1fc6bfc88342f8a3d8170d8ee59db1f3e87298f46d44daf9b",
       "matches_local": true
     },
     {
       "file": "downloads/sogaetingmoa-iphone.zip",
-      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-iphone.zip",
-      "sha256": "effcc7c33d7da57505915e200f546243b5e485d33ec51959551b978c4aac0976",
+      "url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-iphone.zip",
+      "sha256": "b1d2c1208e5db72c5c87289ccfbabe4db559cd5e8cc47c41ef771a064ca09fd0",
       "matches_local": true
     },
     {

@@ -35,9 +35,13 @@
 
 ## 다운로드
 
-- 전체: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-all-store-images.zip
-- iPhone: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-iphone.zip
-- Android: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-android.zip
-- iPad: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa/downloads/sogaetingmoa-ipad.zip
+- 전체: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-all-store-images.zip
+- iPhone: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-iphone.zip
+- Android: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-android.zip
+- iPad: https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-approved/downloads/sogaetingmoa-ipad.zip
 
 압축 파일은 R2와 저장소 밖 빌드 폴더에 별도로 보관합니다. 원본 PNG·HTML·검증 결과는 이 폴더에 있습니다.
+
+## 최종 배너 확정
+
+가로 배너는 오너가 승인한 sogaetingmoa-feature-banner-v2로 교체했습니다. 위 최종 다운로드 주소의 압축 파일을 사용합니다. 이전 주소의 파일은 이 승인본으로 대체되었습니다.
