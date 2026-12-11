@@ -1,0 +1,50 @@
+{
+  "status": "design_sample_v1",
+  "dimensions": [
+    1290,
+    2796
+  ],
+  "design": "큰 제목·직립 실제 화면 중심 / 연한 핑크와 앱 원본 로고 / Gmarket Sans",
+  "samples": [
+    {
+      "file": "01-dating.png",
+      "headline": [
+        "소개팅 일정,",
+        "한곳에 모았어요"
+      ]
+    },
+    {
+      "file": "02-fortune.png",
+      "headline": [
+        "오늘의 연애운,",
+        "카드 한 장으로"
+      ]
+    },
+    {
+      "file": "03-community.png",
+      "headline": [
+        "글로도, 이모지로도",
+        "오늘 한마디"
+      ]
+    }
+  ],
+  "sources": {
+    "dating": "사용자 제공 Android 화면 1000069204.jpg",
+    "fortune": "현재 LoveFortuneCard 컴포넌트와 실제 계산 함수, 샘플 생년월일을 사용한 예시 결과",
+    "community": "현재 ThreadPostCard/BoardComposer/BottomNav 컴포넌트, 등록하지 않은 예시 글 3개"
+  },
+  "published_posts": false,
+  "physical_device_used": false,
+  "production_images": false,
+  "native_build_created": false,
+  "store_uploaded": false,
+  "image_generation_used": false,
+  "rendering": "HTML/CSS 레이아웃 + 원본 로고 및 앱 컴포넌트 캡처; AI가 화면을 다시 그리지 않음",
+  "public_preview_urls": {
+    "01-dating.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v1/01-dating.png",
+    "02-fortune.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v1/02-fortune.png",
+    "03-community.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v1/03-community.png",
+    "overview.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v1/overview.png"
+  },
+  "public_files_verified": true
+}

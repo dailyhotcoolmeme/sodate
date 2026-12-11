@@ -13,5 +13,8 @@
   "new_binary_built": false,
   "console_metadata_changed": false,
   "review_submitted": false,
-  "production_released": false
+  "production_released": false,
+  "design_sample_created": true,
+  "design_sample_path": "docs/store-assets/sogaetingmoa-sample-v1",
+  "design_sample_count": 3
 }

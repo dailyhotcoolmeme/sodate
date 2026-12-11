@@ -1,5 +1,5 @@
 {
-  "status": "reference_review",
+  "status": "sample_review",
   "recommended_direction": "문토의 큰 제목·화면 중심 구성 + 밝은 배경 + 소개팅모아 핑크. 캐릭터는 연애운 장의 보조 요소로 제한.",
   "brand_color": "#FF6B9D",
   "logo": "app/assets/logo-dating-wordmark.png",
@@ -71,5 +71,7 @@
     "임의 이용자 수·성공률·검증된 참가자 등의 미확인 홍보 문구 제외",
     "참고 앱의 원본 이미지·캐릭터·문구는 최종 제작 자산으로 사용하지 않음",
     "실기기 조작은 사용자의 별도 허용 전 진행하지 않음"
-  ]
+  ],
+  "sample_count": 3,
+  "sample_directory": "docs/store-assets/sogaetingmoa-sample-v1"
 }
