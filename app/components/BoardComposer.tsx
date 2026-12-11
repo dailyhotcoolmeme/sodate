@@ -16,6 +16,11 @@ import EmojiPicker, { insertEmojiAtSelection, type EmojiSelection } from './Emoj
 // Keep an unfinished message across tab switches; write only on an explicit send.
 let retainedDraft = ''
 let fortuneDraft = { key: '', text: '' }
+const INPUT_LINE_HEIGHT = 22
+const INPUT_VERTICAL_PADDING = 9
+const ACTION_SIZE = 36
+// 버튼의 중심을 입력창 마지막 줄의 중심에 맞춘다. 한 줄일 때의 위치도 유지한다.
+const ACTION_BOTTOM_INSET = INPUT_VERTICAL_PADDING + (INPUT_LINE_HEIGHT - ACTION_SIZE) / 2
 export default function BoardComposer({ onSent, autoFocus = false, onFocused, fortuneContext, inline = false, accent, inputColor, onBusyChange, onDraftChange }: {
   onSent: (postId?: string) => void; autoFocus?: boolean; onFocused?: () => void
   fortuneContext?: FortunePostContext; inline?: boolean; accent?: string; inputColor?: string
@@ -133,9 +138,9 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
 const s = StyleSheet.create({
   bar: { paddingHorizontal: 16, paddingTop: 9, paddingBottom: 14, borderTopWidth: StyleSheet.hairlineWidth },
   inline: { backgroundColor: 'transparent', borderTopWidth: 0, paddingHorizontal: 12, paddingTop: 0, paddingBottom: 14 },
-  field: { flexDirection: 'row', alignItems: 'center', borderRadius: 24, paddingLeft: 7, paddingRight: 5, paddingVertical: 4, gap: 8 },
-  emojiToggle: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, fontSize: 15, lineHeight: 22, paddingVertical: 9, includeFontPadding: false },
-  send: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  field: { flexDirection: 'row', alignItems: 'flex-end', borderRadius: 24, paddingLeft: 7, paddingRight: 5, paddingVertical: 4, gap: 8 },
+  emojiToggle: { width: ACTION_SIZE, height: ACTION_SIZE, marginBottom: ACTION_BOTTOM_INSET, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, fontSize: 15, lineHeight: INPUT_LINE_HEIGHT, paddingVertical: INPUT_VERTICAL_PADDING, includeFontPadding: false },
+  send: { width: ACTION_SIZE, height: ACTION_SIZE, marginBottom: ACTION_BOTTOM_INSET, borderRadius: ACTION_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
 
 })
