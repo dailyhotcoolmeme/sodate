@@ -42,14 +42,14 @@
   "partner_webpage_url": "https://moitbiz.com/partner",
   "legal_webpages_branding_updated": true,
   "legal_app_sources_branding_updated": true,
-  "legal_app_release_status": "fixed_in_source_pending_ota_and_rebuild",
+  "legal_app_release_status": "ota_published_and_download_verified",
   "copy_owner_review_status": "awaiting_final_review",
   "copy_prepared_date": "2026-12-11",
   "copy_branding_verified": true,
   "copy_limits_verified": true,
   "optional_marketing_url_omitted": true,
   "native_branding_remaining": [],
-  "homepage_branding_status": "updated_and_redeploying",
+  "homepage_branding_status": "deployed_and_http_verified",
   "owner_review_url": "https://sodate-admin.pages.dev/media/store-assets/20261211/sogaetingmoa-review/index.html?v=2",
   "owner_review_page_verified": true,
   "owner_review_mobile_width": 430,
@@ -63,5 +63,10 @@
   "replacement_builds": {
     "android": 28,
     "ios": 33
-  }
+  },
+  "replacement_build_status": {
+    "android28": "local_aab_created_not_uploaded",
+    "ios33": "local_archive_created_not_uploaded"
+  },
+  "replacement_upload_status": "held_during_owner_review"
 }

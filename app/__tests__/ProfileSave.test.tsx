@@ -6,8 +6,11 @@ import { useProfileStore } from '../stores/profileStore'
 import * as identity from '../lib/reviewIdentity'
 import { AppAlert } from '../lib/appAlert'
 import { useFortuneStore } from '../stores/fortuneStore'
+import { openOutlink } from '@/lib/outlink'
 const mockRefresh = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), setParams: jest.fn() }), useLocalSearchParams: () => ({}), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
+const mockRouter = { push: jest.fn(), setParams: jest.fn() }
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({}), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
+jest.mock('@/lib/outlink', () => ({ openOutlink: jest.fn().mockResolvedValue(undefined) }))
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, bottom: 24 }) }))
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }))
@@ -22,11 +25,31 @@ jest.mock('@/components/BottomNav', () => () => null)
 jest.mock('@/components/AvatarPicker', () => () => null)
 jest.mock('@/components/AppSpinner', () => () => null)
 beforeEach(async () => {
+  jest.clearAllMocks()
   await useProfileStore.persist.rehydrate()
   useProfileStore.setState({ myAge: 28, myGender: 'female' })
   await identity.setLastNickname('기존이름')
 })
 afterEach(() => jest.restoreAllMocks())
+it('preserves the approved My menus and destinations while excluding own reviews', async () => {
+  const screen = render(<MyScreen />)
+  await waitFor(() => expect(screen.getByText('기존이름')).toBeTruthy())
+  for (const [label, destination] of [
+    ['즐겨찾기', '/favorites'], ['최근 본 기록', '/my/recent'],
+    ['내가 쓴 글·댓글', '/board/mine'], ['스크랩한 글', '/my/scraps'],
+    ['차단 목록', '/board/blocked'], ['알림 설정', '/alerts'],
+    ['개인정보처리방침', '/privacy'], ['이용약관', '/terms'],
+  ]) {
+    fireEvent.press(screen.getByText(label))
+    expect(mockRouter.push).toHaveBeenLastCalledWith(destination)
+  }
+  for (const label of ['오늘의 연애운', '다크 모드', '제휴문의', '버전', '운세 계산 출처']) {
+    expect(screen.getByText(label)).toBeTruthy()
+  }
+  expect(screen.queryByText('내가 쓴 후기')).toBeNull()
+  fireEvent.press(screen.getByText('제휴문의'))
+  expect(openOutlink).toHaveBeenCalledWith('https://moitbiz.com/partner')
+})
 it('opens the fortune input from My without requiring a home scroll or changing profile details', async () => {
   useFortuneStore.setState({ profile: null, viewedDay: null, loaded: true, error: '' })
   const screen = render(<MyScreen />)
