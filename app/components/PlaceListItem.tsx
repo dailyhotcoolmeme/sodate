@@ -1,5 +1,7 @@
+import { Text } from '@/components/AppTypography'
+import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
 import React, { useMemo } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, Image, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/hooks/useColors'
@@ -133,7 +135,7 @@ function makeStyles(colors: AppColors) {
     info: { flex: 1, gap: 3, paddingRight: 24 },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     // 소개팅 제목과 동일: fontSize 14 · weight 700 · lineHeight 19
-    name: { flexShrink: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '700', lineHeight: 19 },
+    name: { flexShrink: 1, fontSize: 14, color: colors.textPrimary, fontWeight: APP_FEED_TITLE_WEIGHT, lineHeight: 19 },
     metaRow: { flexDirection: 'row', alignItems: 'center' },
     // 영업시간·지역·거리 텍스트 묶음 — flex:1 을 주면 내용이 짧아도(거리 없이 지역만
     // 있을 때 등) 이 View 가 줄 끝까지 늘어나 버려서 "지도보기" 버튼이 텍스트와 안

@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useMemo, useCallback, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, RefreshControl } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView, RefreshControl } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

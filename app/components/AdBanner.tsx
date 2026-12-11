@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, Platform } from 'react-native'
+import { View, StyleSheet, Platform } from 'react-native'
 import {
   NativeAd,
   NativeAdView,

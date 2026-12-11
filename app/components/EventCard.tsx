@@ -1,10 +1,7 @@
+import { Text } from '@/components/AppTypography'
+import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
 import React, { useMemo, useState } from 'react'
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native'
+import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -118,7 +115,7 @@ export default function EventCard({ event, isFavorite = false, onToggleFavorite 
       flex: 1,
       fontSize: 16,
       color: colors.textPrimary,
-      fontWeight: '700',
+      fontWeight: APP_FEED_TITLE_WEIGHT,
       lineHeight: 21,
     },
     metaRow: { flexDirection: 'row', alignItems: 'center' },

@@ -1,6 +1,7 @@
+import { Text } from '@/components/AppTypography'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useEffect, useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet} from 'react-native'
+import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'

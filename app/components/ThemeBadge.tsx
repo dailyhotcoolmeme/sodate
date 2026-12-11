@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
-import { View, Text, StyleSheet } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { getThemeBadge } from '@/constants/themeBadges'
 
 // 테마 배지(피드·목록·상세 공용). theme 배열에 매칭 테마가 없으면 아무것도 렌더 안 함.

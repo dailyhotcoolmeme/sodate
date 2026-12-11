@@ -1,6 +1,7 @@
+import { Text } from '@/components/AppTypography'
 import AppPopup from './AppPopup'
 import React, { useMemo } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
+import { View, StyleSheet, TouchableOpacity } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import type { AppColors } from '@/constants/colors'
 

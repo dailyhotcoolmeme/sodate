@@ -1,16 +1,8 @@
+import { Text } from '@/components/AppTypography'
 import TopBar from '@/components/TopBar'
 import { Image } from 'expo-image'
 import React, { useEffect, useMemo, useState } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Linking,
-  Switch,
-
-} from 'react-native'
+import { View, StyleSheet, ScrollView, TouchableOpacity, Linking, Switch } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

@@ -1,6 +1,8 @@
+import { Text } from '@/components/AppTypography'
+import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
 import React, { useMemo, useState } from 'react'
 import EventThumbnail from './EventThumbnail'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -125,7 +127,7 @@ export default function EventListItem({ event, isFavorite = false, onToggleFavor
     titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
     // 제목 박스가 1줄 내용에도 2줄 높이를 잡아 제목-해시태그 간격이 벌어지는 문제 →
     // iOS에서 maxHeight+overflow가 1줄로 클램프돼 numberOfLines={2}로 변경(2줄 표준)
-    title: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '700', lineHeight: 19 },
+    title: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: APP_FEED_TITLE_WEIGHT, lineHeight: 19 },
     meta: { fontSize: 12, color: colors.textSecondary },
     price: { fontSize: 12, color: colors.textSecondary },
     seatsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },

@@ -1,3 +1,4 @@
+import { Text } from '@/components/AppTypography'
 import { useEffect, useState } from 'react'
 import { Stack, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -6,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 // 알려진 문제라(react-native#16826, 미해결) 이 라이브러리를 쓴다. 앱 전체를 감싸야
 // 화면들이 키보드 상태를 받아볼 수 있다.
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { View, Text, Image, StyleSheet, Platform } from 'react-native'
+import { View, Image, StyleSheet, Platform } from 'react-native'
 import * as NavigationBar from 'expo-navigation-bar'
 import * as SystemUI from 'expo-system-ui'
 import * as SplashScreen from 'expo-splash-screen'
@@ -20,6 +21,9 @@ import { isSupabaseConfigured } from '@/lib/supabase'
 import { initAppUpdateChecker } from '@/lib/appUpdates'
 import ProfileSheet from '@/components/ProfileSheet'
 import AppDialogHost from '@/components/AppDialogHost'
+import { useFonts } from 'expo-font'
+import { AppTypographyProvider } from '@/components/AppTypography'
+import { APP_FONT_ENABLED, APP_FONT_SOURCES } from '@/constants/typography'
 
 // 네이티브 아이콘 화면을 유지해 별도의 글자 로고가 끼어들지 않게 한다.
 SplashScreen.preventAutoHideAsync().catch(() => {})
@@ -27,6 +31,11 @@ SplashScreen.preventAutoHideAsync().catch(() => {})
 const ONBOARDING_KEY = 'sodate-onboarding-done'
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(APP_FONT_ENABLED ? APP_FONT_SOURCES : {})
+  return <AppTypographyProvider ready={fontsLoaded}><RootContent fontsReady={fontsLoaded || !!fontError} /></AppTypographyProvider>
+}
+
+function RootContent({ fontsReady }: { fontsReady: boolean }) {
   const router = useRouter()
   usePushNotification()
   const { isDark, colors, load } = useThemeStore()
@@ -41,7 +50,7 @@ export default function RootLayout() {
   useEffect(() => initAppUpdateChecker(), [])
   // 온보딩 이동이 정해질 때까지 네이티브 아이콘 화면을 유지한다.
   const [gateOff, setGateOff] = useState(false)
-  useEffect(() => { if (gateOff || !isSupabaseConfigured) SplashScreen.hideAsync().catch(() => {}) }, [gateOff])
+  useEffect(() => { if (fontsReady && (gateOff || !isSupabaseConfigured)) SplashScreen.hideAsync().catch(() => {}) }, [gateOff, fontsReady])
 
   useEffect(() => {
     let alive = true

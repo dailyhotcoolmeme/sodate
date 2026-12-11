@@ -1,8 +1,9 @@
+import { Text, TextInput } from '@/components/AppTypography'
 import AppPopup from '@/components/AppPopup'
 import { fortunePostHeader, splitFortunePost, withFortunePost, type FortunePostContext } from '@/lib/fortunePost'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Modal, Pressable, ScrollView, Keyboard} from 'react-native'
+import { View, StyleSheet, TouchableOpacity, Modal, Pressable, ScrollView, Keyboard } from 'react-native'
 // 커서가 키보드에 가릴 때만, 가린 만큼만 올려주는 컴포넌트.
 // RN 기본 KeyboardAvoidingView 는 여러 줄 입력에서 동작하지 않는다(react-native#16826).
 import { KeyboardAwareScrollView, KeyboardStickyView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'

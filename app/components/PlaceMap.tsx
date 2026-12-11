@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { TurboModuleRegistry, UIManager, View, Text, Image as RNImage, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
+import { TurboModuleRegistry, UIManager, View, Image as RNImage, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
 
 /**
  * 혼술바 지도(네이버 지도). 히어로(단일 핀)·지도탭(다수 핀·클러스터) 공용.

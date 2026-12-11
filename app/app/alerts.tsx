@@ -1,18 +1,11 @@
+import { Text } from '@/components/AppTypography'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useState, useMemo } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import TopBar from '@/components/TopBar'
 import BottomNav from '@/components/BottomNav'
 import LoadingOverlay from '@/components/LoadingOverlay'
-import {
-  View,
-  Text,
-  Switch,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  Linking,
-  Platform} from 'react-native'
+import { View, Switch, ScrollView, StyleSheet, TouchableOpacity, Linking, Platform } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useLocalSearchParams } from 'expo-router'
 import * as Notifications from 'expo-notifications'

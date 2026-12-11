@@ -1,5 +1,6 @@
+import { TextInput } from '@/components/AppTypography'
 import React, { forwardRef, useImperativeHandle, useRef, useState, useEffect, Component, type ReactNode } from 'react'
-import { View, TextInput, StyleSheet } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import type { AppColors } from '@/constants/colors'
 import type { RichEditorState } from './BoardRichEditorImpl'
 

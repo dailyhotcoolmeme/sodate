@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, type StyleProp, type TextStyle } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, type StyleProp, type TextStyle } from 'react-native'
 import PostHtmlView from './PostHtmlView'
 import { useColors } from '@/hooks/useColors'
 

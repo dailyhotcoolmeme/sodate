@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useEffect, useRef, useState } from 'react'
-import { Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Modal, Platform, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import { finishAppAlert, registerAlertHost, useAppAlertStore } from '@/lib/appAlert'
 import BottomSheetFrame from './BottomSheetFrame'

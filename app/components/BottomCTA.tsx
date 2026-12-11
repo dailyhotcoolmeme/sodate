@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import { KeyboardStickyView } from 'react-native-keyboard-controller'
 import { useColors } from '@/hooks/useColors'
 

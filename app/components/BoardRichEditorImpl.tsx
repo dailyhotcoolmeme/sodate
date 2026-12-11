@@ -8,6 +8,7 @@ import {
 } from 'react-native-enriched-html'
 import type { AppColors } from '@/constants/colors'
 import type { RichEditorHandle, RichEditorProps } from './BoardRichEditor'
+import { useAppTextStyle } from './AppTypography'
 
 /**
  * react-native-enriched-html(Software Mansion, 완전 네이티브 — 웹뷰 없음) 실제 구현.
@@ -52,6 +53,7 @@ export default forwardRef<RichEditorHandle, RichEditorProps & { colors: AppColor
     useEffect(() => { onReady?.() }, [])
 
     const styles = makeStyles(colors)
+    const inputStyle = useAppTextStyle(styles.input)
     return (
       <View style={styles.wrap}>
         <EnrichedTextInput
@@ -65,7 +67,7 @@ export default forwardRef<RichEditorHandle, RichEditorProps & { colors: AppColor
           // 지시 "입력박스는 무조건 높이 늘어나는 방식으로"). tentap dynamicHeight 처럼
           // 웹뷰 높이 보고를 흉내내는 방식이 아니라 네이티브 텍스트 레이아웃이라 안정적.
           scrollEnabled={false}
-          style={styles.input}
+          style={StyleSheet.flatten(inputStyle)}
           // ⚠️(2026-08-26) 비순서 목록 점(bulletColor)·체크박스(boxColor) 라이브러리
           // 기본값이 각각 검정·파랑이라 다크 배경에서 점이 안 보이고 체크박스만 튀는
           // 색이었다(오너 지적: "점이 검정색이라서 잘 안보인다... 체크박스도 파랑색").

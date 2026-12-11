@@ -1,6 +1,7 @@
+import { Text } from '@/components/AppTypography'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useMemo, useState } from 'react'
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Linking} from 'react-native'
+import { View, ScrollView, StyleSheet, TouchableOpacity, Linking } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'

@@ -1,19 +1,6 @@
+import { Text, TextInput } from '@/components/AppTypography'
 import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-  ScrollView,
-  RefreshControl,
-  Animated,
-  Platform,
-  Modal,
-  TextInput,
-  Keyboard,
-  Pressable,
-} from 'react-native'
+import { View, StyleSheet, TouchableOpacity, FlatList, ScrollView, RefreshControl, Animated, Platform, Modal, Keyboard, Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

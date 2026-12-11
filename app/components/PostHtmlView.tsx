@@ -1,8 +1,10 @@
+import { Text } from '@/components/AppTypography'
 import React from 'react'
-import { Text, View, StyleSheet, type StyleProp, type TextStyle } from 'react-native'
+import { View, StyleSheet, type StyleProp, type TextStyle } from 'react-native'
 import { RICH_EDITOR_AVAILABLE } from './BoardRichEditor'
 import { splitFortunePost } from '@/lib/fortunePost'
 import FortunePostLabel from './FortunePostLabel'
+import { useAppTextStyle } from './AppTypography'
 
 /**
  * 게시글 본문 렌더러. 리치 글(HTML)이면 서식대로, 아니면 평문.
@@ -49,6 +51,7 @@ interface Props {
 }
 
 export default function PostHtmlView({ content, textStyle, colors }: Props) {
+  const fontStyle = useAppTextStyle(textStyle)
   const fortune = splitFortunePost(content)
   if (fortune.context) return <View><FortunePostLabel context={fortune.context} color={colors.textSecondary} /><PostHtmlView content={fortune.message} textStyle={textStyle} colors={colors} /></View>
   if (!isHtml(content)) {
@@ -71,7 +74,7 @@ export default function PostHtmlView({ content, textStyle, colors }: Props) {
         ul: { bulletColor: colors.textPrimary },
         ulCheckbox: { boxColor: colors.primary, boxSize: 18 },
       }}
-      style={StyleSheet.flatten([{ color: colors.textPrimary }, textStyle])}
+      style={StyleSheet.flatten([{ color: colors.textPrimary }, fontStyle])}
     >
       {content}
     </EnrichedText>

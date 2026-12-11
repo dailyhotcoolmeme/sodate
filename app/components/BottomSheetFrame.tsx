@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Animated, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native'
 import { KeyboardAvoidingView, KeyboardController } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'

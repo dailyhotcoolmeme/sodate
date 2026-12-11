@@ -1,6 +1,7 @@
+import { Text } from '@/components/AppTypography'
 import AppPopup from './AppPopup'
 import React, { useMemo } from 'react'
-import { View, Text, StyleSheet, Modal, Pressable, Dimensions } from 'react-native'
+import { View, StyleSheet, Modal, Pressable, Dimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/hooks/useColors'

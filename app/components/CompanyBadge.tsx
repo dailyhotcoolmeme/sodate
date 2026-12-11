@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
-import { View, Text, StyleSheet } from 'react-native'
+import { View, StyleSheet } from 'react-native'
 import { Image } from 'expo-image'
 import { useColors } from '@/hooks/useColors'
 

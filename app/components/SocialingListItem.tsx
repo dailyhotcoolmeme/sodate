@@ -1,8 +1,10 @@
+import { Text } from '@/components/AppTypography'
+import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
 import React, { useMemo } from 'react'
 import EventThumbnail from './EventThumbnail'
 import PartnerBadge from './PartnerBadge'
 import { isPartnerCompany } from '@/lib/partner'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { openOutlink } from '@/lib/outlink'
@@ -158,7 +160,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     catBadge: { alignSelf: 'flex-start', backgroundColor: `${colors.primary}22`, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 2 },
     catBadgeText: { fontSize: 11, fontWeight: '800', color: colors.primary },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    title: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '700', lineHeight: 19 },
+    title: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: APP_FEED_TITLE_WEIGHT, lineHeight: 19 },
     meta: { fontSize: 12, color: colors.textSecondary },
     partBlock: { marginTop: 3, gap: 2 },
     partRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },

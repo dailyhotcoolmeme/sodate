@@ -1,14 +1,7 @@
+import { Text, TextInput } from '@/components/AppTypography'
 import AppPopup from './AppPopup'
 import { useEffect, useState } from 'react'
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Keyboard,
-  Platform,
-} from 'react-native'
+import { Modal, View, TouchableOpacity, Keyboard, Platform } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import { useProfileStore } from '@/stores/profileStore'
 import { useProfileSheetStore } from '@/stores/profileSheetStore'

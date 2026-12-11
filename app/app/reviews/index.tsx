@@ -1,16 +1,10 @@
+import { Text } from '@/components/AppTypography'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import React, { useState, useMemo, useEffect } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import AppSpinner from '@/components/AppSpinner'
 import TopBar from '@/components/TopBar'
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  RefreshControl
-} from 'react-native'
+import { View, ScrollView, StyleSheet, TouchableOpacity, RefreshControl } from 'react-native'
 import { Image } from 'expo-image'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { openOutlink } from '@/lib/outlink'

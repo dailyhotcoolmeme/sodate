@@ -1,5 +1,6 @@
+import { Text, TextInput } from '@/components/AppTypography'
 import React, { forwardRef, useImperativeHandle, useState } from 'react'
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, TouchableOpacity, View } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import { BIRTH_REGIONS, type FortuneProfile } from '@/lib/loveFortune'
 import { useProfileStore } from '@/stores/profileStore'

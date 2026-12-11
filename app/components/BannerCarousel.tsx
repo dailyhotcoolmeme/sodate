@@ -1,15 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Linking,
-  Dimensions,
-  ScrollView,
-  type NativeSyntheticEvent,
-  type NativeScrollEvent,
-} from 'react-native'
+import { View, StyleSheet, TouchableOpacity, Linking, Dimensions, ScrollView, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useFocusEffect } from 'expo-router'

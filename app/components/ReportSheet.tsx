@@ -1,6 +1,7 @@
+import { Text, TextInput } from '@/components/AppTypography'
 import AppPopup from './AppPopup'
 import React, { useRef, useEffect, useState, useMemo } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 'react-native'
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useColors } from '@/hooks/useColors'
 import { reportReview } from '@/lib/reviews'

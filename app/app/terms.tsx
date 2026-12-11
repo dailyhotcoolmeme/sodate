@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
-import { View, Text, ScrollView, StyleSheet } from 'react-native'
+import { View, ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
 import TopBar from '@/components/TopBar'

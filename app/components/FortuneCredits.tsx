@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useState } from 'react'
-import { Text, TouchableOpacity, View } from 'react-native'
+import { TouchableOpacity, View } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 import { FORTUNE_LICENSES } from '@/lib/fortuneNotices'
 import AppPopup from './AppPopup'

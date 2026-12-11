@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native'
+import { Keyboard, Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native'
 import { Asset } from 'expo-asset'
 import type Svg from 'react-native-svg'
 import { Ionicons } from '@expo/vector-icons'

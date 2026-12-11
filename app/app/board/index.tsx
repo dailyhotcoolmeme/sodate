@@ -1,11 +1,8 @@
+import { Text, TextInput } from '@/components/AppTypography'
 import AppPopup from '@/components/AppPopup'
 import ThreadReplySheet from '@/components/ThreadReplySheet'
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react'
-import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput, RefreshControl, Platform,
-  Modal, Pressable, ScrollView, FlatList,
-  type NativeSyntheticEvent, type NativeScrollEvent,
-} from 'react-native'
+import { View, StyleSheet, TouchableOpacity, RefreshControl, Platform, Modal, Pressable, ScrollView, FlatList, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import BoardComposer from '@/components/BoardComposer'
 import { Ionicons } from '@expo/vector-icons'

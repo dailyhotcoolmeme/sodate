@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React from 'react'
-import { Text, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 
 // 출생연도(년생)는 앱(피드·상세)에 절대 표시 안 함 — admin 검증용에만 표시(오너 규칙).

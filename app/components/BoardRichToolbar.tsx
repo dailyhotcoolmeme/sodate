@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
-import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
+import { View, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { AppColors } from '@/constants/colors'
 

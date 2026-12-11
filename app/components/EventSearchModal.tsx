@@ -1,6 +1,7 @@
+import { TextInput, Text } from '@/components/AppTypography'
 import AppPopup from '@/components/AppPopup'
 import React, { useMemo, useState, useEffect } from 'react'
-import { Modal, View, Pressable, TextInput, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
+import { Modal, View, Pressable, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { AppColors } from '@/constants/colors'

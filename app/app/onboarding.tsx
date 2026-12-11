@@ -1,13 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useState, useMemo } from 'react'
-import {
-  View,
-  Text,
-  Image,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-  StatusBar,
-} from 'react-native'
+import { View, Image, StyleSheet, TouchableOpacity, Dimensions, StatusBar } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useEffect, useRef } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing, AccessibilityInfo } from 'react-native'
+import { View, TouchableOpacity, StyleSheet, Animated, Easing, AccessibilityInfo } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Svg, { Path } from 'react-native-svg'
 import { useColors } from '@/hooks/useColors'

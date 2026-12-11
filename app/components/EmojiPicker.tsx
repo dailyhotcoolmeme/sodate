@@ -1,5 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native'
 import { useColors } from '@/hooks/useColors'
 
 /** Native Unicode glyphs; no remote requests, fonts, or extra native modules. */

@@ -1,6 +1,7 @@
+import { Text } from '@/components/AppTypography'
 import { blockRootAlerts } from '@/lib/appAlert'
 import React, { useEffect, useRef } from 'react'
-import { Modal, Platform, View, Text, StyleSheet } from 'react-native'
+import { Modal, Platform, View, StyleSheet } from 'react-native'
 import AppSpinner from '@/components/AppSpinner'
 
 interface Props {

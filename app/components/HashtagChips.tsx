@@ -1,12 +1,6 @@
+import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  GestureResponderEvent,
-} from 'react-native'
+import { View, ScrollView, TouchableOpacity, StyleSheet, GestureResponderEvent } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useColors } from '@/hooks/useColors'
 import { useFilterStore } from '@/stores/filterStore'
