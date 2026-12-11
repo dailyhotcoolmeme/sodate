@@ -1,5 +1,5 @@
 {
-  "status": "sample_review",
+  "status": "approved_design_exported",
   "recommended_direction": "소개팅·필터·소셜링·혼술바·커뮤니티 5장. 상단 로고·제목·설명 중앙 정렬. 기기는 동일한 크기와 기준선으로 직립 배치. 각 장마다 실제 핵심 UI를 확대한다.",
   "brand_color": "#FF6B9D",
   "logo": "app/assets/logo-dating-wordmark.png",
@@ -38,7 +38,11 @@
     }
   ],
   "planned_exports": {
-    "ios_iphone": [
+    "ios_iphone_medium": [
+      1206,
+      2622
+    ],
+    "ios_iphone_large": [
       1290,
       2796
     ],
@@ -71,5 +75,7 @@
   "rejected_sample_directory": "docs/store-assets/sogaetingmoa-sample-v1",
   "design_sample_version": 6,
   "device_rotation": "none",
-  "header_alignment": "center"
+  "header_alignment": "center",
+  "approved_sample_directory": "docs/store-assets/sogaetingmoa-sample-v6",
+  "exports_directory": "docs/store-assets/sogaetingmoa-store-2026-12-11"
 }

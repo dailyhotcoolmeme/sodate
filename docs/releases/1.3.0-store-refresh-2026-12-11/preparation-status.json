@@ -9,7 +9,7 @@
     "에브리타임"
   ],
   "reference_preview": "https://sodate-admin.pages.dev/media/previews/20261211/store-reference-board.png",
-  "final_store_images_created": false,
+  "final_store_images_created": true,
   "new_binary_built": false,
   "console_metadata_changed": false,
   "review_submitted": false,
@@ -27,5 +27,10 @@
   ],
   "previous_sample_rejected": true,
   "device_rotation": "none",
-  "header_alignment": "center"
+  "header_alignment": "center",
+  "store_image_directory": "docs/store-assets/sogaetingmoa-store-2026-12-11",
+  "store_image_count": 21,
+  "store_image_dimensions_verified": true,
+  "store_images_native_device_verified": false,
+  "store_status": "draft"
 }

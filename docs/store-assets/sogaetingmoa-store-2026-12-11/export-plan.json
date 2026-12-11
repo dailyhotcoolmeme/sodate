@@ -1,0 +1,45 @@
+{
+  "source_approved": "sogaetingmoa-sample-v6",
+  "pages": [
+    "01-dating",
+    "02-filter",
+    "03-socialing",
+    "04-honsul",
+    "05-community"
+  ],
+  "sets": {
+    "iphone-1290x2796": [
+      1290,
+      2796
+    ],
+    "iphone-1206x2622": [
+      1206,
+      2622
+    ],
+    "android-1080x1920": [
+      1080,
+      1920
+    ],
+    "ipad-2064x2752": [
+      2064,
+      2752
+    ]
+  },
+  "feature_graphic": [
+    1024,
+    500
+  ],
+  "official_sources": [
+    "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/",
+    "https://support.google.com/googleplay/android-developer/answer/9866151?hl=en"
+  ],
+  "ipad_source_viewport": [
+    1032,
+    1376
+  ],
+  "device_css_source": "https://github.com/picturepan2/devices.css",
+  "native_build_created": false,
+  "console_upload_performed": false,
+  "review_submitted": false,
+  "production_released": false
+}

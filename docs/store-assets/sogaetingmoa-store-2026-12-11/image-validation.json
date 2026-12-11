@@ -1,0 +1,170 @@
+[
+  {
+    "file": "iphone-1290x2796/01-dating.png",
+    "width": 1290,
+    "height": 2796,
+    "color_type": "RGB / no alpha",
+    "bytes": 774944,
+    "sha256": "554a4542db128ab3beae68e5d7b2d7ecd90aa2fab15337660059ca95d9be18a8"
+  },
+  {
+    "file": "iphone-1290x2796/02-filter.png",
+    "width": 1290,
+    "height": 2796,
+    "color_type": "RGB / no alpha",
+    "bytes": 384491,
+    "sha256": "6f393c6af04c17b41673bd26b8d61d003ecd2f48f3f09440a9cb65ab24f919ed"
+  },
+  {
+    "file": "iphone-1290x2796/03-socialing.png",
+    "width": 1290,
+    "height": 2796,
+    "color_type": "RGB / no alpha",
+    "bytes": 772560,
+    "sha256": "72f599446922334447e34ef691acd44e297adb1c6cf04ca15724e69966e09301"
+  },
+  {
+    "file": "iphone-1290x2796/04-honsul.png",
+    "width": 1290,
+    "height": 2796,
+    "color_type": "RGB / no alpha",
+    "bytes": 705627,
+    "sha256": "b393dc3e0b98c0d56dd15e9fc9f1abb7f5f51f8e34c1b71342946f8bf14add5d"
+  },
+  {
+    "file": "iphone-1290x2796/05-community.png",
+    "width": 1290,
+    "height": 2796,
+    "color_type": "RGB / no alpha",
+    "bytes": 480641,
+    "sha256": "42301743fd053ffc60b7b67c440826b3008dc8f2c556b6c303f59f0373b7b0a3"
+  },
+  {
+    "file": "iphone-1206x2622/01-dating.png",
+    "width": 1206,
+    "height": 2622,
+    "color_type": "RGB / no alpha",
+    "bytes": 702350,
+    "sha256": "40ddca2d076427700fea503190101904fd33229bd0ae90cf018e8d08f32fac0b"
+  },
+  {
+    "file": "iphone-1206x2622/02-filter.png",
+    "width": 1206,
+    "height": 2622,
+    "color_type": "RGB / no alpha",
+    "bytes": 349674,
+    "sha256": "15f249bc755bbd9294e6a79e854a31a1821aba1298b23f8d50178ea82c62d092"
+  },
+  {
+    "file": "iphone-1206x2622/03-socialing.png",
+    "width": 1206,
+    "height": 2622,
+    "color_type": "RGB / no alpha",
+    "bytes": 698629,
+    "sha256": "ad4410abd5a55521cdadd06191556ffee3b10a3b74267cb8c2610928b1885a54"
+  },
+  {
+    "file": "iphone-1206x2622/04-honsul.png",
+    "width": 1206,
+    "height": 2622,
+    "color_type": "RGB / no alpha",
+    "bytes": 640611,
+    "sha256": "7710ad8bce185dd24e3a025c314f621746f4d845ddeb2aeb2e4cd988c1364ce2"
+  },
+  {
+    "file": "iphone-1206x2622/05-community.png",
+    "width": 1206,
+    "height": 2622,
+    "color_type": "RGB / no alpha",
+    "bytes": 436970,
+    "sha256": "1c8431847e9476b9e90d7193978b61abeeddcd9b317164a3e93d6513242bd432"
+  },
+  {
+    "file": "android-1080x1920/01-dating.png",
+    "width": 1080,
+    "height": 1920,
+    "color_type": "RGB / no alpha",
+    "bytes": 432972,
+    "sha256": "71aab5992c993b61c5b7006dffc021a98bb0fe024d4aa18555f406ee7fc1cdd0"
+  },
+  {
+    "file": "android-1080x1920/02-filter.png",
+    "width": 1080,
+    "height": 1920,
+    "color_type": "RGB / no alpha",
+    "bytes": 177977,
+    "sha256": "d0f4393a83672460125df8f0cf6a7ebd94e84f49c938f344b3468030a28471db"
+  },
+  {
+    "file": "android-1080x1920/03-socialing.png",
+    "width": 1080,
+    "height": 1920,
+    "color_type": "RGB / no alpha",
+    "bytes": 405928,
+    "sha256": "f992653bbcce7acc854304ca7152a15bb1dace078e6a374255171bf7c6769896"
+  },
+  {
+    "file": "android-1080x1920/04-honsul.png",
+    "width": 1080,
+    "height": 1920,
+    "color_type": "RGB / no alpha",
+    "bytes": 350749,
+    "sha256": "88ae205c76a13fb7831003a83e6a7e9b8aeb76e0a1ffcef5e95aa480e064021f"
+  },
+  {
+    "file": "android-1080x1920/05-community.png",
+    "width": 1080,
+    "height": 1920,
+    "color_type": "RGB / no alpha",
+    "bytes": 233615,
+    "sha256": "b1715f94f1647fbb57008b77a1b924cdd5c5ec1ca1aaf737894d3473239f9923"
+  },
+  {
+    "file": "android-1080x1920/feature-graphic-1024x500.png",
+    "width": 1024,
+    "height": 500,
+    "color_type": "RGB / no alpha",
+    "bytes": 83614,
+    "sha256": "eb5977a400b2a1608b9862a7d89242169455fa552e145f9b35d1bad1cf0313a9"
+  },
+  {
+    "file": "ipad-2064x2752/01-dating.png",
+    "width": 2064,
+    "height": 2752,
+    "color_type": "RGB / no alpha",
+    "bytes": 596167,
+    "sha256": "3b48675c6b8d7d7954899bf149b9ca1c335b4d4d654f6827a3d10d79572e93b1"
+  },
+  {
+    "file": "ipad-2064x2752/02-filter.png",
+    "width": 2064,
+    "height": 2752,
+    "color_type": "RGB / no alpha",
+    "bytes": 351134,
+    "sha256": "f400856035e7cd96e6cc99d292f7d92dd95230146ce4a4941e796938e852f01e"
+  },
+  {
+    "file": "ipad-2064x2752/03-socialing.png",
+    "width": 2064,
+    "height": 2752,
+    "color_type": "RGB / no alpha",
+    "bytes": 434050,
+    "sha256": "a0da074c635f8d0d8aef652a6d566c16c0c3de3e3a58e7cfc0818a892632cdc0"
+  },
+  {
+    "file": "ipad-2064x2752/04-honsul.png",
+    "width": 2064,
+    "height": 2752,
+    "color_type": "RGB / no alpha",
+    "bytes": 483697,
+    "sha256": "0a4126588da11fd6a6dbd100ced9aaac73fb83087834ad5b7d809a75c77814fa"
+  },
+  {
+    "file": "ipad-2064x2752/05-community.png",
+    "width": 2064,
+    "height": 2752,
+    "color_type": "RGB / no alpha",
+    "bytes": 293456,
+    "sha256": "ffd835cba697b28c43cdb1ff9d0b1ea684fb0c26533f3ea3f8dda2687dd8ab77"
+  }
+]
