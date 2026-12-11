@@ -37,8 +37,8 @@ export default function AppDialogHost({ host = 'root', inline = false, active = 
   const frame = <BottomSheetFrame scroll avoidKeyboard={!inline} title={request.title || '알림'} onClose={cancel}
     cancelText="닫기"
     footer={actions.length ? <View style={s.actions}>{actions.map((button, index) => <TouchableOpacity key={index} accessibilityRole="button"
-      onPress={() => close(button.onPress)} style={[s.button, { backgroundColor: button.style === 'destructive' ? colors.error : colors.primary }]}>
-      <Text style={s.buttonText}>{button.text || '확인'}</Text>
+      onPress={() => close(button.onPress)} style={button.variant === 'link' ? s.link : [s.button, { backgroundColor: button.style === 'destructive' ? colors.error : colors.primary }]}>
+      <Text style={button.variant === 'link' ? [s.linkText, { color: colors.textSecondary }] : s.buttonText}>{button.text || '확인'}</Text>
     </TouchableOpacity>)}</View> : undefined}>
     {!!request.message && <Text style={[s.message, { color: colors.textSecondary }]}>{request.message}</Text>}
   </BottomSheetFrame>
@@ -49,4 +49,6 @@ const s = StyleSheet.create({
   message: { fontSize: 13, lineHeight: 20 }, actions: { gap: 8 },
   button: { minHeight: 50, borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  link: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  linkText: { fontSize: 14, textDecorationLine: 'underline' },
 })

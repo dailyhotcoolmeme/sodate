@@ -1,5 +1,5 @@
 import React from 'react'
-import { Modal, Platform, Text } from 'react-native'
+import { Modal, Platform, Text, StyleSheet } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import AppDialogHost from '../components/AppDialogHost'
 import AppPopup from '../components/AppPopup'
@@ -7,9 +7,24 @@ import { AppAlert, blockRootAlerts, useAppAlertStore } from '../lib/appAlert'
 import { confirmFavorite } from '../lib/confirmToggle'
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 24 }) }))
-jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', surface: '#fff', error: '#f44' }) }))
+jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', surface: '#fff', error: '#f44', textSecondary: '#666' }) }))
 jest.mock('../components/AppSpinner', () => () => null)
 beforeEach(() => { Platform.OS = 'android'; useAppAlertStore.setState({ current: null, queue: [], dismissId: 0, rootBlockers: 0 }) })
+it('opens terms as a secondary link without accepting or posting', () => {
+  const screen = render(<AppDialogHost />), openTerms = jest.fn(), post = jest.fn()
+  act(() => AppAlert.alert('게시물 이용약관', '게시물 운영규칙', [
+    { text: '닫기', style: 'cancel' },
+    { text: '이용약관 보기', variant: 'link', onPress: openTerms },
+    { text: '동의하고 게시', onPress: post },
+  ]))
+  const link = screen.getByRole('button', { name: '이용약관 보기' })
+  const accept = screen.getByRole('button', { name: '동의하고 게시' })
+  expect(StyleSheet.flatten(link.props.style).backgroundColor).toBeUndefined()
+  expect(StyleSheet.flatten(accept.props.style).backgroundColor).toBe('#EA6491')
+  fireEvent.press(link)
+  expect(openTerms).toHaveBeenCalledTimes(1)
+  expect(post).not.toHaveBeenCalled()
+})
 it('runs favorite confirmation once and only after the selected action', () => {
   const screen = render(<AppDialogHost />), save = jest.fn()
   act(() => confirmFavorite(false, save))

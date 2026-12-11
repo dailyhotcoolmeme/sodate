@@ -87,7 +87,7 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
         Keyboard.dismiss()
         Alert.alert('게시물 이용약관', '욕설·비방, 광고·홍보, 연락처가 담긴 글은 허용되지 않습니다. 신고 접수 후 24시간 내 조치합니다.', [
           { text: '닫기', style: 'cancel' },
-          { text: '이용약관', onPress: () => router.push('/terms') },
+          { text: '이용약관 보기', variant: 'link', onPress: () => router.push('/terms') },
           { text: '동의하고 게시', onPress: () => { void send(true) } },
         ])
         return

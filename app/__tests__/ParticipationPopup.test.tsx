@@ -25,7 +25,7 @@ jest.mock('@/lib/boardIdentity',()=>({getTermsAgreed:jest.fn(),setTermsAgreed:je
 jest.mock('@/lib/reviewIdentity',()=>({ensureNickname:async()=> '기존 닉네임'}))
 const profile:FortuneProfile={birthday:'1996-05-21',gender:'female',calendar:'solar',leapMonth:false,birthTime:null,region:null}
 function Host({continueToHome=false}:{continueToHome?:boolean}){const[visible,setVisible]=React.useState(true);return <ParticipationPopup visible={visible} continueToHome={continueToHome} onClose={()=>{mockClose();setVisible(false)}}/>}
-beforeEach(async()=>{jest.clearAllMocks();(createPost as jest.Mock).mockResolvedValue({id:"fortune-post"});await AsyncStorage.clear();useFortuneStore.setState({profile:null,viewedDay:null,loaded:true,error:'',profileRecording:false,profileConsentAt:null})})
+beforeEach(async()=>{jest.clearAllMocks();(createPost as jest.Mock).mockResolvedValue({id:"fortune-post"});await AsyncStorage.clear();useFortuneStore.setState({profile:null,viewedDay:null,loaded:true,error:''})})
 afterEach(()=>jest.restoreAllMocks())
 it('requires birth date and gender and saves only on the explicit view action',async()=>{
  const screen=render(<Host/>);expect(screen.getByText('오늘의 연애운')).toBeTruthy();expect(screen.queryByLabelText('오늘 한마디')).toBeNull()
@@ -72,13 +72,12 @@ it('a saved legacy profile is prefilled but does not bypass today lookup',async(
  useFortuneStore.setState({profile,viewedDay:null});const screen=render(<Host/>);expect(screen.getByLabelText('생년월일').props.value).toBe('19960521');expect(screen.queryByLabelText('오늘 한마디')).toBeNull();await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')));expect(screen.getByText('소개팅 계속 보기')).toBeTruthy();await act(async()=>fireEvent.press(screen.getByText('소개팅 계속 보기')));expect(mockPush).not.toHaveBeenCalled();expect(mockClose).toHaveBeenCalledTimes(1)
 })
 
-it('asks separately for profile recording and permits fortune lookup without agreement', async () => {
- const screen=render(<Host/>);expect(screen.getByLabelText('이용자 정보 기록 동의').props.accessibilityState.checked).toBe(false)
+it('has no extra recording checkbox or notices and permits a normal lookup', async () => {
+ const screen=render(<Host/>);
+ expect(screen.queryByRole('checkbox')).toBeNull()
+ expect(screen.queryByText(/이용자 정보 기록 동의|관리자만 확인|12개월 보관/)).toBeNull()
  fireEvent.changeText(screen.getByLabelText('생년월일'),'19960521');fireEvent.press(screen.getByText('여성'));fireEvent.press(screen.getByText('서울'))
  await act(async()=>fireEvent.press(screen.getByText('오늘의 연애운 보기')))
- expect(useFortuneStore.getState().profileRecording).toBe(false);expect(useFortuneStore.getState().viewedDay).toBe(fortuneDay())
- fireEvent.press(screen.getByText('다시보기'));fireEvent.press(screen.getByLabelText('이용자 정보 기록 동의'))
- expect(screen.getByLabelText('이용자 정보 기록 동의').props.accessibilityState.checked).toBe(true)
- await act(async()=>fireEvent.press(screen.getByText('저장하고 연애운 보기')))
- expect(useFortuneStore.getState().profileRecording).toBe(true);expect(useFortuneStore.getState().profileConsentAt).toBeTruthy()
+ expect(useFortuneStore.getState().profile).toMatchObject({birthday:'1996-05-21',gender:'female',region:'seoul'})
+ expect(useFortuneStore.getState().viewedDay).toBe(fortuneDay())
 })

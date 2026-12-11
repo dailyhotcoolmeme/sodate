@@ -51,7 +51,7 @@ export default function FortuneHistory({ from, to }: { from: string; to: string 
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-base font-semibold text-gray-900">연애운 조회 기록</h2>
-        <p className="text-xs text-gray-500 mt-1">이용자가 기록에 동의한 생년월일·나이·성별·출생 지역을 확인합니다. 기록은 12개월 보관됩니다.</p></div>
+        <p className="text-xs text-gray-500 mt-1">연애운 조회에 사용한 생년월일·나이·성별·출생 지역을 확인합니다. 기록은 12개월 보관됩니다.</p></div>
       <button onClick={() => setRefresh(n => n + 1)} className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">새로고침</button>
     </div>
     {device && <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">기기 {device}
@@ -73,7 +73,7 @@ export default function FortuneHistory({ from, to }: { from: string; to: string 
             <div><dt className="text-xs text-gray-400">나이</dt><dd className="mt-1 text-gray-900">{card.age === undefined ? '기록 없음' : `만 ${card.age}세`}</dd></div>
             <div><dt className="text-xs text-gray-400">성별</dt><dd className="mt-1 text-gray-900">{card.gender === 'male' ? '남성' : card.gender === 'female' ? '여성' : '기록 없음'}</dd></div>
             <div><dt className="text-xs text-gray-400">출생 지역</dt><dd className="mt-1 text-gray-900">{card.birth_region || '미입력'}</dd></div>
-          </dl> : <p className="text-xs text-gray-400">이용자 정보 기록 없음 · 동의 전 또는 이전 버전 조회</p>}
+          </dl> : <p className="text-xs text-gray-400">이용자 정보 기록 없음 · 이전 버전 조회</p>}
           <div className="flex gap-3 items-center"><strong className="text-xl text-pink-600">{card.score ?? '—'}점</strong>
             <div><p className="text-sm font-semibold text-gray-900">{card.title || '제목 없음'}</p><p className="text-xs text-gray-400 mt-1">운세 날짜 {card.date || '—'}</p></div></div>
           <details className="text-sm text-gray-600"><summary className="cursor-pointer text-gray-500">풀이 결과</summary>

@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { FORTUNE_PROFILE_KEY, useFortuneStore } from '../stores/fortuneStore'
 import type { FortuneProfile } from '../lib/loveFortune'
 import { recordFortuneRead } from '../lib/fortuneHistory'
-jest.mock('../lib/fortuneHistory', () => ({ recordFortuneRead: jest.fn().mockResolvedValue(undefined), FORTUNE_PROFILE_CONSENT_VERSION: 'fortune-profile-2026-12-11-v1' }))
+jest.mock('../lib/fortuneHistory', () => ({ recordFortuneRead: jest.fn().mockResolvedValue(undefined) }))
 const profile: FortuneProfile = { birthday: '1996-05-21', gender: 'female', calendar: 'solar', leapMonth: false, birthTime: null, region: null }
-beforeEach(async () => { await AsyncStorage.clear(); jest.clearAllMocks(); useFortuneStore.setState({ profile: null, viewedDay: null, loaded: false, error: '', profileRecording: false, profileConsentAt: null }) })
+beforeEach(async () => { await AsyncStorage.clear(); jest.clearAllMocks(); useFortuneStore.setState({ profile: null, viewedDay: null, loaded: false, error: '' }) })
 afterEach(() => jest.restoreAllMocks())
 it('saves explicitly and restores on next launch without resubmission', async () => {
   await useFortuneStore.getState().save(profile)
@@ -50,7 +50,7 @@ it('records only successful explicit calculations, not save, hydrate, or failed 
   expect(recordFortuneRead).not.toHaveBeenCalled()
   const card = await useFortuneStore.getState().view(profile)
   expect(recordFortuneRead).toHaveBeenCalledTimes(1)
-  expect(recordFortuneRead).toHaveBeenCalledWith(card)
+  expect(recordFortuneRead).toHaveBeenCalledWith(card, profile)
   jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('full'))
   await expect(useFortuneStore.getState().view(profile)).rejects.toThrow()
   expect(recordFortuneRead).toHaveBeenCalledTimes(1)
@@ -60,19 +60,12 @@ it('still completes a valid lookup when logging is unavailable', async () => {
   const card = await useFortuneStore.getState().view(profile)
   expect(useFortuneStore.getState().viewedDay).toBe(card.date)
 })
-it('does not treat a legacy profile as consent and restores a new explicit decision', async () => {
-  await AsyncStorage.setItem(FORTUNE_PROFILE_KEY, JSON.stringify({ version: 2, profile, viewedDay: '2026-12-10', profileRecording: true }))
+it.each([false, true])('records the next explicit lookup regardless of discarded legacy consent %s, without replay on hydrate', async (previousChoice) => {
+  await AsyncStorage.setItem(FORTUNE_PROFILE_KEY, JSON.stringify({ version: 2, profile, viewedDay: '2026-12-10', profileRecording: previousChoice,
+    profileConsent: previousChoice ? { version: 'fortune-profile-2026-12-11-v1', at: '2026-12-11T01:00:00Z' } : undefined }))
   await useFortuneStore.getState().hydrate()
-  expect(useFortuneStore.getState().profileRecording).toBe(false)
-  await useFortuneStore.getState().view(profile, true)
-  expect(recordFortuneRead).toHaveBeenLastCalledWith(expect.anything(), profile, expect.objectContaining({ version: 'fortune-profile-2026-12-11-v1' }))
-  const accepted = useFortuneStore.getState().profileConsentAt
-  useFortuneStore.setState({ loaded: false, profileRecording: false, profileConsentAt: null })
-  await useFortuneStore.getState().hydrate()
-  expect(useFortuneStore.getState().profileRecording).toBe(true)
-  expect(useFortuneStore.getState().profileConsentAt).toBe(accepted)
-  await useFortuneStore.getState().view(profile, false)
-  expect(recordFortuneRead).toHaveBeenLastCalledWith(expect.anything())
-  expect(useFortuneStore.getState().profileRecording).toBe(false)
+  expect(recordFortuneRead).not.toHaveBeenCalled()
+  const card = await useFortuneStore.getState().view(profile)
+  expect(recordFortuneRead).toHaveBeenCalledWith(card, profile)
   expect(JSON.parse((await AsyncStorage.getItem(FORTUNE_PROFILE_KEY))!)).not.toHaveProperty('profileConsent')
 })

@@ -1,9 +1,10 @@
 import { create } from 'zustand'
 import type { AlertButton, AlertOptions } from 'react-native'
 
+export type AppAlertButton = AlertButton & { variant?: 'link' }
 export type AppAlertRequest = {
   id: number; host: string; title: string; message?: string
-  buttons: AlertButton[]; options?: AlertOptions
+  buttons: AppAlertButton[]; options?: AlertOptions
 }
 let nextId = 0
 const hosts: string[] = []
@@ -34,7 +35,7 @@ export function dismissAppAlert(host: string): boolean {
   return true
 }
 export const AppAlert = {
-  alert(title: string, message?: string, buttons?: AlertButton[], options?: AlertOptions) {
+  alert(title: string, message?: string, buttons?: AppAlertButton[], options?: AlertOptions) {
     const request: AppAlertRequest = { id: ++nextId, host: hosts.at(-1) ?? 'root', title, message,
       buttons: buttons?.length ? buttons : [{ text: '확인' }], options }
     const state = useAppAlertStore.getState()
