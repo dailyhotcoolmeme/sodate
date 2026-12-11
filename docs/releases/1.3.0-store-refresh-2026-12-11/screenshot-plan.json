@@ -79,6 +79,8 @@
     "실기기 조작은 사용자의 별도 허용 전 진행하지 않음"
   ],
   "sample_count": 3,
-  "sample_directory": "docs/store-assets/sogaetingmoa-sample-v2",
-  "rejected_sample_directory": "docs/store-assets/sogaetingmoa-sample-v1"
+  "sample_directory": "docs/store-assets/sogaetingmoa-sample-v3",
+  "rejected_sample_directory": "docs/store-assets/sogaetingmoa-sample-v1",
+  "design_sample_version": 3,
+  "device_rotation": "none"
 }

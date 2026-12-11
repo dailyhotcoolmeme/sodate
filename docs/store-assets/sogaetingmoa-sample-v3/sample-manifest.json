@@ -1,0 +1,57 @@
+{
+  "status": "design_sample_v3",
+  "page_priority": [
+    "소개팅 일정 목록",
+    "조건 필터",
+    "일정 상세·신청 연결"
+  ],
+  "device_frame_source": "https://github.com/weirdapps/mockups",
+  "device_frame_asset": "16 Pro Max - White Titanium.png",
+  "device_frame_license": "../sogaetingmoa-sample-v2/assets/frame-LICENSE.txt",
+  "layout": "기기 목업과 확대 UI를 수평·수직 정렬; 모든 회전·원근 제거",
+  "source_data": "현재 공개 일정 REST 읽기; selected-events.json 및 public-event-detail.json 스냅샷",
+  "source_ui": "현재 HomeScreen/FilterSheet/EventDetail 소스를 브라우저에서 렌더링한 디자인 검토용 캡처",
+  "event_values_modified": false,
+  "production_data_written": false,
+  "new_posts_created": false,
+  "physical_devices_used": false,
+  "native_build_created": false,
+  "store_uploaded": false,
+  "dimensions": [
+    1290,
+    2796
+  ],
+  "image_generation_used": false,
+  "shared_assets": "../sogaetingmoa-sample-v2/assets",
+  "public_previews": [
+    {
+      "file": "01-dating.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v3/01-dating.png",
+      "http_status": 200,
+      "sha256": "5a4c367e324386adc5ff478b7acc782fed5460fdcd47ff1fb3a75c580c8a7393",
+      "matches_local": true
+    },
+    {
+      "file": "02-filter.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v3/02-filter.png",
+      "http_status": 200,
+      "sha256": "56bb8b84f42dae61ba165ccb7eac9df590b01ee875d83d86f43d47884077948c",
+      "matches_local": true
+    },
+    {
+      "file": "03-detail.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v3/03-detail.png",
+      "http_status": 200,
+      "sha256": "e5ac1e8da80231bbcf46dc605f6a93fd6e05a588959cbb2a0a2006f5669fdece",
+      "matches_local": true
+    },
+    {
+      "file": "overview.png",
+      "url": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v3/overview.png",
+      "http_status": 200,
+      "sha256": "d64d64d86fcb5d32135fe30fb43190a7b79425345b65b2bed7b379a8baab1c38",
+      "matches_local": true
+    }
+  ],
+  "r2_verified": true
+}
