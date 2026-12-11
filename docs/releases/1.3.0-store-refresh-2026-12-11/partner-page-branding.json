@@ -1,0 +1,33 @@
+{
+  "url": "https://moitbiz.com/partner",
+  "http_status": 200,
+  "title": "제휴 문의 — 소개팅모아",
+  "old_brand_occurrences": 0,
+  "old_english_label_occurrences": 0,
+  "mailto_verified_in_browser": {
+    "recipient": "moit.biz.support@gmail.com",
+    "subject": "[소개팅모아 제휴문의] (업체 종류) — (업체명)",
+    "body_header": "[ 소개팅모아 파트너 제휴 문의 양식 ]",
+    "old_brand_present": false
+  },
+  "assets": [
+    {
+      "file": "logo-sogaetingmoa.png",
+      "sha256": "b03ca350283c987dba6ad50f6375e43cedcf2e94b4f196b123c717fa5a9c763c",
+      "matches_local": true
+    },
+    {
+      "file": "partner-og.png",
+      "sha256": "91ca3518dd9a222c5f117603ae9378c4fd64e5eebb8a7c1d7d71cccb5290de28",
+      "matches_local": true
+    }
+  ],
+  "deployment": "https://99142384.moit-web.pages.dev",
+  "web_commit": "7b941f5",
+  "cms_changed_field_count": 14,
+  "mobile_viewport_width": 430,
+  "mobile_document_width": 430,
+  "contact_and_links_unchanged": true,
+  "app_ota_performed": false,
+  "store_submission_performed": false
+}
