@@ -127,7 +127,7 @@ export function BoardImageChips({ images, onRemove }: { images: string[]; onRemo
         ))}
       </ScrollView>
 
-      <Modal visible={!!previewUri} transparent animationType="fade" onRequestClose={() => setPreviewUri(null)}>
+      <Modal visible={!!previewUri} transparent presentationStyle="overFullScreen" animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setPreviewUri(null)}>
         <Pressable style={styles.previewOverlay} onPress={() => setPreviewUri(null)}>
           {!!previewUri && (
             <Image source={{ uri: previewUri }} style={styles.previewImage} contentFit="contain" />

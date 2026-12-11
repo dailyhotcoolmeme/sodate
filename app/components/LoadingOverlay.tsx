@@ -26,7 +26,7 @@ export default function LoadingOverlay({ visible, message }: Props) {
   }, [visible])
   useEffect(() => () => unblock(), [])
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onDismiss={() => { if (!currentlyVisible.current) unblock() }} onRequestClose={() => {}}>
+    <Modal visible={visible} transparent presentationStyle="overFullScreen" animationType="fade" statusBarTranslucent navigationBarTranslucent onDismiss={() => { if (!currentlyVisible.current) unblock() }} onRequestClose={() => {}}>
       <View style={styles.backdrop}>
         <AppSpinner size={48} />
         {!!message && <Text style={styles.message}>{message}</Text>}

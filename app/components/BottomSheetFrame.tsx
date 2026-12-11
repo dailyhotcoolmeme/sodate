@@ -158,10 +158,14 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
   const middleOffset = geometry.expanded - geometry.middle
   const sheetHeight = hasMiddle ? position.interpolate({ inputRange: [0, middleOffset, geometry.expanded], outputRange: [geometry.expanded, geometry.middle, geometry.middle], extrapolate: 'clamp' }) : undefined
   const translation = hasMiddle ? position.interpolate({ inputRange: [0, middleOffset, geometry.expanded], outputRange: [0, 0, geometry.middle], extrapolate: 'clamp' }) : position
-  return <KeyboardAvoidingView enabled={avoidKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.overlay}
-    onLayout={e => { if (e.nativeEvent.layout.height > 0) setViewport(e.nativeEvent.layout.height) }}
+  // 화면 차단 영역은 키보드 높이에 따라 줄어들면 안 된다. 특히 작성 직후 확인창은
+  // 키보드 닫힘과 겹치므로, 시트만 피하고 배경/터치 차단은 모달 전체에 유지한다.
+  return <View testID="sheet-overlay" style={s.overlay}
     accessibilityViewIsModal onAccessibilityEscape={close}>
     <Pressable accessibilityRole="button" accessibilityLabel={backdropLabel} style={StyleSheet.absoluteFill} onPress={close} disabled={busy || closingUI} />
+    <KeyboardAvoidingView testID="sheet-keyboard-frame" enabled={avoidKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.keyboardFrame}
+    onLayout={e => { if (e.nativeEvent.layout.height > 0) setViewport(e.nativeEvent.layout.height) }}
+    pointerEvents="box-none">
     <Animated.View {...pan.panHandlers} testID="bottom-sheet" pointerEvents={underlayHidden || closingUI ? 'none' : 'auto'}
       accessibilityElementsHidden={underlayHidden} importantForAccessibility={underlayHidden ? 'no-hide-descendants' : 'auto'}
       style={[s.sheet, { backgroundColor: colors.surface, maxHeight: viewport * 0.85, height: sheetHeight, transform: [{ translateY: translation }] }]}>
@@ -194,12 +198,14 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
         onLayout={e => { const height = e.nativeEvent.layout.height; setMeasure(m => m.footer === height ? m : ({ ...m, footer: height })) }}
         style={[s.footer, { borderTopColor: colors.divider, paddingBottom: insets.bottom + 12 }]}>{footer}</View>}
     </Animated.View>
+    </KeyboardAvoidingView>
     {busy && <View style={s.busy} accessibilityLabel="처리 중"><AppSpinner size={48} /></View>}
     {overlay}
-  </KeyboardAvoidingView>
+  </View>
 }
 const s = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  keyboardFrame: { flex: 1, justifyContent: 'flex-end' },
   sheet: { width: '100%', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden', flexShrink: 1 },
   handleArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 4, minHeight: 22 },
   handle: { width: 36, height: 4, borderRadius: 2 },

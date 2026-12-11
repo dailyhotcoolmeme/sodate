@@ -10,6 +10,16 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', surface: '#fff', error: '#f44', textSecondary: '#666' }) }))
 jest.mock('../components/AppSpinner', () => () => null)
 beforeEach(() => { Platform.OS = 'android'; useAppAlertStore.setState({ current: null, queue: [], dismissId: 0, rootBlockers: 0 }) })
+it.each(['android', 'ios'])('covers the entire screen for alerts and form popups on %s', (platform) => {
+  Platform.OS = platform as typeof Platform.OS
+  const screen = render(<AppDialogHost />)
+  act(() => AppAlert.alert('확인', '안내'))
+  expect(screen.UNSAFE_getByType(Modal).props).toMatchObject({ transparent: true, presentationStyle: 'overFullScreen', statusBarTranslucent: true, navigationBarTranslucent: true })
+  screen.unmount()
+  useAppAlertStore.setState({ current: null, queue: [], dismissId: 0, rootBlockers: 0 })
+  const popup = render(<AppPopup visible title="프로필 설정" onClose={() => {}}><Text>내용</Text></AppPopup>)
+  expect(popup.UNSAFE_getByType(Modal).props).toMatchObject({ transparent: true, presentationStyle: 'overFullScreen', statusBarTranslucent: true, navigationBarTranslucent: true })
+})
 it('opens terms as a secondary link without accepting or posting', () => {
   const screen = render(<AppDialogHost />), openTerms = jest.fn(), post = jest.fn()
   act(() => AppAlert.alert('게시물 이용약관', '게시물 운영규칙', [

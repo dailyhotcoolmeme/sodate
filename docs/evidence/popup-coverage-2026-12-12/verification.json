@@ -1,0 +1,356 @@
+{
+  "inventory": [
+    {
+      "file": "app/components/PartnerNotice.tsx",
+      "line": 77,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/AvatarPicker.tsx",
+      "line": 20,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/EventSearchModal.tsx",
+      "line": 54,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/AuthorMenu.tsx",
+      "line": 76,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/SocialingFilterSheet.tsx",
+      "line": 84,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/ParticipantStatsSheet.tsx",
+      "line": 124,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/BoardEditor.tsx",
+      "line": 130,
+      "kind": "Modal"
+    },
+    {
+      "file": "app/components/BoardEditor.tsx",
+      "line": 273,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/FortuneCredits.tsx",
+      "line": 15,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/ParticipationPopup.tsx",
+      "line": 93,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/FilterSheet.tsx",
+      "line": 285,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/ThreadItemMenu.tsx",
+      "line": 88,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/ReportSheet.tsx",
+      "line": 108,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/LoadingOverlay.tsx",
+      "line": 29,
+      "kind": "Modal"
+    },
+    {
+      "file": "app/components/ThreadReplySheet.tsx",
+      "line": 40,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/components/AppPopup.tsx",
+      "line": 20,
+      "kind": "Modal"
+    },
+    {
+      "file": "app/components/AppDialogHost.tsx",
+      "line": 46,
+      "kind": "Modal"
+    },
+    {
+      "file": "app/app/board/index.tsx",
+      "line": 405,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/app/board/write.tsx",
+      "line": 520,
+      "kind": "AppPopup"
+    },
+    {
+      "file": "app/app/my/index.tsx",
+      "line": 216,
+      "kind": "AppPopup"
+    }
+  ],
+  "modal_hosts": 4,
+  "app_popup_call_sites": 16,
+  "tests": {
+    "suites": 9,
+    "tests": 55,
+    "passed": true
+  },
+  "typecheck": "passed",
+  "browser_geometry": [
+    {
+      "case": "case=terms",
+      "keyboard": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "overlay": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "sheet": {
+        "bottom": 844,
+        "height": 282,
+        "left": 0,
+        "right": 390,
+        "top": 562,
+        "width": 390,
+        "x": 0,
+        "y": 562
+      },
+      "viewport": 844
+    },
+    {
+      "case": "case=report",
+      "keyboard": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "overlay": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "sheet": {
+        "bottom": 844,
+        "height": 544,
+        "left": 0,
+        "right": 390,
+        "top": 300,
+        "width": 390,
+        "x": 0,
+        "y": 300
+      },
+      "viewport": 844
+    },
+    {
+      "case": "case=menu",
+      "keyboard": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "overlay": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "sheet": {
+        "bottom": 844,
+        "height": 219,
+        "left": 0,
+        "right": 390,
+        "top": 625,
+        "width": 390,
+        "x": 0,
+        "y": 625
+      },
+      "viewport": 844
+    },
+    {
+      "case": "case=block",
+      "keyboard": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "overlay": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "sheet": {
+        "bottom": 844,
+        "height": 234,
+        "left": 0,
+        "right": 390,
+        "top": 610,
+        "width": 390,
+        "x": 0,
+        "y": 610
+      },
+      "viewport": 844
+    },
+    {
+      "case": "case=fortune",
+      "keyboard": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "overlay": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "sheet": {
+        "bottom": 844,
+        "height": 717.3984375,
+        "left": 0,
+        "right": 390,
+        "top": 126.6015625,
+        "width": 390,
+        "x": 0,
+        "y": 126.6015625
+      },
+      "viewport": 844
+    },
+    {
+      "case": "case=report&dark",
+      "keyboard": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "overlay": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "sheet": {
+        "bottom": 844,
+        "height": 525,
+        "left": 0,
+        "right": 390,
+        "top": 319,
+        "width": 390,
+        "x": 0,
+        "y": 319
+      },
+      "viewport": 844
+    },
+    {
+      "case": "case=terms&shrink",
+      "keyboard": {
+        "bottom": 770,
+        "height": 770,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "overlay": {
+        "bottom": 844,
+        "height": 844,
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "width": 390,
+        "x": 0,
+        "y": 0
+      },
+      "sheet": {
+        "bottom": 770,
+        "height": 282,
+        "left": 0,
+        "right": 390,
+        "top": 488,
+        "width": 390,
+        "x": 0,
+        "y": 488
+      },
+      "viewport": 844
+    }
+  ],
+  "physical_device_tested": false,
+  "native_keyboard_tested": false,
+  "keyboard_transition": "Preview fixture reduces keyboard frame height; full-screen blocker remains full-height",
+  "ota_status": "pending"
+}

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Animated, Keyboard, Text, View } from 'react-native'
+import { Animated, Keyboard, Text, View, StyleSheet } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import BottomSheetFrame from '../components/BottomSheetFrame'
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View, KeyboardController: { dismiss: jest.fn(async () => {}) } }))
@@ -15,12 +15,27 @@ afterEach(() => { act(() => jest.runOnlyPendingTimers()); jest.useRealTimers(); 
 function setup(contentHeight: number, busy = false, title = '테스트') {
   const close = jest.fn()
   const screen = render(<BottomSheetFrame title={title} onClose={close} busy={busy} footer={<View />}><Text>본문</Text></BottomSheetFrame>)
-  fireEvent(screen.getByLabelText('팝업 바깥 영역 닫기').parent!, 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } })
+  fireEvent(screen.getByTestId('sheet-keyboard-frame'), 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } })
   fireEvent(screen.getByTestId('sheet-header'), 'layout', { nativeEvent: { layout: { height: 70 } } })
   fireEvent(screen.getByTestId('sheet-footer'), 'layout', { nativeEvent: { layout: { height: 90 } } })
   fireEvent(screen.getByTestId('sheet-scroll'), 'contentSizeChange', 400, contentHeight)
   return { close, ...screen }
 }
+it('keeps the backdrop and touch blocker outside the height-changing keyboard frame', () => {
+  const screen = setup(100)
+  const root = screen.getByTestId('sheet-overlay')
+  const keyboardFrame = screen.getByTestId('sheet-keyboard-frame')
+  const ancestors: string[] = []
+  let parent = screen.getByLabelText('팝업 바깥 영역 닫기').parent
+  while (parent) { if (parent.props.testID) ancestors.push(parent.props.testID); parent = parent.parent }
+  expect(ancestors).toContain('sheet-overlay')
+  expect(ancestors).not.toContain('sheet-keyboard-frame')
+  fireEvent(keyboardFrame, 'layout', { nativeEvent: { layout: { width: 400, height: 480 } } })
+  expect(StyleSheet.flatten(root.props.style)).toMatchObject({ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' })
+  expect(StyleSheet.flatten(root.props.style).height).toBeUndefined()
+  fireEvent.press(screen.getByLabelText('팝업 바깥 영역 닫기'))
+  expect(screen.close).toHaveBeenCalledTimes(1)
+})
 it('collapses before closing and can expand again without losing the content', () => {
   const screen = setup(650)
   const handle = screen.getByLabelText('팝업 높이 조절')

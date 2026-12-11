@@ -43,7 +43,7 @@ export default function AppDialogHost({ host = 'root', inline = false, active = 
     {!!request.message && <Text style={[s.message, { color: colors.textSecondary }]}>{request.message}</Text>}
   </BottomSheetFrame>
   if (inline) return visible ? <View style={StyleSheet.absoluteFill} pointerEvents="auto">{frame}</View> : null
-  return <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={cancel} onDismiss={finish}>{frame}</Modal>
+  return <Modal visible={visible} transparent presentationStyle="overFullScreen" animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={cancel} onDismiss={finish}>{frame}</Modal>
 }
 const s = StyleSheet.create({
   message: { fontSize: 13, lineHeight: 20 }, actions: { gap: 8 },

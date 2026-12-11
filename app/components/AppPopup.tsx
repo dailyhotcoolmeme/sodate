@@ -17,7 +17,7 @@ export default function AppPopup({ visible, onClose, onDismiss, children, cardSt
   const [host] = useState(() => `popup-${++nextPopup}`)
   const underlayHidden = useAppAlertStore(s => s.current?.host === host)
   const close = () => { if (!dismissAppAlert(host) && !busy) onClose() }
-  return <Modal visible={visible} transparent animationType={animationType} statusBarTranslucent onRequestClose={close} onDismiss={onDismiss} onShow={onShow}>
+  return <Modal visible={visible} transparent presentationStyle="overFullScreen" animationType={animationType} statusBarTranslucent navigationBarTranslucent onRequestClose={close} onDismiss={onDismiss} onShow={onShow}>
     {visible && <BottomSheetFrame headerActions={headerActions} title={title} onClose={close} busy={busy} contentStyle={cardStyle} backdropLabel={backdropLabel}
       underlayHidden={underlayHidden} cancelText={cancelText} scroll={scroll} unifiedListDrag={unifiedListDrag} footer={footer} overlay={<AppDialogHost host={host} inline active={visible} />}>{children}</BottomSheetFrame>}
   </Modal>
