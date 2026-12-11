@@ -22,7 +22,7 @@ export default function TermsScreen() {
 
   return (
     <View style={styles.container}>
-      <TopBar showBack title="이용약관" />
+      <TopBar showBack title="이용약관" backTo="/my" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
         <Text style={styles.date}>시행일: 2026년 9월 2일 · 서비스명 및 기능 안내 반영: 2026년 12월 11일</Text>
 

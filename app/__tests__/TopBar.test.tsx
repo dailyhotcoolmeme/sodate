@@ -1,7 +1,7 @@
 import React from 'react'
 import { fireEvent, render } from '@testing-library/react-native'
 import TopBar from '@/components/TopBar'
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() }
+const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() }
 let mockPathname = '/my'
 const mockNotifications = { unread: 3, refreshUnread: jest.fn() }
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, usePathname: () => mockPathname }))
@@ -40,4 +40,17 @@ it('preserves the explicit socialing or bar logo destination and detail back but
   const custom = jest.fn(), screen = render(<TopBar onLogoPress={custom} showBack />)
   fireEvent.press(screen.getByLabelText('소개팅모아 홈')); expect(custom).toHaveBeenCalledTimes(1)
   fireEvent.press(screen.getByLabelText('뒤로')); expect(mockRouter.back).toHaveBeenCalledTimes(1)
+})
+it('returns legal pages to My when no previous native-stack entry exists', () => {
+  const screen = render(<TopBar showBack title="개인정보처리방침" backTo="/my" />)
+  fireEvent.press(screen.getByRole('button', { name: '뒤로' }))
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/my')
+  expect(mockRouter.back).not.toHaveBeenCalled()
+})
+it('dismisses any repeated legal entries back to My in one action', () => {
+  const screen = render(<TopBar showBack title="이용약관" backTo="/my" />)
+  fireEvent.press(screen.getByRole('button', { name: '뒤로' }))
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith('/my')
+  expect(mockRouter.back).not.toHaveBeenCalled()
+  expect(mockRouter.replace).not.toHaveBeenCalled()
 })

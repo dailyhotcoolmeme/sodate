@@ -1,4 +1,6 @@
 const ALLOWED_OUTLINK_DOMAINS = [
+  // 소개팅모아 공식 안내·제휴 페이지
+  'moitbiz.com',
   'yeonin.co.kr',
   'emotional0ranges.com',
   'emotionorange.com',

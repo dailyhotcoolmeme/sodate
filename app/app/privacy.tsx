@@ -22,7 +22,7 @@ export default function PrivacyScreen() {
 
   return (
     <View style={styles.container}>
-      <TopBar showBack title="개인정보처리방침" />
+      <TopBar showBack title="개인정보처리방침" backTo="/my" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
         <Text style={styles.date}>시행일: 2026년 9월 2일 · 서비스명 및 기능 안내 반영: 2026년 12월 11일</Text>
         <Text style={styles.body}>오늘의 연애운 안내: 오늘의 연애운을 이용할 때 생년월일·성별을 필수로, 양력·음력·윤달 여부와 태어난 시간·출생 지역을 설정할 수 있습니다. 이 정보와 마지막 조회 날짜는 연애운 계산 및 당일 조회 확인을 위해 기기 내 저장소에만 보관하며 서버·행동 분석·광고에 전송하지 않습니다. 연애운의 ‘다시보기’에서 변경하거나 ‘저장 정보 삭제’로 지울 수 있습니다. 카드 공유 시 생년월일·성별·출생 시각·지역은 포함하지 않으며, 이용자가 선택한 공유 대상에 운세 카드 이미지만 전달합니다. 커뮤니티에는 이용자가 직접 등록한 글만 공개됩니다.{'\n\n'}</Text>

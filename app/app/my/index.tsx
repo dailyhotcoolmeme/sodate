@@ -200,8 +200,8 @@ export default function MyScreen() {
           <Text style={styles.rowLabel}>다크 모드</Text>
           <Switch value={isDark} onValueChange={toggle} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#fff" />
         </View>
-        <Row colors={colors} icon="shield-checkmark-outline" label="개인정보처리방침" onPress={() => router.push('/privacy')} />
-        <Row colors={colors} icon="document-text-outline" label="이용약관" onPress={() => router.push('/terms')} />
+        <Row colors={colors} icon="shield-checkmark-outline" label="개인정보처리방침" onPress={() => router.navigate('/privacy')} />
+        <Row colors={colors} icon="document-text-outline" label="이용약관" onPress={() => router.navigate('/terms')} />
         {/* 예전엔 빈 메일이 바로 열렸다 — 안내 화면을 먼저 보여준다(2026-09-01 오너 지시). */}
         <Row colors={colors} icon="mail-outline" label="제휴문의" onPress={() => { void openOutlink(PARTNER_PAGE_URL) }} />
         <Row colors={colors} icon="cube-outline" label="버전" right={APP_VERSION} />

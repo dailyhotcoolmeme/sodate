@@ -3,7 +3,7 @@ import React, { useEffect, useMemo } from 'react'
 import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native'
 import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
-import { useRouter, usePathname } from 'expo-router'
+import { useRouter, usePathname, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useColors } from '@/hooks/useColors'
 import { useNotificationStore } from '@/stores/notificationStore'
@@ -11,7 +11,7 @@ import { useNotificationStore } from '@/stores/notificationStore'
 /** 현재 5탭 앱의 공용 톱바. 프로필과 설정은 마이페이지에서 제공한다. */
 export default function TopBar({
   showBack = false, title, onLogoPress, onBeforeNavigate, segment,
-  noSafeTop = false, onBeforeLeave, onSearchPress,
+  noSafeTop = false, onBeforeLeave, onSearchPress, backTo,
 }: {
   showBack?: boolean
   title?: string
@@ -21,6 +21,7 @@ export default function TopBar({
   noSafeTop?: boolean
   onBeforeLeave?: (proceed: () => void) => void
   onSearchPress?: () => void
+  backTo?: Href
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -30,6 +31,10 @@ export default function TopBar({
   const refreshUnread = useNotificationStore(s => s.refreshUnread)
   useEffect(() => { refreshUnread() }, [refreshUnread])
   const seg = segment ?? (pathname.startsWith('/board') ? 'board' : 'event')
+  const goBack = () => {
+    if (backTo) router.dismissTo(backTo)
+    else router.back()
+  }
   const openLogo = () => {
     const go = onLogoPress ?? (() => router.replace(seg === 'board' ? '/board' : '/'))
     if (onBeforeLeave) onBeforeLeave(go)
@@ -38,8 +43,10 @@ export default function TopBar({
   const styles = useMemo(() => StyleSheet.create({
     wrap: { backgroundColor: colors.background, zIndex: 20 },
     bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10 },
+    barWithBack: { paddingVertical: 5 },
     left: { flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 0, flexShrink: 1 },
-    backBtn: { paddingRight: 2 },
+    leftWithBack: { marginLeft: -14 },
+    backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     inlineTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.3 },
     logoBtn: { flexDirection: 'row', alignItems: 'center' },
     logoWordmark: { width: 126, height: 26 },
@@ -54,9 +61,9 @@ export default function TopBar({
   }), [colors])
 
   return <View style={[styles.wrap, { paddingTop: noSafeTop && Platform.OS === 'ios' ? 0 : insets.top }]}>
-    <View style={styles.bar}>
-      <View style={styles.left}>
-        {showBack && <TouchableOpacity accessibilityLabel="뒤로" onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+    <View style={[styles.bar, showBack && styles.barWithBack]}>
+      <View style={[styles.left, showBack && styles.leftWithBack]}>
+        {showBack && <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로" onPress={goBack} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
         </TouchableOpacity>}
         {title ? <Text style={styles.inlineTitle} numberOfLines={1}>{title}</Text>

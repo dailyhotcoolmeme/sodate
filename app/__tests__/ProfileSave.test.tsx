@@ -6,13 +6,12 @@ import { useProfileStore } from '../stores/profileStore'
 import * as identity from '../lib/reviewIdentity'
 import { AppAlert } from '../lib/appAlert'
 import { useFortuneStore } from '../stores/fortuneStore'
-import { openOutlink } from '@/lib/outlink'
+import { Linking } from 'react-native'
 const mockRefresh = jest.fn()
 const mockNotifications = { unread: 0, refreshUnread: jest.fn() }
 jest.mock('@/stores/notificationStore', () => ({ useNotificationStore: (selector: any) => selector(mockNotifications) }))
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: jest.fn() }
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), navigate: jest.fn(), setParams: jest.fn() }
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, usePathname: () => '/my', useLocalSearchParams: () => ({}), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
-jest.mock('@/lib/outlink', () => ({ openOutlink: jest.fn().mockResolvedValue(undefined) }))
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, bottom: 24 }) }))
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }))
@@ -26,6 +25,7 @@ jest.mock('@/components/AvatarPicker', () => () => null)
 jest.mock('@/components/AppSpinner', () => () => null)
 beforeEach(async () => {
   jest.clearAllMocks()
+  jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
   await useProfileStore.persist.rehydrate()
   useProfileStore.setState({ myAge: 28, myGender: 'female' })
   await identity.setLastNickname('기존이름')
@@ -41,14 +41,15 @@ it('preserves the approved My menus and destinations while excluding own reviews
     ['개인정보처리방침', '/privacy'], ['이용약관', '/terms'],
   ]) {
     fireEvent.press(screen.getByText(label))
-    expect(mockRouter.push).toHaveBeenLastCalledWith(destination)
+    const navigate = ['/privacy', '/terms'].includes(destination) ? mockRouter.navigate : mockRouter.push
+    expect(navigate).toHaveBeenLastCalledWith(destination)
   }
   for (const label of ['오늘의 연애운', '다크 모드', '제휴문의', '버전', '운세 계산 출처']) {
     expect(screen.getByText(label)).toBeTruthy()
   }
   expect(screen.queryByText('내가 쓴 후기')).toBeNull()
   fireEvent.press(screen.getByText('제휴문의'))
-  expect(openOutlink).toHaveBeenCalledWith('https://moitbiz.com/partner')
+  expect(Linking.openURL).toHaveBeenCalledWith('https://moitbiz.com/partner')
 })
 it('opens the fortune input from My without requiring a home scroll or changing profile details', async () => {
   useFortuneStore.setState({ profile: null, viewedDay: null, loaded: true, error: '' })
