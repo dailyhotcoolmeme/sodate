@@ -1,5 +1,5 @@
 {
-  "status": "draft",
+  "status": "production_review_submitted",
   "copy_prepared": true,
   "review_notes_ko_en_prepared": true,
   "reference_images_reviewed": 6,
@@ -12,7 +12,7 @@
   "final_store_images_created": true,
   "new_binary_built": true,
   "console_metadata_changed": true,
-  "review_submitted": false,
+  "review_submitted": true,
   "production_released": false,
   "design_sample_created": true,
   "design_sample_path": "docs/store-assets/sogaetingmoa-sample-v6",
@@ -32,7 +32,7 @@
   "store_image_count": 21,
   "store_image_dimensions_verified": true,
   "store_images_native_device_verified": false,
-  "store_status": "partially_uploaded",
+  "store_status": "production_review_submitted",
   "play_feature_graphic_status": "owner_approved",
   "play_feature_graphic_candidate": "docs/store-assets/sogaetingmoa-feature-banner-v2/feature-graphic-1024x500.png",
   "previous_play_feature_graphic_rejected": true,
@@ -43,7 +43,7 @@
   "legal_webpages_branding_updated": true,
   "legal_app_sources_branding_updated": true,
   "legal_app_release_status": "ota_published_and_download_verified",
-  "copy_owner_review_status": "awaiting_final_review",
+  "copy_owner_review_status": "owner_authorized_submission",
   "copy_prepared_date": "2026-12-11",
   "copy_branding_verified": true,
   "copy_limits_verified": true,
@@ -55,9 +55,9 @@
   "owner_review_mobile_width": 430,
   "owner_review_mobile_scroll_width": 430,
   "owner_review_images_loaded": 6,
-  "app_store_upload_status": "uploaded_build34_attached",
+  "app_store_upload_status": "build34_WAITING_FOR_REVIEW_auto_release",
   "app_store_build": "34",
-  "google_play_upload_status": "production_draft_saved_build29",
+  "google_play_upload_status": "build29_review_sent_auto_release_prechecks_running",
   "google_play_build": 29,
   "previous_build_invalidated": true,
   "replacement_builds": {
@@ -65,8 +65,10 @@
     "ios": 34
   },
   "replacement_build_status": {
-    "android29": "built_installed_uploaded_and_production_draft_saved",
-    "ios34": "built_installed_uploaded_VALID_attached_to_1.3.0"
+    "android29": "built_installed_uploaded_production_review_sent",
+    "ios34": "built_installed_uploaded_WAITING_FOR_REVIEW"
   },
-  "replacement_upload_status": "apple_build34_attached_google_build29_production_draft_saved"
+  "replacement_upload_status": "both_production_review_submitted_auto_release",
+  "automatic_release": true,
+  "last_submission_verified_at": "2026-12-11T19:29:08.579661+09:00"
 }
