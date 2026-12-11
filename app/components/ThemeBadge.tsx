@@ -1,3 +1,4 @@
+import { APP_FEED_LABEL_WEIGHT } from '@/constants/typography'
 import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
 import { View, StyleSheet } from 'react-native'
@@ -26,7 +27,7 @@ export default function ThemeBadge({
         text: {
           color: meta?.color,
           fontSize: small ? 11 : 12.5,
-          fontWeight: '800',
+          fontWeight: APP_FEED_LABEL_WEIGHT,
         },
       }),
     [meta, small]

@@ -1,5 +1,5 @@
 import { Text } from '@/components/AppTypography'
-import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
+import { APP_FEED_TITLE_WEIGHT, APP_FEED_LABEL_WEIGHT, APP_FEED_DETAIL_STYLE } from '@/constants/typography'
 import React, { useMemo, useState } from 'react'
 import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -104,7 +104,7 @@ export default function EventCard({ event, isFavorite = false, onToggleFavorite 
       backgroundColor: '#FF6B9D18',
     },
     content: { padding: 16, gap: 2 },  // 리스트형(info gap:2)과 줄간격 통일
-    company: { fontSize: 11, color: colors.textTertiary, fontWeight: '600' },  // 리스트형과 동일
+    company: { fontSize: 11, color: colors.textTertiary, fontWeight: APP_FEED_LABEL_WEIGHT },  // 리스트형과 동일
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -124,13 +124,13 @@ export default function EventCard({ event, isFavorite = false, onToggleFavorite 
     price: { fontSize: 13, color: colors.textSecondary },
     seatsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
     seatsLabel: { fontSize: 13, color: colors.textSecondary, marginRight: 6 },
-    seatsValue: { fontSize: 13, fontWeight: '600' },
+    seatsValue: { fontSize: 13, fontWeight: APP_FEED_LABEL_WEIGHT },
     genderBlock: { gap: 2 },
-    genderRow: { flexDirection: 'row', alignItems: 'center' },
-    genderTag: { fontSize: 13, fontWeight: '700', marginRight: 8, width: 30 },
+    genderRow: { flexDirection: 'row', alignItems: 'center', minHeight: APP_FEED_DETAIL_STYLE.lineHeight },
+    genderTag: { ...APP_FEED_DETAIL_STYLE, marginRight: 8, width: 30 },
     genderMale: { color: '#3B82F6' },
     genderFemale: { color: colors.primary },
-    genderInfo: { flex: 1, fontSize: 13, color: colors.textSecondary, fontWeight: '500' },
+    genderInfo: { flex: 1 },
     seatsSep: { fontSize: 13, color: colors.textTertiary, marginHorizontal: 4 },
     tags: { flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' },
     ctaRow: {
@@ -166,7 +166,7 @@ export default function EventCard({ event, isFavorite = false, onToggleFavorite 
       paddingHorizontal: 8,
       paddingVertical: 4,
     },
-    ageBadgeText: { color: '#fff', fontSize: 11, fontWeight: '600' },
+    ageBadgeText: { color: '#fff', fontSize: 11, fontWeight: APP_FEED_LABEL_WEIGHT },
   }), [colors])
 
   const handleApply = () => openOutlink(event.source_url)

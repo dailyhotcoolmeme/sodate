@@ -1,3 +1,4 @@
+import { APP_FEED_LABEL_WEIGHT } from '@/constants/typography'
 import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
 import { View, ScrollView, TouchableOpacity, StyleSheet, GestureResponderEvent } from 'react-native'
@@ -39,7 +40,7 @@ export default function HashtagChips({ hashtags, size = 'sm', tight = false }: P
         chipText: {
           color: colors.primary,
           fontSize: size === 'md' ? 12.5 : 11,
-          fontWeight: '700',
+          fontWeight: APP_FEED_LABEL_WEIGHT,
           lineHeight: tight ? (size === 'md' ? 18 : 15) : undefined,
         },
       }),

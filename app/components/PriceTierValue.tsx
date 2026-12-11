@@ -1,4 +1,5 @@
 import { Text } from '@/components/AppTypography'
+import { APP_FEED_DETAIL_STYLE } from '@/constants/typography'
 import React from 'react'
 import { StyleSheet } from 'react-native'
 import { useColors } from '@/hooks/useColors'
@@ -45,10 +46,11 @@ export default function PriceTierValue({
 }) {
   const colors = useColors()
   const size = compact ? 12 : 14
+  const compactLine = compact ? APP_FEED_DETAIL_STYLE : {}
   const styles = StyleSheet.create({
-    base: { fontSize: size, color: colors.textPrimary },
-    muted: { fontSize: size, color: colors.textSecondary },
-    strike: { fontSize: size, textDecorationLine: 'line-through', color: colors.textTertiary },
+    base: { fontSize: size, color: colors.textPrimary, ...compactLine },
+    muted: { fontSize: size, color: colors.textSecondary, ...compactLine },
+    strike: { fontSize: size, textDecorationLine: 'line-through', color: colors.textTertiary, ...compactLine },
   })
 
   const regular = detail?.regular ?? (price ?? null)

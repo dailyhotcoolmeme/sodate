@@ -1,5 +1,5 @@
 import { Text } from '@/components/AppTypography'
-import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
+import { APP_FEED_TITLE_WEIGHT, APP_FEED_LABEL_WEIGHT, APP_FEED_DETAIL_STYLE } from '@/constants/typography'
 import React, { useMemo, useState } from 'react'
 import EventThumbnail from './EventThumbnail'
 import { View, TouchableOpacity, StyleSheet } from 'react-native'
@@ -101,7 +101,7 @@ export default function EventListItem({ event, isFavorite = false, onToggleFavor
     leftCol: { alignItems: 'center', width: THUMB },
     thumbWrap: { position: 'relative' },
     thumb: { width: THUMB, height: THUMB, borderRadius: 10 },
-    companyUnder: { fontSize: 11, color: colors.textTertiary, fontWeight: '600', marginTop: 4, maxWidth: THUMB, textAlign: 'left', alignSelf: 'flex-start' },
+    companyUnder: { fontSize: 11, color: colors.textTertiary, fontWeight: APP_FEED_LABEL_WEIGHT, marginTop: 4, maxWidth: THUMB, textAlign: 'left', alignSelf: 'flex-start' },
     thumbPlaceholder: {
       width: THUMB,
       height: THUMB,
@@ -120,7 +120,7 @@ export default function EventListItem({ event, isFavorite = false, onToggleFavor
       paddingHorizontal: 5,
       paddingVertical: 2,
     },
-    deadlineText: { fontSize: 10, color: '#fff', fontWeight: '700' },
+    deadlineText: { fontSize: 10, color: '#fff', fontWeight: APP_FEED_LABEL_WEIGHT },
     // alignSelf flex-start: 왼쪽칸(썸네일+업체명)이 더 높아도 info가 콘텐츠 높이로 top-정렬
     // → 제목 1줄/2줄 상관없이 행 간격이 gap:2로 균일(늘어나며 분산되는 것 방지)
     info: { flex: 1, gap: 2, alignSelf: 'flex-start' },
@@ -134,12 +134,12 @@ export default function EventListItem({ event, isFavorite = false, onToggleFavor
     seatsLabel: { fontSize: 12, color: colors.textSecondary, marginRight: 6 },
     seatsText: { fontSize: 12, color: colors.textPrimary, fontWeight: '500' },
     genderBlock: { gap: 2 },
-    genderRow: { flexDirection: 'row', alignItems: 'center' },
-    genderTag: { fontSize: 12.5, fontWeight: '700', marginRight: 7, width: 28 },
+    genderRow: { flexDirection: 'row', alignItems: 'center', minHeight: APP_FEED_DETAIL_STYLE.lineHeight },
+    genderTag: { ...APP_FEED_DETAIL_STYLE, marginRight: 7, width: 28 },
     genderMale: { color: '#3B82F6' },
     genderFemale: { color: colors.primary },
-    genderInfo: { flex: 1, fontSize: 12.5, color: colors.textSecondary, fontWeight: '500' },
-    ageText: { fontSize: 11, color: '#9B59F5', fontWeight: '600' },
+    genderInfo: { flex: 1 },
+    ageText: { fontSize: 11, color: '#9B59F5', fontWeight: APP_FEED_LABEL_WEIGHT },
     heart: { paddingLeft: 4, paddingTop: 2 },
     heartIcon: { fontSize: 18, color: colors.textTertiary },
     heartActive: { color: colors.primary },

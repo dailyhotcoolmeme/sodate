@@ -1,3 +1,4 @@
+import HorizontalFilterScrollView from '@/components/HorizontalFilterScrollView'
 import { Text } from '@/components/AppTypography'
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { View, StyleSheet, FlatList, ScrollView, TouchableOpacity, RefreshControl, Animated } from 'react-native'
@@ -170,22 +171,22 @@ export default function SocialingScreen() {
           줄만 항상 남는다). 소개팅 Animated.View 와 동일하게 두 줄을 하나로 감싼다. ── */}
       <Animated.View style={{ height: chipsAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }), opacity: chipsAnim, overflow: 'hidden' }}>
         <View style={styles.chipScroll}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
             {SOCIALING_GROUPS.map((g) => (
               <Chip key={g.key} label={g.label} active={groups.includes(g.key)} onPress={() => toggleGroup(g.key)} colors={colors} />
             ))}
-          </ScrollView>
+          </HorizontalFilterScrollView>
         </View>
 
         <View style={styles.regionScroll}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={{ flex: 1 }}>
+          <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={{ flex: 1 }}>
             {hydrated && regionGroupChips.map((g) => {
               const active = g.ids.every((id) => regions.includes(id))
               return (
                 <Chip key={g.key} label={g.key} active={active} onPress={() => setRegionsBulk(g.ids, !active)} colors={colors} />
               )
             })}
-          </ScrollView>
+          </HorizontalFilterScrollView>
           <TouchableOpacity style={[styles.chip, styles.filterBtn]} onPress={() => setFilterVisible(true)} activeOpacity={0.8}>
             <Ionicons name="funnel-outline" size={13} color={colors.textSecondary} />
             <Text style={styles.chipText}>필터</Text>
@@ -199,14 +200,14 @@ export default function SocialingScreen() {
       {/* ── 활성 필터 칩 + 초기화 — 소개팅과 같은 자리(정렬줄 위) ── */}
       {activeChips.length > 0 && (
         <View style={styles.activeFilterRow}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
+          <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
             {activeChips.map((chip, i) => (
               <TouchableOpacity key={i} style={styles.activeChip} onPress={chip.onRemove}>
                 <Text style={styles.activeChipText}>{chip.label}</Text>
                 <Ionicons name="close" size={11} color={colors.primary} style={{ marginLeft: 4 }} />
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </HorizontalFilterScrollView>
           <TouchableOpacity onPress={() => { resetFilters(); clearSearch() }} style={styles.resetBtn}>
             <Text style={styles.resetText}>초기화</Text>
           </TouchableOpacity>
@@ -215,7 +216,7 @@ export default function SocialingScreen() {
 
       {/* ── 정렬 + 마감제외 + 뷰토글 — 소개팅 resultRow 와 동일 ── */}
       <View style={styles.resultRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortRow} style={{ flex: 1 }}>
+        <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortRow} style={{ flex: 1 }}>
           {SORT_OPTIONS.map((opt) => (
             <TouchableOpacity key={opt.id} style={[styles.sortChip, sortBy === opt.id && styles.sortChipActive]} onPress={() => setSortBy(opt.id)}>
               <Text style={[styles.sortChipText, sortBy === opt.id && styles.sortChipTextActive]}>{opt.label}</Text>
@@ -227,7 +228,7 @@ export default function SocialingScreen() {
             </View>
             <Text style={[styles.sortChipText, excludeClosed && styles.sortChipTextActive]}>마감제외</Text>
           </TouchableOpacity>
-        </ScrollView>
+        </HorizontalFilterScrollView>
         <View style={styles.viewToggle}>
           <TouchableOpacity style={[styles.viewBtn, viewMode === 'card' && styles.viewBtnActive]} onPress={() => setViewMode('card')}>
             <Ionicons name="grid-outline" size={18} color={viewMode === 'card' ? colors.textPrimary : colors.textTertiary} />

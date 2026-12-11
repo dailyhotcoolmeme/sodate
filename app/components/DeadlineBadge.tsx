@@ -1,3 +1,4 @@
+import { APP_FEED_LABEL_WEIGHT } from '@/constants/typography'
 import { Text } from '@/components/AppTypography'
 import React, { useMemo } from 'react'
 import { View, StyleSheet } from 'react-native'
@@ -22,7 +23,7 @@ export default function DeadlineBadge({ daysLeft }: Props) {
     text: {
       color: '#fff',
       fontSize: 11,
-      fontWeight: '700',
+      fontWeight: APP_FEED_LABEL_WEIGHT,
     },
   }), [colors])
 

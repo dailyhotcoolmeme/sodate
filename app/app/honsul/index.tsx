@@ -1,3 +1,4 @@
+import HorizontalFilterScrollView from '@/components/HorizontalFilterScrollView'
 import { Text } from '@/components/AppTypography'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
@@ -374,32 +375,32 @@ export default function HonsulScreen() {
           {/* 지역군 칩 + 상권 칩 2줄 — 소개팅처럼 스크롤하면 통째로 접힌다(영업중 줄만 남는다). */}
           <Animated.View style={{ height: chipsAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 72] }), opacity: chipsAnim, overflow: 'hidden' }}>
           <View style={styles.regionScroll}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={{ flex: 1 }}>
+            <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={{ flex: 1 }}>
               {regionGroups.map((g) => (
                 <Chip key={g} label={g} active={regionGroup === g}
                   onPress={() => { const next = regionGroup === g ? null : g; setRegionGroup(next); setSanggwon(null) }} colors={colors} />
               ))}
-            </ScrollView>
+            </HorizontalFilterScrollView>
           </View>
 
           <View style={styles.regionScroll}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={{ flex: 1 }}>
+            <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow} style={{ flex: 1 }}>
               {sanggwons.map((s) => <Chip key={s} label={s} active={sanggwon === s} onPress={() => setSanggwon(sanggwon === s ? null : s)} colors={colors} />)}
-            </ScrollView>
+            </HorizontalFilterScrollView>
           </View>
           </Animated.View>
 
           {/* ── 활성 필터 칩 + 초기화 — 소개팅·소셜링과 동일(정렬줄 위, 같은 규격) ── */}
           {activeChips.length > 0 && (
             <View style={styles.activeFilterRow}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
+              <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
                 {activeChips.map((chip, i) => (
                   <TouchableOpacity key={i} style={styles.activeChip} onPress={chip.onRemove}>
                     <Text style={styles.activeChipText}>{chip.label}</Text>
                     <Ionicons name="close" size={11} color={colors.primary} style={{ marginLeft: 4 }} />
                   </TouchableOpacity>
                 ))}
-              </ScrollView>
+              </HorizontalFilterScrollView>
               <TouchableOpacity onPress={resetAll} style={styles.resetBtn}>
                 <Text style={styles.resetText}>초기화</Text>
               </TouchableOpacity>
@@ -408,7 +409,7 @@ export default function HonsulScreen() {
 
           {/* 정렬(거리순·평점순, 왼쪽) + 영업중·현재 위치(오른쪽) — 소개팅 정렬칩(날짜순 등)과
               완전히 동일한 규격(2026-08-24 오너 지시: "날짜순 그거랑 같게"). */}
-          <View style={styles.resultRow}>
+          <HorizontalFilterScrollView style={{ flexGrow: 0 }} contentContainerStyle={[styles.resultRow, { flexGrow: 1 }]}>
             <TouchableOpacity
               style={[styles.sortChip, sortMode === 'distance' && styles.sortChipActive]}
               onPress={selectDistanceSort} disabled={locBusy}
@@ -436,7 +437,7 @@ export default function HonsulScreen() {
                 {locBusy && !myLoc ? '위치 확인중' : '현재 위치'}
               </Text>
             </TouchableOpacity>
-          </View>
+          </HorizontalFilterScrollView>
 
           {loading ? (
             <View style={styles.center}><AppSpinner /></View>

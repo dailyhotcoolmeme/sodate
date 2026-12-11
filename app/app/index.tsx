@@ -1,3 +1,4 @@
+import HorizontalFilterScrollView from '@/components/HorizontalFilterScrollView'
 import { Text, TextInput } from '@/components/AppTypography'
 import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react'
 import { View, StyleSheet, TouchableOpacity, FlatList, ScrollView, RefreshControl, Animated, Platform, Modal, Keyboard, Pressable } from 'react-native'
@@ -715,7 +716,7 @@ export default function HomeScreen() {
         }}
       >
       <View style={styles.regionScroll}>
-      <ScrollView
+      <HorizontalFilterScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.regionRow}
@@ -735,7 +736,7 @@ export default function HomeScreen() {
             </TouchableOpacity>
           )
         })}
-      </ScrollView>
+      </HorizontalFilterScrollView>
       {/* 필터는 톱바에서 여기로 내려왔다. 톱바는 로고·소개팅/커뮤니티·메뉴만 둔다
           (2026-07-31 오너 확정). 지역 칩과 같은 줄 오른쪽 끝. */}
       <TouchableOpacity
@@ -756,7 +757,7 @@ export default function HomeScreen() {
 
       {/* ── 나이대 필터 칩 ── */}
       <View style={styles.ageGroupScroll}>
-      <ScrollView
+      <HorizontalFilterScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.ageGroupRow}
@@ -773,21 +774,21 @@ export default function HomeScreen() {
             </Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </HorizontalFilterScrollView>
       </View>
       </Animated.View>
 
       {/* ── 활성 필터 칩 + 초기화 ── */}
       {activeChips.length > 0 && (
         <View style={styles.activeFilterRow}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
+          <HorizontalFilterScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
             {activeChips.map((chip, i) => (
               <TouchableOpacity key={i} style={styles.activeChip} onPress={chip.onRemove}>
                 <Text style={styles.activeChipText}>{chip.label}</Text>
                 <Ionicons name="close" size={11} color={colors.primary} style={{ marginLeft: 4 }} />
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </HorizontalFilterScrollView>
           <TouchableOpacity onPress={() => { resetFilters(); clearSearch() }} style={styles.resetBtn}>
             <Text style={styles.resetText}>초기화</Text>
           </TouchableOpacity>
@@ -796,7 +797,7 @@ export default function HomeScreen() {
 
       {/* ── 결과 수 + 정렬 + 뷰 토글 ── */}
       <View style={styles.resultRow}>
-        <ScrollView
+        <HorizontalFilterScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.sortRow}
@@ -825,7 +826,7 @@ export default function HomeScreen() {
               마감제외
             </Text>
           </TouchableOpacity>
-        </ScrollView>
+        </HorizontalFilterScrollView>
         <View style={styles.viewToggle}>
           <TouchableOpacity
             style={[styles.viewBtn, viewMode === 'card' && styles.viewBtnActive]}

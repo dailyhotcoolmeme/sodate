@@ -1,5 +1,5 @@
 import { Text } from '@/components/AppTypography'
-import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
+import { APP_FEED_TITLE_WEIGHT, APP_FEED_LABEL_WEIGHT } from '@/constants/typography'
 import React, { useMemo } from 'react'
 import { View, TouchableOpacity, StyleSheet, Image, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -143,7 +143,7 @@ function makeStyles(colors: AppColors) {
     // 떨어져있다"). flexShrink 만 줘서 내용 길이만큼만 차지하게 하고(넘칠 때만
     // 줄어들어 meta 텍스트가 말줄임되게), 버튼이 항상 텍스트 바로 뒤에 붙게 한다.
     metaTextWrap: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
-    op: { fontSize: 12, fontWeight: '800' },
+    op: { fontSize: 12, fontWeight: APP_FEED_LABEL_WEIGHT },
     // 회색 보조 텍스트 톤·크기 통일 — textSecondary/12 하나로.
     hours: { fontSize: 12, color: colors.textSecondary },
     meta: { flexShrink: 1, fontSize: 12, color: colors.textSecondary },
@@ -154,10 +154,10 @@ function makeStyles(colors: AppColors) {
     // 한 줄 고정 + 가로 스크롤(오너 지시 2026-08-26, 소개팅 해시태그와 동일한 방식).
     // HashtagChips의 tight 모드처럼 높이를 명시적으로 고정해야 슬롯마다 간격이 안 흔들린다.
     convScroll: { height: 17, flexGrow: 0, flexShrink: 0, marginTop: 1 },
-    convText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, lineHeight: 17 },
+    convText: { fontSize: 12, fontWeight: APP_FEED_LABEL_WEIGHT, color: colors.textSecondary, lineHeight: 17 },
     // 평점 줄 — 소개팅·소셜링의 참여현황 줄과 같은 자리(2026-08-24 오너 지시).
     ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-    ratingScore: { fontSize: 12.5, fontWeight: '800', color: colors.textPrimary },
+    ratingScore: { fontSize: 12.5, fontWeight: APP_FEED_LABEL_WEIGHT, color: colors.textPrimary },
     ratingCount: { fontSize: 12, color: colors.textSecondary, marginLeft: 2 },
   })
 }

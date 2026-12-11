@@ -3,6 +3,7 @@ import { PanResponder, StyleSheet, Dimensions, Animated } from 'react-native'
 import { useRouter } from 'expo-router'
 import { setBoardEntry } from '@/lib/boardEntry'
 import { useColors } from '@/hooks/useColors'
+import { HorizontalFilterGestureContext } from './HorizontalFilterScrollView'
 
 // 소개팅 ↔ 커뮤니티 화면을 좌우 스와이프로 전환한다. 톱바 토글과 같은 router.replace를
 // 쓰므로, 스와이프로 화면이 바뀌면 새 화면의 톱바가 pathname을 보고 토글도 알아서 맞춰진다
@@ -34,6 +35,7 @@ export default function SwipeSegment({ current, children }: { current: 'event' |
   const router = useRouter()
   const colors = useColors()
   const captured = useRef(false)
+  const filterTouch = useRef(false)
 
   // 마운트 시점에 딱 한 번 읽고 바로 비운다. 스와이프로 도착했으면 반대쪽에서 슬쩍
   // 들어오는 시작 위치를, 아니면(토글·딥링크·직접 진입) 0(제자리)을 초기값으로 삼는다.
@@ -66,6 +68,7 @@ export default function SwipeSegment({ current, children }: { current: 'event' |
     PanResponder.create({
       onStartShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponderCapture: (_evt, g) => {
+        if (filterTouch.current) { captured.current = false; return false }
         const horizontal = Math.abs(g.dx) > MIN_DX && Math.abs(g.dx) > Math.abs(g.dy) * DIRECTION_RATIO
         captured.current = horizontal
         return horizontal
@@ -90,9 +93,12 @@ export default function SwipeSegment({ current, children }: { current: 'event' |
   ).current
 
   return (
-    <Animated.View style={[fillStyle, { transform: [{ translateX }] }]} {...panResponder.panHandlers}>
+    <HorizontalFilterGestureContext.Provider value={filterTouch}>
+    <Animated.View testID="swipe-segment" style={[fillStyle, { transform: [{ translateX }] }]} {...panResponder.panHandlers}
+      onTouchEnd={() => { filterTouch.current = false }} onTouchCancel={() => { filterTouch.current = false }}>
       {children}
     </Animated.View>
+    </HorizontalFilterGestureContext.Provider>
   )
 }
 

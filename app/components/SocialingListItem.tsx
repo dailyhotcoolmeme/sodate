@@ -1,5 +1,5 @@
 import { Text } from '@/components/AppTypography'
-import { APP_FEED_TITLE_WEIGHT } from '@/constants/typography'
+import { APP_FEED_TITLE_WEIGHT, APP_FEED_LABEL_WEIGHT } from '@/constants/typography'
 import React, { useMemo } from 'react'
 import EventThumbnail from './EventThumbnail'
 import PartnerBadge from './PartnerBadge'
@@ -154,23 +154,23 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     thumbWrap: { position: 'relative' },
     thumb: { width: THUMB, height: THUMB, borderRadius: 10 },
     deadlineDot: { position: 'absolute', top: 4, left: 4, backgroundColor: colors.deadline, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 },
-    deadlineText: { fontSize: 10, color: '#fff', fontWeight: '700' },
+    deadlineText: { fontSize: 10, color: '#fff', fontWeight: APP_FEED_LABEL_WEIGHT },
     info: { flex: 1, gap: 2, alignSelf: 'flex-start' },
     // 카테고리 배지 — 제목 위 별도 줄. primary 계열 톤으로 눈에 띄되 과하지 않게.
     catBadge: { alignSelf: 'flex-start', backgroundColor: `${colors.primary}22`, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 2 },
-    catBadgeText: { fontSize: 11, fontWeight: '800', color: colors.primary },
+    catBadgeText: { fontSize: 11, fontWeight: APP_FEED_LABEL_WEIGHT, color: colors.primary },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     title: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: APP_FEED_TITLE_WEIGHT, lineHeight: 19 },
     meta: { fontSize: 12, color: colors.textSecondary },
     partBlock: { marginTop: 3, gap: 2 },
     partRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-    priceText: { fontSize: 13.5, fontWeight: '800', color: colors.textPrimary },
-    gtag: { fontSize: 11, fontWeight: '800', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
+    priceText: { fontSize: 13.5, fontWeight: APP_FEED_LABEL_WEIGHT, color: colors.textPrimary },
+    gtag: { fontSize: 11, fontWeight: APP_FEED_LABEL_WEIGHT, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, overflow: 'hidden' },
     gMale: { color: '#7fb3e0', backgroundColor: 'rgba(91,155,213,0.16)' },
     gFemale: { color: colors.primary, backgroundColor: `${colors.primary}1f` },
-    partText: { fontSize: 12, color: colors.textPrimary, fontWeight: '600' },
-    partHi: { color: colors.success, fontWeight: '800' },
-    partMuted: { fontSize: 12, color: colors.primary, fontWeight: '600' },
+    partText: { fontSize: 12, color: colors.textPrimary, fontWeight: APP_FEED_LABEL_WEIGHT },
+    partHi: { color: colors.success, fontWeight: APP_FEED_LABEL_WEIGHT },
+    partMuted: { fontSize: 12, color: colors.primary, fontWeight: APP_FEED_LABEL_WEIGHT },
     heart: { paddingLeft: 4, paddingTop: 2 },
     closedOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
     closedBadge: { backgroundColor: 'rgba(24,24,27,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 10 },
