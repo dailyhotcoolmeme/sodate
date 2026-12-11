@@ -198,7 +198,7 @@ export default function Analytics() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            className={`px-2 md:px-4 py-2 text-sm whitespace-nowrap font-medium border-b-2 transition-colors ${
               tab === t ? 'border-pink-500 text-pink-600' : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
