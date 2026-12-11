@@ -931,19 +931,18 @@ export default function HomeScreen() {
             />
           </View>
         )}
+        {showFab && !gateVisible && (
+          <TouchableOpacity style={[styles.fab, { bottom: 16 }]} onPress={scrollToTop} activeOpacity={0.85}
+            accessibilityRole="button" accessibilityLabel="맨 위로 이동">
+            <Ionicons name="chevron-up" size={22} color="#fff" />
+          </TouchableOpacity>
+        )}
         </View>
       )}
 
       <ParticipationPopup visible={participationPrompt.visible || fortuneVisible} onClose={() => { participationPrompt.dismiss(); setFortuneVisible(false) }} />
       <FilterSheet visible={filterVisible} onClose={() => setFilterVisible(false)} />
 
-
-      {/* ── 맨위로 FAB ── */}
-      {showFab && (
-        <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 20 }]} onPress={scrollToTop} activeOpacity={0.85}>
-          <Ionicons name="chevron-up" size={22} color="#fff" />
-        </TouchableOpacity>
-      )}
 
       <EventSearchModal
         visible={searchModalVisible}

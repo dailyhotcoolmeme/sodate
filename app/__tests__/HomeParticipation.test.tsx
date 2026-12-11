@@ -54,6 +54,16 @@ it('remembers completed participation when the user returns, without automatic n
  mockLocked=false;screen.rerender(<HomeScreen/>);expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.queryByTestId('popup')).toBeNull();fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1);expect(scroll).not.toHaveBeenCalled()
  }finally{scroll.mockRestore()}
 })
+it('hides scroll-to-top beside the locked footer and restores it for the normal feed',()=>{
+ const toTop=jest.spyOn(FlatList.prototype,'scrollToOffset').mockImplementation(()=>{})
+ try {
+  const screen=render(<HomeScreen/>),list=screen.UNSAFE_getByType(FlatList)
+  fireEvent(list,'scroll',scroll(400));expect(screen.queryByLabelText('맨 위로 이동')).toBeNull()
+  mockLocked=false;screen.rerender(<HomeScreen/>);fireEvent.press(screen.getByLabelText('맨 위로 이동'))
+  expect(toTop).toHaveBeenCalledWith({offset:0,animated:true})
+  fireEvent(screen.UNSAFE_getByType(FlatList),'scroll',scroll(0));expect(screen.queryByLabelText('맨 위로 이동')).toBeNull()
+ }finally{toTop.mockRestore()}
+})
 it('does not gate complete short results, and fetches enough matches to reach four',()=>{
  mockCount=4;mockHasMore=false;const screen=render(<HomeScreen/>);expect(screen.queryByLabelText('연애운 조회하고 더 보기')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull()
  mockCount=3;mockHasMore=true;screen.rerender(<HomeScreen/>);fireEvent(screen.UNSAFE_getByType(FlatList),'endReached');expect(mockLoadMore).toHaveBeenCalledTimes(1)
