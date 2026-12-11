@@ -1,4 +1,4 @@
-"""모잇 커뮤니티 자동 글 초안 생성기.
+"""소개팅모아 커뮤니티 자동 글 초안 생성기.
 
 기존 게시판의 실제 말투를 참고해 자동 게시 후보를 만들고 auto_board_posts에 저장한다.
 이 스크립트는 board_posts에 직접 쓰지 않는다. 공개는 예약 게시 작업만 수행한다.
@@ -500,7 +500,7 @@ def _prompt(samples: list[dict[str, str]], requests: list[tuple[str, str, bool]]
         f'- {i + 1}번·{kind}·{"긴 글" if is_long else "일반 글"}: {scenario}'
         for i, (kind, scenario, is_long) in enumerate(requests)
     )
-    return f"""아래는 현재 모잇 익명 게시판의 실제 글이다. 문장을 복사하지 말고 말투와 길이만 참고해 새 글 {count}개를 만들어라.
+    return f"""아래는 현재 소개팅모아 익명 게시판의 실제 글이다. 문장을 복사하지 말고 말투와 길이만 참고해 새 글 {count}개를 만들어라.
 
 [실제 게시글 말투 참고]
 {compact}
