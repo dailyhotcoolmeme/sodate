@@ -39,5 +39,8 @@
   "play_feature_graphic_final": "docs/store-assets/sogaetingmoa-store-2026-12-11/android-1080x1920/feature-graphic-1024x500.png",
   "store_images_owner_approved": true,
   "partner_webpage_branding_updated": true,
-  "partner_webpage_url": "https://moitbiz.com/partner"
+  "partner_webpage_url": "https://moitbiz.com/partner",
+  "legal_webpages_branding_updated": true,
+  "legal_app_sources_branding_updated": true,
+  "legal_app_release_status": "pending_rebuild"
 }

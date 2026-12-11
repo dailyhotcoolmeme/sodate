@@ -1,0 +1,39 @@
+{
+  "web_pages": [
+    {
+      "url": "https://moitbiz.com/terms",
+      "http_status": 200,
+      "title": "이용약관 — 소개팅모아",
+      "old_brand_occurrences": 0,
+      "sharing_image": "https://moitbiz.com/partner-og.png",
+      "mobile_viewport_width": 430,
+      "mobile_document_width": 530,
+      "article_within_viewport": true
+    },
+    {
+      "url": "https://moitbiz.com/privacy",
+      "http_status": 200,
+      "title": "개인정보처리방침 — 소개팅모아",
+      "old_brand_occurrences": 0,
+      "sharing_image": "https://moitbiz.com/partner-og.png",
+      "mobile_viewport_width": 430,
+      "mobile_document_width": 530,
+      "article_within_viewport": true
+    }
+  ],
+  "web_deployment": "https://5028e5de.moit-web.pages.dev",
+  "web_commit": "71efe8b",
+  "app_sources": [
+    "app/app/terms.tsx",
+    "app/app/privacy.tsx"
+  ],
+  "app_old_brand_occurrences": 0,
+  "app_syntax_checked": true,
+  "app_release_status": "source_updated_pending_rebuild",
+  "native_build_created": false,
+  "ota_published": false,
+  "policy_provisions_changed": false,
+  "effective_date_changed": false,
+  "contact_changed": false,
+  "existing_decorative_glow_overflow_unchanged": true
+}
