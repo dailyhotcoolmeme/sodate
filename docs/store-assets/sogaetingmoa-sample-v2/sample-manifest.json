@@ -1,0 +1,32 @@
+{
+  "status": "design_sample_v2",
+  "page_priority": [
+    "소개팅 일정 목록",
+    "조건 필터",
+    "일정 상세·신청 연결"
+  ],
+  "device_frame_source": "https://github.com/weirdapps/mockups",
+  "device_frame_asset": "16 Pro Max - White Titanium.png",
+  "device_frame_license": "MIT; assets/frame-LICENSE.txt",
+  "layout": "원본 기기 프레임·회전/원근·프레임 밖 실제 UI 확대",
+  "source_data": "현재 공개 일정 REST 읽기; selected-events.json 및 public-event-detail.json 스냅샷",
+  "source_ui": "현재 HomeScreen/FilterSheet/EventDetail 소스를 브라우저에서 렌더링한 디자인 검토용 캡처",
+  "event_values_modified": false,
+  "production_data_written": false,
+  "new_posts_created": false,
+  "physical_devices_used": false,
+  "native_build_created": false,
+  "store_uploaded": false,
+  "dimensions": [
+    1290,
+    2796
+  ],
+  "image_generation_used": false,
+  "public_preview_urls": {
+    "01-dating.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v2/01-dating.png",
+    "02-filter.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v2/02-filter.png",
+    "03-detail.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v2/03-detail.png",
+    "overview.png": "https://sodate-admin.pages.dev/media/previews/20261211/store-sample-v2/overview.png"
+  },
+  "public_files_verified": true
+}
