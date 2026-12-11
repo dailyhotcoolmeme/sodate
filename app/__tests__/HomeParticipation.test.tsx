@@ -1,6 +1,7 @@
 import React from 'react'
 import { FlatList, Text } from 'react-native'
 import { useFortuneStore } from '../stores/fortuneStore'
+import { useParticipationStore } from '../stores/participationStore'
 import { fortuneDay } from '../lib/loveFortune'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { render, fireEvent, act } from '@testing-library/react-native'
@@ -40,7 +41,7 @@ jest.mock('@/components/AdListItem',()=>()=>{const{Text}=require('react-native')
 jest.mock('@/components/ParticipationPopup',()=>({visible,onClose}:any)=>{const{Text,View}=require('react-native');return visible?<View testID="popup"><Text onPress={onClose}>닫기</Text></View>:null})
 const scroll=(y:number)=>({nativeEvent:{contentOffset:{y},layoutMeasurement:{height:600},contentSize:{height:1000}}})
 const touch=(y:number)=>({nativeEvent:{pageY:y}})
-beforeEach(()=>{mockRealGate=false;mockLocked=true;mockCount=8;mockHasMore=true;jest.clearAllMocks();jest.useFakeTimers()})
+beforeEach(()=>{mockRealGate=false;mockLocked=true;mockCount=8;mockHasMore=true;jest.clearAllMocks();jest.useFakeTimers();useParticipationStore.setState({postedDay:null,loaded:true})})
 afterEach(()=>{act(()=>jest.runOnlyPendingTimers());jest.useRealTimers()})
 it('keeps the feed free of inline cards and waits for an intentional forward gesture',()=>{
  const screen=render(<HomeScreen/>),list=screen.UNSAFE_getByType(FlatList);expect(screen.getAllByTestId('event')).toHaveLength(4);expect(screen.queryByText('일정5')).toBeNull();expect(screen.queryByTestId('popup')).toBeNull();expect(screen.queryByTestId('home-community')).toBeNull();expect(screen.getAllByTestId('ad').length).toBeGreaterThan(0)
@@ -76,6 +77,17 @@ it('hides the header entry before today lookup while preserving the normal scrol
  expect(screen.queryByLabelText('오늘의 연애운 열기')).toBeNull()
  expect(screen.queryByText(/오늘 연애운 .*점 · 다시 보기/)).toBeNull()
  expect(screen.getByLabelText('연애운 조회하고 더 보기')).toBeTruthy()
+})
+it('offers either action and unlocks after community posting without inventing a fortune result or redirecting',async()=>{
+ mockRealGate=true;useFortuneStore.setState({profile:null,viewedDay:null,loaded:true,error:''})
+ const screen=render(<HomeScreen/>);await act(async()=>{})
+ expect(screen.getByText('또는')).toBeTruthy();expect(screen.getAllByTestId('event')).toHaveLength(4)
+ fireEvent.press(screen.getByLabelText('오늘 한마디 남기고 더 보기'))
+ expect(mockNoop).toHaveBeenCalledWith({pathname:'/board',params:{compose:'participation'}})
+ expect(screen.getAllByTestId('event')).toHaveLength(4);expect(screen.queryByTestId('popup')).toBeNull()
+ mockNoop.mockClear();await act(async()=>{await useParticipationStore.getState().recordPost('community-post')})
+ expect(screen.getAllByTestId('event')).toHaveLength(8);expect(screen.queryByText('또는')).toBeNull()
+ expect(screen.queryByText(/오늘 연애운 .*점 · 다시 보기/)).toBeNull();expect(mockNoop).not.toHaveBeenCalled()
 })
 
 it('keeps the fortune result popup open when a successful lookup unlocks the list',()=>{

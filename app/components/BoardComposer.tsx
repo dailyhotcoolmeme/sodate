@@ -9,6 +9,7 @@ import { getTermsAgreed, setTermsAgreed } from '@/lib/boardIdentity'
 import { threadTitle } from '@/lib/threadPresentation'
 import { fortunePostHeader, withFortunePost, type FortunePostContext } from '@/lib/fortunePost'
 import { setUpdateHold } from '@/lib/appUpdates'
+import { useParticipationStore } from '@/stores/participationStore'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import LoadingOverlay from './LoadingOverlay'
 import EmojiPicker, { insertEmojiAtSelection, type EmojiSelection } from './EmojiPicker'
@@ -93,6 +94,8 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
       const nickname = await ensureNickname()
       const result = await createPost({ nickname, title: threadTitle(content), content: fortuneContext ? withFortunePost(content, fortuneContext) : content, tagId: null })
       if ('error' in result) { Alert.alert('알림', result.error); return }
+      if (typeof result.id !== 'string' || !result.id.trim()) { Alert.alert('알림', '등록 결과를 확인하지 못했어요. 다시 확인해주세요.'); return }
+      await useParticipationStore.getState().recordPost(result.id)
       change('')
       selection.current = null
       setEmojiOpen(false)

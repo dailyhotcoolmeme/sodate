@@ -6,6 +6,8 @@ import { getTermsAgreed, setTermsAgreed } from '../lib/boardIdentity'
 import { AppAlert as Alert } from '../lib/appAlert'
 import { setUpdateHold } from '../lib/appUpdates'
 import { splitFortunePost } from '../lib/fortunePost'
+import { useParticipationStore } from '../stores/participationStore'
+import { fortuneDay } from '../lib/loveFortune'
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }), useFocusEffect: (effect: any) => require('react').useEffect(effect, [effect]) }))
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }))
 jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', background: '#fff', surface: '#f5f5f5' }) }))
@@ -14,7 +16,7 @@ jest.mock('@/lib/reviewIdentity', () => ({ ensureNickname: async () => '기존 �
 jest.mock('@/lib/boardIdentity', () => ({ getTermsAgreed: jest.fn(), setTermsAgreed: jest.fn() }))
 jest.mock('@/lib/appUpdates', () => ({ setUpdateHold: jest.fn() }))
 jest.mock('../components/LoadingOverlay', () => () => null)
-beforeEach(() => { jest.clearAllMocks(); (getTermsAgreed as jest.Mock).mockResolvedValue(true) })
+beforeEach(() => { jest.clearAllMocks(); useParticipationStore.setState({postedDay:null,loaded:true}); (getTermsAgreed as jest.Mock).mockResolvedValue(true) })
 it('isolates fortune and community drafts, keeps failed fortune text, and retries only once per press', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
   const board = render(<BoardComposer onSent={jest.fn()} />)
@@ -51,6 +53,7 @@ it('posts the multiline message once, without a tag, and clears only on success'
   expect(screen.getByLabelText('오늘 한마디').props.value).toBe('')
   expect(sent).toHaveBeenCalledTimes(1)
   expect(sent).toHaveBeenCalledWith('new')
+  expect(useParticipationStore.getState().postedDay).toBe(fortuneDay())
 })
 it('retains the draft after errors and ignores whitespace-only sends', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {})
@@ -63,7 +66,14 @@ it('retains the draft after errors and ignores whitespace-only sends', async () 
   await act(async () => fireEvent.press(screen.getByLabelText('한마디 전송')))
   expect(screen.getByLabelText('오늘 한마디').props.value).toBe('보존할 글')
   expect(sent).not.toHaveBeenCalled()
+  expect(useParticipationStore.getState().postedDay).toBeNull()
   alert.mockRestore()
+})
+it('does not grant access or clear the draft when the server response has no created post id',async()=>{
+ const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{});(createPost as jest.Mock).mockResolvedValue({})
+ const sent=jest.fn(),screen=render(<BoardComposer onSent={sent}/>);fireEvent.changeText(screen.getByLabelText('오늘 한마디'),'등록 확인 필요')
+ await act(async()=>fireEvent.press(screen.getByLabelText('한마디 전송')))
+ expect(useParticipationStore.getState().postedDay).toBeNull();expect(sent).not.toHaveBeenCalled();expect(screen.getByLabelText('오늘 한마디').props.value).toBe('등록 확인 필요');alert.mockRestore()
 })
 it('does not post before first-use consent and sends only after explicit agreement', async () => {
   ;(getTermsAgreed as jest.Mock).mockResolvedValue(false)

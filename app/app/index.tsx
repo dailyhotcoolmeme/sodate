@@ -84,7 +84,7 @@ export default function HomeScreen() {
   const [fortuneVisible, setFortuneVisible] = useState(false)
   const { events, loading, loadingMore, hasMore, error, refetch, loadMore } = useEvents(search)
   const participation = useParticipationGate()
-  const gateVisible = participation.locked && (events.length > FREE_EVENT_COUNT || (events.length === FREE_EVENT_COUNT && hasMore))
+  const gateVisible = !participation.loading && participation.locked && (events.length > FREE_EVENT_COUNT || (events.length === FREE_EVENT_COUNT && hasMore))
   const gateShownDay = useRef('')
   // 당김 표시는 다른 앱처럼 잠깐 붙잡아 둔다(거리는 iOS 기본값 그대로)
   const { refreshing, onRefresh } = useRefreshIndicator(loading, refetch)
@@ -902,7 +902,7 @@ export default function HomeScreen() {
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
           ListFooterComponentStyle={gateVisible ? { flexGrow: 1 } : undefined}
           ListFooterComponent={
-            gateVisible ? <FortuneGateFooter onPress={participationPrompt.open} /> : loadingMore ? (
+            gateVisible ? <FortuneGateFooter onPress={participationPrompt.open} onPostPress={() => router.push({ pathname: '/board', params: { compose: 'participation' } })} /> : loadingMore ? (
               <View style={{ paddingVertical: 24 }}>
                 <AppSpinner size={28} />
               </View>
