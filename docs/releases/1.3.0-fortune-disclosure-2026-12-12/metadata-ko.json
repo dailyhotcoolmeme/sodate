@@ -1,5 +1,5 @@
 {
-  "status": "draft",
+  "status": "google_production_review_submitted_apple_draft",
   "prepared_date": "2026-12-12",
   "brand": "소개팅모아",
   "app_store": {
@@ -23,6 +23,7 @@
   },
   "source_commit": "372c84f63b377e794cd7fcac7a57332bc1a4bbf2",
   "remaining": [
-    "스토어 변경사항 게시/정식 심사 제출은 명시 승인 전 실행하지 않음"
+    "Google Play 심사 후 공개 반영 대기",
+    "App Store 출시 완료 버전은 설명 수정 불가. 다음 버전에서 같은 한 문장 삭제 반영 필요"
   ]
 }

@@ -1,0 +1,31 @@
+{
+  "checked_utc": "2026-12-12T07:26:44.630619+00:00",
+  "authorized_change": "Remove only the sentence: 출생 정보는 기기에 저장됩니다.",
+  "google": {
+    "status": "production_review_submission_accepted",
+    "commit_accepted": true,
+    "tracks_unchanged": true,
+    "images_unchanged": true,
+    "countries": [
+      "KR"
+    ],
+    "only_description_sentence_removed": true,
+    "new_binary_uploaded": false,
+    "public_listing_still_has_old_sentence": true
+  },
+  "apple": {
+    "status": "초안",
+    "current_live_version": "1.3.0",
+    "current_live_state": "READY_FOR_SALE",
+    "copy_update_http": 409,
+    "copy_update_error": "Attribute description cannot be edited at this time",
+    "country": [
+      "KOR"
+    ],
+    "new_version_or_build_created": false,
+    "next_version_description_prepared": true
+  },
+  "app_code_or_ota_changed": false,
+  "test_distribution_created": false,
+  "web_status": "published previously; unchanged this turn"
+}

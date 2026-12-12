@@ -52,8 +52,12 @@
     "new_ui_or_consent": false,
     "web_status": "published",
     "web_deployment": "https://effcb2e7.moit-web.pages.dev",
-    "store_status": "draft",
+    "store_status": {
+      "google": "프로덕션 심사 제출됨",
+      "apple": "초안"
+    },
     "google_edit_validated": true,
-    "store_publish_or_submission": false
+    "store_publish_or_submission": true,
+    "google_public_release_verified": false
   }
 }
