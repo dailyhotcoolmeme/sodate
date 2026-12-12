@@ -1,0 +1,49 @@
+{
+  "test_kind": "real app modules and real Supabase REST; isolated file-backed AsyncStorage adapter, no physical-device UI",
+  "synthetic_device": "codex-fortune-privacy-test-7e487efe-3f68-4d08-9a48-59d965aae75e",
+  "checks": {
+    "save_and_hydrate_do_not_send": true,
+    "actual_server_insert_matches_calculated_result": true,
+    "birth_time_and_pillars_not_transmitted": true,
+    "local_delete_does_not_delete_server_record": true,
+    "offline_queue_survives_local_profile_delete": true,
+    "pending_record_sends_after_local_profile_delete": true
+  },
+  "server_property_keys": [
+    "action",
+    "age",
+    "birth_region",
+    "birthday",
+    "birthday_calendar",
+    "birthday_leap_month",
+    "calculation_version",
+    "date",
+    "description",
+    "gender",
+    "score",
+    "tags",
+    "title"
+  ],
+  "synthetic_rows_cleaned": 2,
+  "test_device_storage_removed": true,
+  "retention_job": [
+    {
+      "jobname": "purge-expired-personal-data",
+      "schedule": "10 19 * * *",
+      "active": true,
+      "command": "select public.purge_expired_personal_data()"
+    }
+  ],
+  "retention_latest_runs": [
+    {
+      "status": "succeeded",
+      "start_time": "2026-12-11 19:10:00.265956+00",
+      "end_time": "2026-12-11 19:10:00.327289+00"
+    },
+    {
+      "status": "succeeded",
+      "start_time": "2026-12-10 19:10:00.287849+00",
+      "end_time": "2026-12-10 19:10:00.357225+00"
+    }
+  ]
+}
