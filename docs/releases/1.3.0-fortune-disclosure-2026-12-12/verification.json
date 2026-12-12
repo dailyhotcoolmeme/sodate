@@ -45,5 +45,15 @@
       "start_time": "2026-12-10 19:10:00.287849+00",
       "end_time": "2026-12-10 19:10:00.357225+00"
     }
-  ]
+  ],
+  "final_scope": {
+    "expanded_draft_discarded": true,
+    "app_behavior_unchanged": true,
+    "new_ui_or_consent": false,
+    "web_status": "published",
+    "web_deployment": "https://effcb2e7.moit-web.pages.dev",
+    "store_status": "draft",
+    "google_edit_validated": true,
+    "store_publish_or_submission": false
+  }
 }
