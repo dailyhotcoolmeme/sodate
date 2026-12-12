@@ -12,6 +12,6 @@
 아이폰 다운로드: https://apps.apple.com/kr/app/id6795389152
 안드로이드 다운로드: https://play.google.com/store/apps/details?id=com.ourmine.sodate
 
-이미지: profile-brand-v5.png
+이미지: profile-brand-v6.png
 가상의 성인 여성이 카페에서 소개팅모아 로고 하나만 인쇄된 카드를 들고 있는 이미지. 내장 이미지 생성 도구로 제작했으며 실제 이용자나 운영자 사진이 아님.
 계정 생성·프로필 업로드·게시·앱 변경은 실행하지 않음.
