@@ -1,11 +1,11 @@
 # 소개팅모아 Threads 운영 상태
 
-2026-12-13 한국시간 18시 럭셔리플랜 실제 완료와 명시적 인계 뒤 회차를 마쳤다.
+2026-12-13 한국시간 19시 럭셔리플랜 실제 완료와 명시적 인계 뒤 회차를 마쳤다.
 
 - 실제 활성 계정: `@rotation_meeting_`. 사용자 직접 로그인, 본인 프로필 링크와 프로필 편집 확인.
 - 전용 창: Safari 개인정보 보호 창 UUID `D76F5438-7FA6-4CFE-A196-0AF982012C2A`. 종료 화면 `/activity`, 로그인 유지. 이 창을 닫으면 재로그인이 필요할 수 있다.
-- 18시 실제 결과: 좋아요 2건, 답글 2건, 리포스트 1건, 일반 계정 팔로우 2명. 선팔 대상은 `helloworker222`(270→271명), `holly__j__molly`(427→428명). 팔로잉 표시를 확인했다.
-- 확인한 답글: https://www.threads.com/@rotation_meeting_/post/Dg4jSvlElSN , https://www.threads.com/@rotation_meeting_/post/Dg4jtDXEium . 이번 첫 답글에 `sing_hi7`의 좋아요 1건 수신. 마지막 알림 확인 시 추가 미응답 댓글·언급 없음. 이전 맞팔 알림은 이번 실적으로 중복 합산하지 않았다.
+- 19시 실제 결과: 좋아요 3건, 답글 3건(각 알림 대댓글 응대 1건 포함), 리포스트 1건, 일반 계정 팔로우 2명. 선팔 대상은 `letubeurself`(471→472명), `rkgml1208`(279→280명). 팔로잉 표시를 확인했다. 카페·독서 일상 글 2건에 소통했으며, 독서 글은 최신 검색 탐색 후 23시간 전 글로 범위를 넓혔다.
+- 확인한 답글: https://www.threads.com/@rotation_meeting_/post/Dg4oxgDkoPf , https://www.threads.com/@rotation_meeting_/post/Dg4pXcgkiGp , https://www.threads.com/@rotation_meeting_/post/Dg4qEX7EugX . `holly__j__molly`의 새 대댓글에 응대했고 마지막 확인 시 추가 미응답 댓글·언급 없음. 이전 수신 좋아요·맞팔은 이번 실적으로 중복 합산하지 않았다.
 - 결과 미확인 게시 0건, 사람 확인/계정 제한 없음. 원본 새 글·프로필·인증정보 변경 없음.
 - Safari 조작 종료 후 럭셔리플랜 담당에게 실제 반환 통지. 기존 럭셔리플랜 일반 창과 계정은 변경하지 않았다.
 - 네이티브 좌표 클릭이 기존 창을 앞으로 올리는 현상이 있어 그 시도는 실적에서 제외하고, Window 메뉴로 전용창 복귀·계정 재확인 뒤 AX 인덱스로만 완료했다. 다음 회차도 좌표 클릭을 피하고 새 AX와 전용 UUID·작성 계정을 확인한다.
