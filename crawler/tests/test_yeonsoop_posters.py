@@ -290,7 +290,7 @@ def test_scrape_reuses_existing_url_and_preserves_unconfirmed_fields():
     s = scraper()
     s._fetch_posts = lambda: [post]
     s.get_company_id = lambda: 'c'
-    existing = dict(source_url='https://www.instagram.com/p/original/', event_date=date.isoformat(),
+    existing = dict(source_url='https://www.instagram.com/p/original/', external_id='original', event_date=date.isoformat(),
                     title='오너가 확인한 기존 제목', location_region='언주역', event_type='dating',
                     is_closed=True, age_range_min=30, age_range_max=40)
     s._select_all = lambda *a, **kw: [existing]
@@ -299,6 +299,7 @@ def test_scrape_reuses_existing_url_and_preserves_unconfirmed_fields():
         events = s.scrape()
     assert len(events) == 1
     assert events[0].source_url == existing['source_url']
+    assert events[0].external_id == existing['external_id']
     assert events[0].is_closed is True
     assert events[0].age_range_min == 30
     assert s.DELETE_STALE is False and s.PRESERVE_MISSING_PRICES is True

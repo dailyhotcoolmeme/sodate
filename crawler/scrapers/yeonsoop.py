@@ -688,7 +688,7 @@ class YeonsoopScraper(BaseScraper):
                 if matches:
                     old = matches[0]
                     p['source_url'] = old['source_url']
-                    for field in ('title', 'description', 'location_detail', 'age_range_min',
+                    for field in ('external_id', 'title', 'description', 'location_detail', 'age_range_min',
                                   'age_range_max', 'age_male', 'age_female', 'is_closed'):
                         if field in old and field not in caption_age_fields:
                             p[field] = old[field]
