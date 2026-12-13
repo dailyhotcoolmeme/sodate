@@ -122,6 +122,34 @@ def test_retry_cannot_invent_meridiem_missing_from_all_readings():
     assert reader.read.call_count == 3
 
 
+def test_original_station_and_normalized_clock_must_agree_in_both_modes():
+    date, post, _ = source()
+    original = f'로테이션 소개팅\n{date:%m/%d} 라인업\n언주역'
+    normalized = f'로테이션 소개팅\n{date:%m/%d}(토) 1:30PM'
+    reader = MagicMock()
+    reader.read.side_effect = [(original, original), (normalized, normalized)]
+    found = scraper()._parse_posters(post, reader)
+    assert len(found) == 1 and found[0]['event_date'] == date.replace(tzinfo=None)
+    assert found[0]['location_region'] == '언주역' and found[0]['price_male'] is None
+    assert reader.read.call_count == 2
+    reader.read.side_effect = [(original, original.replace('언주역', '사당역')), (normalized, normalized)]
+    assert scraper()._parse_posters(post, reader) == []
+
+
+def test_station_and_clock_from_different_images_cannot_be_paired():
+    date, post, _ = source()
+    original = f'로테이션 소개팅\n{date:%m/%d} 라인업\n언주역'
+    clock_only = f'로테이션 소개팅\n{date:%m/%d}(토) 1:30PM'
+    post['images'].append('https://scontent.cdninstagram.com/other.jpg')
+    reader = MagicMock()
+    reader.read.side_effect = [
+        (original, original), (original, original), (original, original),
+        (clock_only, clock_only), (clock_only, clock_only), (clock_only, clock_only),
+    ]
+    assert scraper()._parse_posters(post, reader) == []
+    assert reader.read.call_count == 6
+
+
 def test_date_without_recruitment_signals_does_not_expand_ocr_work():
     _, post, _ = source()
     reader = MagicMock()
@@ -266,6 +294,26 @@ def test_same_post_price_slide_is_preferred_over_header_without_price():
         reader.return_value.read.side_effect = [(header, header), (text, text)]
         events = s.scrape()
     assert len(events) == 1 and events[0].price_male == 58000
+
+
+def test_unseen_open_future_event_keeps_partial_status_and_resets_next_scrape():
+    date, post, text = source()
+    s = scraper()
+    s._fetch_posts = lambda: [post]
+    s.get_company_id = lambda: 'c'
+    known = dict(source_url=post['url'], event_date=date.isoformat(),
+                 location_region='언주역', is_active=True, is_closed=False)
+    missing = dict(known, source_url='https://www.instagram.com/p/missing/',
+                   event_date=(date + timedelta(days=1)).isoformat())
+    rows = [known, missing]
+    s._select_all = lambda *a, **kw: rows
+    with patch('scrapers.yeonsoop.PosterOCR') as reader:
+        reader.return_value.read.return_value = (text, text)
+        assert len(s.scrape()) == 1
+        assert '기존 1건 미확인' in s.partial_reason
+        missing['is_closed'] = True
+        assert len(s.scrape()) == 1
+        assert s.partial_reason is None
 
 
 def test_existing_event_update_keeps_verified_guard_at_write_time():

@@ -435,6 +435,12 @@ class YeonsoopScraper(BaseScraper):
                     a, b = (self._parse_poster_text(t, post) for t in texts)
                     if not (a and b):
                         self._log_poster_signals(post, 'normalized', texts)
+                        # 같은 이미지의 같은 판독 방식끼리만 보완한다. 원본에서 읽은
+                        # 역이 확대본에서 빠져도 psm6/psm4가 각자 명시된 일시·역을
+                        # 재구성하고 서로 일치해야 한다. 다른 이미지 값은 결합하지 않는다.
+                        paired = tuple(o + '\n' + n for o, n in zip(original_texts, texts))
+                        a, b = (self._parse_poster_text(t, post) for t in paired)
+                    if not (a and b):
                         # 사진 배경 포스터는 열/문단 인식이 일시·역을 누락한다.
                         # 원본의 자동 레이아웃/흩어진 텍스트 방식으로 각각 다시 읽는다.
                         prior.extend(p for p in (a, b) if p)
@@ -581,6 +587,7 @@ class YeonsoopScraper(BaseScraper):
             return []
 
     def scrape(self) -> list[EventModel]:
+        self.partial_reason = None
         self.__dict__.pop('_cached_profile_bio', None)
         posts = self._fetch_posts()
         self.logger.info(f'인스타 게시물 {len(posts)}건 수신')
@@ -655,6 +662,15 @@ class YeonsoopScraper(BaseScraper):
             self.logger.warning(f'게시물이 아닌 인스타 응답 {invalid_posts}건 제외')
             if not events:
                 raise RuntimeError('인스타 수집 서비스가 정상 게시물을 반환하지 않음 — 공식 프로필 대조도 불가')
+        confirmed_urls = {event.source_url for event in events}
+        unconfirmed = [row for row in image_rows
+                       if row.get('is_active', True) and not row.get('is_closed')
+                       and row['source_url'] not in confirmed_urls
+                       and datetime.fromisoformat(row['event_date'].replace('Z', '+00:00'))
+                           .astimezone(KST).replace(tzinfo=None) >= now]
+        if unconfirmed:
+            self.partial_reason = (f'일부 일정만 확인됨 — {len(events)}건 처리, '
+                                   f'모집 중인 기존 {len(unconfirmed)}건 미확인; 기존 일정·이미지 보존')
         self.logger.info(f'모집 공고 {len(events)}건 파싱')
         return events
 
