@@ -14,6 +14,10 @@ on:
         description: "연숲만 기존 18시간 이내 자료로 복구 검증(유료 재수집 없음)"
         type: boolean
         default: false
+      yeonsoop_preview:
+        description: "연숲 복구 검증에서 원본 판독만 확인(DB 저장 없음, yeonsoop_replay와 함께 사용)"
+        type: boolean
+        default: false
       otr_recheck:
         description: "오프더레코드 공식 링크 목록만 재확인(유료 수집/후속 알림 작업 없음)"
         type: boolean
@@ -327,7 +331,7 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: |
           cd crawler
-          python -m scrapers.yeonsoop --reuse-last-run
+          python -m scrapers.yeonsoop ${{ inputs.yeonsoop_preview && '--preview-last-run' || '--reuse-last-run' }}
 
   otr_recheck:
     if: ${{ inputs.otr_recheck == true && inputs.lovecasting_recheck != true && inputs.unibridge_recheck != true && inputs.loco_recheck != true }}

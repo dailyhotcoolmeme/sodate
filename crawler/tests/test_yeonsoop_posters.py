@@ -98,6 +98,60 @@ def test_one_ocr_missing_clock_still_retries_but_requires_two_matching_results()
     assert scraper()._parse_posters(post, reader) == []
 
 
+def test_recruitment_date_retries_even_when_both_initial_readings_miss_pm():
+    date, post, _ = source()
+    # 12/13 서버 DgytRocP11p: 날짜·소개팅·언주역은 읽었지만 clocks=[]였다.
+    initial = f'로테이션 소개팅\n{date:%m/%d} 라인업\n언주역'
+    confirmed = f'로테이션 소개팅\n{date:%m/%d}(토) 1:30PM 언주역'
+    reader = MagicMock()
+    reader.read.side_effect = [(initial, initial), (confirmed, confirmed)]
+    found = scraper()._parse_posters(post, reader)
+    assert len(found) == 1
+    assert found[0]['event_date'] == date.replace(tzinfo=None)
+    assert found[0]['price_male'] is None
+    reader.read.assert_called_with(post['images'][0], normalize_size=True)
+
+
+def test_retry_cannot_invent_meridiem_missing_from_all_readings():
+    date, post, _ = source()
+    initial = f'로테이션 소개팅\n{date:%m/%d} 라인업\n언주역'
+    ambiguous = f'로테이션 소개팅\n{date:%m/%d} 1:30 언주역'
+    reader = MagicMock()
+    reader.read.side_effect = [(initial, initial), (ambiguous, ambiguous), (ambiguous, ambiguous)]
+    assert scraper()._parse_posters(post, reader) == []
+    assert reader.read.call_count == 3
+
+
+def test_date_without_recruitment_signals_does_not_expand_ocr_work():
+    _, post, _ = source()
+    reader = MagicMock()
+    reader.read.return_value = ('12/19 후기', '12/19 후기')
+    assert scraper()._parse_posters(post, reader) == []
+    reader.read.assert_called_once_with(post['images'][0])
+
+
+def test_yeonsoop_partial_collection_never_deletes_existing_or_verified_rows():
+    from tests.test_base import MockScraper
+    s = YeonsoopScraper.__new__(YeonsoopScraper)
+    fake = MockScraper()
+    s.__dict__.update(fake.__dict__)
+    s._load_type_hashtags = MagicMock(return_value=[])
+    protected = 'https://example.com/verified'
+    s._select_all = MagicMock(side_effect=lambda columns, **filters:
+        [{'source_url': protected}] if filters.get('verified') else
+        [{'id': 'unseen', 'source_url': 'https://example.com/unseen', 'is_closed': False}])
+    date, _, _ = source()
+    from models.event import EventModel
+    events = [EventModel(title='확인 회차', event_date=date, location_region='언주역', source_url=url)
+              for url in ('https://example.com/confirmed', protected)]
+    result = s.save_events(events)
+    table = s.supabase.table.return_value
+    table.upsert.assert_called_once()
+    table.update.assert_not_called()
+    table.delete.assert_not_called()
+    assert result == dict(new=1, updated=1, deleted=0, failed=0)
+
+
 def test_photo_background_requires_agreement_in_poster_layout_and_no_conflicting_prior():
     date, post, _ = source()
     text = f"로테이션 소개팅\n{date:%m/%d}(토) 1:30PM 언주역"
@@ -167,6 +221,18 @@ def test_replay_uses_get_only_and_rejects_old_runs():
         with pytest.raises(RuntimeError, match='18시간'):
             scraper()._fetch_posts()
         paid.assert_not_called()
+
+
+def test_server_preview_never_runs_or_saves_and_forces_cached_get_mode():
+    from scrapers.yeonsoop import preview_existing_collection
+    with patch('scrapers.yeonsoop.YeonsoopScraper') as cls, patch.dict('os.environ', {}, clear=True):
+        cls.return_value.scrape.return_value = ['candidate']
+        assert preview_existing_collection() == ['candidate']
+        import os
+        assert os.environ['YEONSOOP_REUSE_LAST_RUN'] == '1'
+        cls.return_value.run.assert_not_called()
+        cls.return_value.save_events.assert_not_called()
+        cls.return_value.log_result.assert_not_called()
 
 
 def test_scrape_reuses_existing_url_and_preserves_unconfirmed_fields():

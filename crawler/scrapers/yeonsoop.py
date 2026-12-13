@@ -119,8 +119,9 @@ class YeonsoopScraper(BaseScraper):
     # 정원을 남녀로 나눠 적지 않는다("50명 내외") → 좌석·정원은 건드리지 않는다.
     WRITES_SEATS = False
     # 인스타 최근 게시물만 보는 구조라 "전체 일정을 다 봤다"고 말할 수 없다.
-    # 지난 일정 정리는 base_scraper 가 날짜 기준으로 알아서 한다.
     DELETE_STALE = False
+    # 최근 공고의 일부만 판독해도, 미확인 기존 행/이미지는 과거 날짜까지 보존한다.
+    cleanup_skip_reason = '인스타 최근 게시물 부분 수집 — 기존 일정·이미지 보존'
 
     RESULTS_LIMIT = 50
 
@@ -418,8 +419,16 @@ class YeonsoopScraper(BaseScraper):
                 a, b = (self._parse_poster_text(t, post) for t in texts)
                 if not (a and b):
                     self._log_poster_signals(post, 'original', texts)
-                # 이탤릭 숫자가 깨진 영문 시각 포스터는 크기를 정규화해 다시 판독한다.
-                normalized = not (a and b) and any(_EN_AMPM.search(t) for t in texts)
+                # 서버 OCR은 날짜·역을 읽어도 작은 PM 글씨를 통째로 놓칠 수 있다.
+                # 날짜가 있는 소개팅 공고도 재판독하되, 저장에는 여전히 두 결과의
+                # 명시적 일시/역 일치가 필요하다. 일반 후기/날짜만으로는 확장하지 않는다.
+                retry_signal = any(
+                    _EN_AMPM.search(t) or (
+                        _DATING.search(re.sub(r'\s+', '', t))
+                        and (_MD_KOR.search(t) or _MD_SLASH.search(t))
+                    ) for t in texts
+                )
+                normalized = not (a and b) and retry_signal
                 if normalized:
                     prior = [p for p in (a, b) if p]
                     texts = reader.read(url, normalize_size=True)
@@ -675,11 +684,25 @@ def replay_existing_collection() -> dict:
     return scraper.run()
 
 
+def preview_existing_collection() -> list[EventModel]:
+    """서버 OCR 재현용: 기존 자료를 GET으로 읽고 저장/실행 로그 없이 후보만 반환한다."""
+    os.environ['YEONSOOP_REUSE_LAST_RUN'] = '1'
+    return YeonsoopScraper().scrape()
+
+
 if __name__ == '__main__':
-    import sys
+    import sys, json
     # 수동 검증은 기존 자료 재사용만 허용한다. 잘못된 인자가 유료 실행으로
     # 떨어지는 것을 막고, 정기 main.py 경로의 하루 2회 호출은 그대로 유지한다.
+    if sys.argv[1:] == ['--preview-last-run']:
+        events = preview_existing_collection()
+        print('YEONSOOP_PREVIEW', json.dumps([
+            {k: e.model_dump(mode='json')[k] for k in (
+                'source_url', 'event_date', 'location_region', 'price_male', 'price_female')}
+            for e in events
+        ], ensure_ascii=False))
+        raise SystemExit(0 if events else 1)
     if sys.argv[1:] != ['--reuse-last-run']:
-        raise SystemExit('사용법: python -m scrapers.yeonsoop --reuse-last-run')
+        raise SystemExit('사용법: python -m scrapers.yeonsoop --reuse-last-run 또는 --preview-last-run')
     result = replay_existing_collection()
     raise SystemExit(0 if result['status'] == 'success' else 1)
