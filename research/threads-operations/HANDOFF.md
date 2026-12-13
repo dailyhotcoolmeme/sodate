@@ -20,6 +20,8 @@
 
 ## 소개팅모아 적용 준비
 
+2026-12-13 사용자 추가 지시로 ‘별도 창’ 원칙을 변경했다. 럭셔리플랜이 실제 회차를 완료하면 같은 작업 브라우저를 이어받아 계정명 메뉴에서 `@rotation_meeting_`로 전환해 실행한다. 소개팅모아 종료 후 `@luxury_plan_`로 복귀하고 사용을 반환한다. 이전 인계의 별도 창 권고보다 이 직접 사용자 지시를 우선한다. 로그인 전 실행·예약 연결 대기는 유지한다.
+
 - 자체 계정은 사용자 지정 `@rotation_meeting_`다. 소개팅·연애·첫 만남·모임·2030 일상 주제로 적용할 자체 `RULES.md`를 준비했다.
 - 자체 활동 로그는 빈 파일로 분리했다. 기록은 실제 시작한 뒤만 남긴다. 회차 시작/행동별 확인/종료 알림 점검/종료 집계를 구분한다.
 - 로그 필드: 실제 UTC 시각 `at`, `runId`, `account`, `targetAccount`, `postUrl`, `section`, `action`, `status`, `evidence`; 답글은 `text`, `replyUrl`. 종료 시 `counts`, `notificationResponses`, `sections`, `remaining`, `unconfirmedPublications`, `importantIssues`를 기록한다.
