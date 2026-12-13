@@ -37,6 +37,8 @@ def scraper():
     s = YeonsoopScraper.__new__(YeonsoopScraper)
     s.logger = MagicMock()
     s._get_profile_bio = lambda: ''
+    s.get_company_id = lambda: 'c'
+    s._select_all = lambda *a, **kw: []
     return s
 
 
@@ -134,6 +136,26 @@ def test_original_station_and_normalized_clock_must_agree_in_both_modes():
     assert reader.read.call_count == 2
     reader.read.side_effect = [(original, original.replace('언주역', '사당역')), (normalized, normalized)]
     assert scraper()._parse_posters(post, reader) == []
+
+
+def test_same_source_existing_session_can_be_reconfirmed_without_guessing_its_type():
+    date, post, _ = source()
+    s = scraper()
+    row = dict(source_url=post['url'], title='기존 원본 확인 회차', event_date=date.isoformat(),
+               location_region='홍대', is_active=True, verified=False, price_male=None)
+    s._poster_existing_rows = [row]
+    text = f'{date:%m/%d}(일) 오후 1:30 홍대\n20대 회차'
+    found = s._reconfirm_existing_poster(post, (text, text))
+    assert found['source_url'] == row['source_url'] and found['event_date'] == date.replace(tzinfo=None)
+    assert found['price_male'] is None
+    # 다른 게시물/역/시각/오전오후 미표기는 기존 회차에서도 추정하지 않는다.
+    for wrong in (text.replace('홍대', '합정'), text.replace('1:30', '2:30'), text.replace('오후 ', '')):
+        assert s._reconfirm_existing_poster(post, (text, wrong)) is None
+    assert s._reconfirm_existing_poster(dict(post, url=post['url']+'different'), (text, text)) is None
+    row['verified'] = True
+    assert s._reconfirm_existing_poster(post, (text, text)) is None
+    s._poster_existing_rows = []
+    assert s._reconfirm_existing_poster(post, (text, text)) is None
 
 
 def test_station_and_clock_from_different_images_cannot_be_paired():

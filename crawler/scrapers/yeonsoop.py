@@ -409,6 +409,40 @@ class YeonsoopScraper(BaseScraper):
             _poster=True,
         )
 
+    def _reconfirm_existing_poster(self, post: dict, texts: tuple[str, str]) -> Optional[dict]:
+        """같은 원본 주소의 기존 회차만 재확인한다. 모임 종류 없는 명단으로 신규 생성 금지."""
+        url = post.get('url') or f"https://www.instagram.com/p/{post['shortCode']}/"
+        posted = datetime.fromisoformat(post['timestamp'].replace('Z', '+00:00')).astimezone(KST).replace(tzinfo=None)
+        matches = []
+        for row in getattr(self, '_poster_existing_rows', ()):
+            if row['source_url'] != url or row.get('verified') or not row.get('is_active', True):
+                continue
+            date = datetime.fromisoformat(row['event_date'].replace('Z', '+00:00')).astimezone(KST).replace(tzinfo=None)
+            region = (row.get('location_region') or '').removesuffix('역')
+            if not region or not is_within_one_month(date):
+                continue
+            place = re.compile(rf'(?<![가-힣]){re.escape(region)}(?:역)?(?![가-힣])')
+            readings = []
+            for text in texts:
+                dates = set()
+                for line in text.splitlines():
+                    clock = _HHMM.search(line)
+                    explicit = _AMPM.search(line) or _EN_AMPM.search(line) or (
+                        clock and 13 <= int(clock.group(1)) <= 23)
+                    if place.search(line) and explicit and (_MD_KOR.search(line) or _MD_SLASH.search(line)):
+                        if parsed := self._parse_datetime(line, posted):
+                            dates.add(parsed)
+                readings.append(dates)
+            if readings == [{date}, {date}]:
+                matches.append(dict(
+                    external_id=row.get('external_id'), title=row['title'], event_date=date,
+                    location_region=row['location_region'], location_detail=row.get('location_detail'),
+                    price_male=row.get('price_male'), price_female=row.get('price_female'),
+                    event_type=row.get('event_type', 'dating'), source_url=row['source_url'],
+                    posted_at=posted, _poster=True,
+                ))
+        return matches[0] if len(matches) == 1 else None
+
     def _parse_posters(self, post: dict, reader: PosterOCR) -> list[dict]:
         out = []
         urls = post.get('images') or ([post['displayUrl']] if post.get('displayUrl') else [])
@@ -416,6 +450,11 @@ class YeonsoopScraper(BaseScraper):
             try:
                 texts = reader.read(url)
                 original_texts = texts
+                if existing := self._reconfirm_existing_poster(post, texts):
+                    self.logger.info('같은 원본 기존 회차 재확인: %s %s %s',
+                                     post.get('shortCode'), existing['event_date'], existing['location_region'])
+                    out.append(existing)
+                    continue
                 a, b = (self._parse_poster_text(t, post) for t in texts)
                 if not (a and b):
                     self._log_poster_signals(post, 'original', texts)
@@ -594,6 +633,8 @@ class YeonsoopScraper(BaseScraper):
         # 얼리버드·신청기한 판정 기준시각. 캡션의 날짜가 전부 KST 표기라 KST 로 맞춘다
         # (GitHub Actions 러너는 UTC 라 datetime.now() 를 그냥 쓰면 9시간 어긋난다).
         now = datetime.now(timezone.utc).astimezone(KST).replace(tzinfo=None)
+        image_rows = self._select_all('*', company_id=self.get_company_id())
+        self._poster_existing_rows = image_rows
 
         parsed = []
         reader = PosterOCR()
@@ -631,9 +672,6 @@ class YeonsoopScraper(BaseScraper):
 
         # 포스터에 없는 마감·나이·설명은 기존 값을 보존한다. 같은 회차의 재공지
         # URL이 달라도 기존 대표 주소를 유지해 중복 일정이 생기지 않도록 한다.
-        image_rows = []
-        if any(p.get('_poster') for p in by_key.values()):
-            image_rows = self._select_all('*', company_id=self.get_company_id())
         events = []
         for p in by_key.values():
             p.pop('posted_at')
