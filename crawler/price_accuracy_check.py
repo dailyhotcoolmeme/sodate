@@ -27,6 +27,7 @@ from typing import Optional
 from playwright.sync_api import sync_playwright
 
 from utils.supabase_client import get_supabase
+from scrapers.new_vendors import NEW_VENDOR_BY_SLUG
 from utils.imweb_options import gender_soldout_by_label, gender_soldout_yeonin, gender_soldout_loco
 from refresh_soldout import _eo_norm, _yeonin_norm, VENDORS, _nonimweb_scrapers, _IDX_RE, _EVT_RE
 
@@ -54,8 +55,8 @@ def select_all(query_builder_factory) -> list[dict]:
         start += PAGE
 
 
-def check_completeness(sb) -> list[dict]:
-    """업체별 '가격+나이 둘 다 채워짐' 완성도 점검(admin 완료조건과 동일 기준).
+def check_completeness(sb, *, coverage=None) -> list[dict]:
+    """업체별 공개 가격·나이 완성도와 일간 메일용 활성 일정 수를 같은 조회로 집계한다.
     이번 사고(WRITES_PRICE 누락·age_male 미생성·정규식 불일치 6건)가 전부 이
     증상으로 나타났음 — 오너가 admin에서 직접 발견하기 전에 여기서 먼저 잡는다."""
     issues = []
@@ -64,7 +65,7 @@ def check_completeness(sb) -> list[dict]:
     def blank(v):
         return v is None or (isinstance(v, str) and v.strip() == '')
 
-    companies = sb.table('companies').select('id,slug,crawl_enabled').execute().data
+    companies = sb.table('companies').select('id,name,slug,crawl_enabled').order('slug').execute().data
     for c in companies:
         if not c.get('crawl_enabled', True):
             continue
@@ -74,19 +75,28 @@ def check_completeness(sb) -> list[dict]:
                         .eq('company_id', c['id']).eq('is_active', True)
                         .gte('event_date', now.isoformat()))
         total = len(ev)
+        source = NEW_VENDOR_BY_SLUG.get(slug)
+        public_price = not source or source.PUBLIC_PRICE
+        public_age = not source or source.PUBLIC_AGE
+        if coverage is not None:
+            note = '나이 비공개' if not public_age else '가격 비공개' if not public_price else ''
+            coverage.append((c['name'], total, note))
         if total == 0:
             issues.append({'level': 'ERROR', 'company': slug,
                             'msg': '미래 이벤트 0건 — 크롤이 죽었거나 전부 필터링됨(사이트 자체 확인 필요)'})
             continue
+        # 신규 공식 업체는 공개한 항목의 남녀 양쪽을 점검한다. 종전 업체는 단일 성별 모임도 있다.
+        required = all if source else any
         done = sum(
             1 for e in ev
-            if not (blank(e['price_male']) and blank(e['price_female']))
-            and not (blank(e['age_male']) and blank(e['age_female']))
+            if (not public_price or required(not blank(e[f'price_{g}']) for g in ('male', 'female')))
+            and (not public_age or required(not blank(e[f'age_{g}']) for g in ('male', 'female')))
         )
+        fields = '+'.join(label for label, visible in [('가격', public_price), ('나이', public_age)] if visible)
         rate = done / total
         if total >= MIN_SAMPLE_FOR_RATE_CHECK and rate < MIN_COMPLETION_RATE:
             issues.append({'level': 'ERROR', 'company': slug,
-                            'msg': f'완성도(가격+나이) {done}/{total}건({rate:.0%}) — {MIN_COMPLETION_RATE:.0%} 미만. '
+                            'msg': f'완성도({fields}) {done}/{total}건({rate:.0%}) — {MIN_COMPLETION_RATE:.0%} 미만. '
                                    f'WRITES_PRICE 플래그·age_male 필드·정규식 표기 확인 필요'})
     return issues
 
@@ -197,8 +207,11 @@ def check_nonimweb_live(sb) -> list[dict]:
     issues = []
     now = datetime.now(timezone.utc)
     for slug, ScraperClass in _nonimweb_scrapers().items():
-        cid_row = sb.table('companies').select('id').eq('slug', slug).execute().data
-        if not cid_row:
+        if slug in NEW_VENDOR_BY_SLUG and not NEW_VENDOR_BY_SLUG[slug].PUBLIC_PRICE:
+            print(f'  [{slug}] 원본 참가비 비공개 — 가격 비교 제외')
+            continue
+        cid_row = sb.table('companies').select('id,crawl_enabled').eq('slug', slug).execute().data
+        if not cid_row or cid_row[0].get('crawl_enabled') is False:
             continue
         cid = cid_row[0]['id']
         dbevs = select_all(lambda: sb.table('events')

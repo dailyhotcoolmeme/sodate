@@ -34,6 +34,7 @@ import httpx
 from utils.supabase_client import get_supabase
 from price_accuracy_check import check_completeness, check_field_consistency
 from utils.title_groups import suggest_groups
+from scrapers.new_vendors import NEW_VENDOR_BY_SLUG
 
 REPO = 'dailyhotcoolmeme/sodate'
 GH_API = f'https://api.github.com/repos/{REPO}/actions/workflows'
@@ -455,7 +456,19 @@ def build_urgent_message(sb, issues):
     return subject, '\n'.join(lines)
 
 
-def build_ops_digest(sb, issues):
+def format_coverage(coverage):
+    """메일 과제 개수와 무관하게 실제 점검한 업체를 전부 표시한다."""
+    if not coverage:
+        return []
+    total = sum(count for _, count, _ in coverage)
+    lines = [f'수집 대상 {len(coverage)}곳 · 활성 미래 일정 {total:,}건']
+    labels = [f'{name} {count:,}건' + (f' ({note})' if note else '')
+              for name, count, note in coverage]
+    lines.extend(' · '.join(labels[i:i+3]) for i in range(0, len(labels), 3))
+    return lines
+
+
+def build_ops_digest(sb, issues, *, coverage=()):
     """운영 과제(상세 이미지 유형·완성도·가격 정합성)를 하루 한 통으로 묶는다.
 
     개별 지문 억제 대신 요약 전체에 자물쇠 하나를 건다 — 프립·문토는 모임 제목이 매일
@@ -481,7 +494,7 @@ def build_ops_digest(sb, issues):
             print(f'  (일간 요약 억제) 운영 과제 {len(errors)}건')
             return None, None
 
-    now_kst = now.astimezone().strftime('%m/%d')
+    now_kst = now.astimezone(timezone(timedelta(hours=9))).strftime('%m/%d')
     subject = f'📋 소개팅모아 일간 점검 — 운영 과제 {len(errors)}건'
     lines = [f'소개팅모아 운영 과제 요약 {now_kst}', '',
              '급한 장애가 아니라 시간 날 때 채워 넣을 것들입니다.',
@@ -491,6 +504,9 @@ def build_ops_digest(sb, issues):
     if len(errors) > OPS_DIGEST_MAX_LINES:
         lines.append(f'  ... 외 {len(errors) - OPS_DIGEST_MAX_LINES}건 더')
     lines.append('')
+    if coverage:
+        lines.extend(format_coverage(coverage))
+        lines.append('')
     lines.append(f'이 요약은 {OPS_DIGEST_SILENCE_HOURS}시간에 한 번만 갑니다.')
     lines.append('실행 이력: https://github.com/dailyhotcoolmeme/sodate/actions')
 
@@ -779,7 +795,10 @@ def check_data_drift(sb) -> list[dict]:
     """
     issues: list[dict] = []
     try:
-        comps = {c['id']: c['name'] for c in sb.table('companies').select('id,name').execute().data}
+        companies = sb.table('companies').select('id,name,slug').execute().data
+        comps = {c['id']: c['name'] for c in companies}
+        private_prices = {c['id'] for c in companies if c.get('slug') in NEW_VENDOR_BY_SLUG
+                          and not NEW_VENDOR_BY_SLUG[c['slug']].PUBLIC_PRICE}
         now_iso = datetime.now(timezone.utc).isoformat()
         # ⚠️ 2026-09-10. 예전엔 4000건에서 멈췄다. 지금 앞으로 일정이 3500건이라
         #    곧 상한에 닿는데, 넘으면 «조용히 잘린 채» 드리프트를 판정하게 된다.
@@ -877,7 +896,7 @@ def check_data_drift(sb) -> list[dict]:
                 'msg': f'{name}: 앞으로 일정 {a["n"]}건 중 {a["closed"]}건이 마감 — '
                        f'한 업체 전체가 마감일 가능성은 낮다(마감 판정 오류 의심)',
             })
-        if a['noprice'] == a['n']:
+        if a['noprice'] == a['n'] and cid not in private_prices:
             issues.append({
                 'level': 'ERROR',
                 'msg': f'{name}: 앞으로 일정 {a["n"]}건 전부 가격 없음 — 가격 파싱 깨짐 의심',
@@ -975,7 +994,10 @@ def run() -> int:
     heartbeat_issues = _tag(check_heartbeats(), URGENT_KIND)
 
     print('[2/6] 완성도(가격+나이) 점검...')
-    completeness_issues = _tag(check_completeness(sb), OPS_KIND)
+    coverage = []
+    completeness_issues = _tag(check_completeness(sb, coverage=coverage), OPS_KIND)
+    for line in format_coverage(coverage):
+        print(line)
 
     print('[3/6] price_detail 정합성 점검...')
     consistency_issues = _tag(check_field_consistency(sb), OPS_KIND)
@@ -1025,7 +1047,7 @@ def run() -> int:
         _send(u_subject, u_msg)
         sent = True
 
-    o_subject, o_msg = build_ops_digest(sb, ops)
+    o_subject, o_msg = build_ops_digest(sb, ops, coverage=coverage)
     if o_msg:
         _send(o_subject, o_msg)
         sent = True

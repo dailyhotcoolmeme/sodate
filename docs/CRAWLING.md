@@ -274,6 +274,12 @@ psa.Page.wait_for_load_state = always_fail
 크롤러는 `crawler/.venv` 를 쓴다. `.venv/bin/python` 으로 실행할 것.
 `crawler/.env` 에 접속 정보가 있다.
 
+### 신규 업체의 자동 점검 연결
+
+- 공개 모집 페이지 전용 수집기를 추가할 때는 `scrapers/new_vendors.py`의 `NEW_VENDOR_SCRAPERS`에 한 번 등록하고 운영 DB의 `companies.crawl_enabled`를 확인한다. 업체별 파서는 필요하다. 등록 목록을 정기 실행 그룹, 재수집, 마감 갱신, 공개 가격 대조에서 공유한다.
+- 워치독은 DB의 수집 대상 전체를 매번 집계한다. 점검 로그와 기존 일간 요약 하단에서 모든 업체의 활성 미래 일정 수를 확인한다. 메일의 과제 12줄 제한과 별개다. 정상일에 추가 메일을 발송하지 않는다.
+- 공개 가격 또는 나이가 없는 것이 확인된 경우에만 해당 수집기의 `PUBLIC_PRICE` 또는 `PUBLIC_AGE`를 끈다. 비공개 항목은 요약에 사유를 남기며, 나머지 공개 항목은 양쪽 성별을 검사한다. 원본의 공개 범위가 바뀌면 파서와 함께 갱신한다. 수집 중단·0건·급락·마감 이상 점검은 유지한다.
+
 ### 2026-12-14 신규 공식 업체 4곳
 
 - `scrapers/new_vendors.py`: 모라(`mora`), 어울림(`thewoollim`), 설렘한편(`seolrem-one`), 너를 만나러 가는 길(`rotationmeeting`). 소개팅(`dating`)만 저장한다.

@@ -225,7 +225,7 @@ def test_new_vendor_group_and_refresh_are_both_wired():
     classes = {MoraScraper, WoollimScraper, SeolremOneScraper, RotationMeetingScraper}
     assert classes.issubset(set(main.SCRAPERS))
     assert classes.issubset(set(_nonimweb_scrapers().values()))
-    assert main.GROUPS['new-vendors'] == {'mora', 'thewoollim', 'seolrem-one', 'rotationmeeting'}
+    assert {'mora', 'thewoollim', 'seolrem-one', 'rotationmeeting'} <= main.GROUPS['new-vendors']
     assert all(not main._in_group(slug, 'rest') for slug in main.GROUPS['new-vendors'])
 
 

@@ -59,6 +59,13 @@ class PublicSchedulesScraper(BaseScraper):
     WRITES_SEATS = True
     DELETE_STALE = False
 
+    SLUG: str
+    PUBLIC_PRICE = True
+    PUBLIC_AGE = True
+
+    def __init__(self):
+        super().__init__(self.SLUG)
+
     def _reset(self):
         # 공개 목록의 누락은 취소 증거가 아니다. refresh_soldout의 누락 자동 마감도 막는다.
         self.collection_complete = False
@@ -106,8 +113,7 @@ class PublicSchedulesScraper(BaseScraper):
 class WoollimScraper(PublicSchedulesScraper):
     BASE = 'https://www.thewoollim.com/'
 
-    def __init__(self):
-        super().__init__('thewoollim')
+    SLUG = 'thewoollim'
 
     def scrape(self):
         self._reset()
@@ -184,8 +190,8 @@ class MoraScraper(PublicSchedulesScraper):
     BASE = 'https://www.morameeting.com/'
     CATALOG = BASE + 'branch.php?service=rotation'
 
-    def __init__(self):
-        super().__init__('mora')
+    SLUG = 'mora'
+    PUBLIC_AGE = False  # 로그인 전 연령 조건 비공개
 
     def scrape(self):
         self._reset()
@@ -262,8 +268,8 @@ class MoraScraper(PublicSchedulesScraper):
 class RotationMeetingScraper(PublicSchedulesScraper):
     BASE = 'https://rotationmeeting.com/'
 
-    def __init__(self):
-        super().__init__('rotationmeeting')
+    SLUG = 'rotationmeeting'
+    PUBLIC_PRICE = False  # 공개 상세에 참가비 없음
 
     @staticmethod
     def brand_thumbnail_key(url):
@@ -349,8 +355,7 @@ class SeolremOneScraper(PublicSchedulesScraper):
     BASE = 'https://seolrem1.com/'
     BRANCHES = {'광주': 'gwangju', '대전': 'daejeon', '대구': 'daegu'}
 
-    def __init__(self):
-        super().__init__('seolrem-one')
+    SLUG = 'seolrem-one'
 
     def scrape(self):
         self._reset()
@@ -455,3 +460,4 @@ class SeolremOneScraper(PublicSchedulesScraper):
 
 
 NEW_VENDOR_SCRAPERS = [MoraScraper, WoollimScraper, SeolremOneScraper, RotationMeetingScraper]
+NEW_VENDOR_BY_SLUG = {cls.SLUG: cls for cls in NEW_VENDOR_SCRAPERS}

@@ -75,7 +75,7 @@ def _nonimweb_scrapers():
     from scrapers.modparty import ModpartyScraper
     from scrapers.trevari import TrevariScraper
     from scrapers.donghaeng import DonghaengScraper
-    from scrapers.new_vendors import MoraScraper, WoollimScraper, SeolremOneScraper, RotationMeetingScraper
+    from scrapers.new_vendors import NEW_VENDOR_BY_SLUG
     return {'frip': FripScraper, 'talkblossom': TalkblossomScraper, 'yeongyul': YeongyulScraper,
             'munto': MuntoScraper, 'secretsalon': SecretSalonScraper, 'modparty': ModpartyScraper,
             # 2026-09-04: 소셜링 전용 업체(트레바리·동행클럽)가 마감임박 경량 갱신에서
@@ -83,8 +83,7 @@ def _nonimweb_scrapers():
             # 둘 다 실측 20초 안팎(트레바리 18초·동행클럽 6초)이라 15분 주기에 무리 없다.
             # source_url이 #evt= 형식이 아니라 by_url(전체 URL) 매칭으로 잡힌다(괜찮소와 동일 방식).
             'trevari': TrevariScraper, 'donghaeng': DonghaengScraper,
-            'mora': MoraScraper, 'thewoollim': WoollimScraper,
-            'seolrem-one': SeolremOneScraper, 'rotationmeeting': RotationMeetingScraper}
+            **NEW_VENDOR_BY_SLUG}
 
 
 _EVT_RE = re.compile(r'#evt=(\d{12})')
@@ -415,7 +414,8 @@ def refresh(slugs=None, days=None, part='all'):
     sb = get_supabase()
     now = datetime.now(timezone.utc)
     horizon = (now + timedelta(days=days)).isoformat() if days else None
-    comps = {c['slug']: c['id'] for c in sb.table('companies').select('id,slug').execute().data}
+    comps = {c['slug']: c['id'] for c in sb.table('companies').select('id,slug,crawl_enabled').execute().data
+             if c.get('crawl_enabled') is not False}
     targets = slugs or list(VENDORS.keys())
 
     if part == 'nonimweb':
