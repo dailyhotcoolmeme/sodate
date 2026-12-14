@@ -80,17 +80,18 @@ def check_completeness(sb, *, coverage=None) -> list[dict]:
         public_age = not source or source.PUBLIC_AGE
         if coverage is not None:
             note = '나이 비공개' if not public_age else '가격 비공개' if not public_price else ''
-            coverage.append((c['name'], total, note))
+            coverage.append((c['name'], total, getattr(source, 'COVERAGE_NOTE', note)))
         if total == 0:
             issues.append({'level': 'ERROR', 'company': slug,
                             'msg': '미래 이벤트 0건 — 크롤이 죽었거나 전부 필터링됨(사이트 자체 확인 필요)'})
             continue
         # 신규 공식 업체는 공개한 항목의 남녀 양쪽을 점검한다. 종전 업체는 단일 성별 모임도 있다.
+        age_genders = getattr(source, 'PUBLIC_AGE_GENDERS', ('male', 'female'))
         required = all if source else any
         done = sum(
             1 for e in ev
             if (not public_price or required(not blank(e[f'price_{g}']) for g in ('male', 'female')))
-            and (not public_age or required(not blank(e[f'age_{g}']) for g in ('male', 'female')))
+            and (not public_age or required(not blank(e[f'age_{g}']) for g in age_genders))
         )
         fields = '+'.join(label for label, visible in [('가격', public_price), ('나이', public_age)] if visible)
         rate = done / total
@@ -208,7 +209,7 @@ def check_nonimweb_live(sb) -> list[dict]:
     now = datetime.now(timezone.utc)
     for slug, ScraperClass in _nonimweb_scrapers().items():
         if slug in NEW_VENDOR_BY_SLUG and not NEW_VENDOR_BY_SLUG[slug].PUBLIC_PRICE:
-            print(f'  [{slug}] 원본 참가비 비공개 — 가격 비교 제외')
+            print(f'  [{slug}] 회차별 성별 가격 미확인 — 가격 비교 제외')
             continue
         cid_row = sb.table('companies').select('id,crawl_enabled').eq('slug', slug).execute().data
         if not cid_row or cid_row[0].get('crawl_enabled') is False:

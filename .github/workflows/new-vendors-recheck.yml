@@ -2,6 +2,11 @@ name: Recheck new official dating vendors
 
 on:
   workflow_dispatch:
+    inputs:
+      vendors:
+        description: "공식 업체 slug 쉼표 구분 (빈칸은 활성 공식 업체 전체)"
+        required: false
+        type: string
 
 concurrency:
   group: new-vendors-recheck
@@ -17,8 +22,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r crawler/requirements.txt
-      - name: Collect the four official sources through the normal save path
+      - name: Collect enabled official sources through the normal save path
         env:
+          RECHECK_VENDORS: ${{ inputs.vendors }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

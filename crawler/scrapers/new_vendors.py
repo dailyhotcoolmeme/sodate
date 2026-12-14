@@ -81,7 +81,7 @@ class PublicSchedulesScraper(BaseScraper):
     def _get(self, url):
         for attempt in range(2):
             try:
-                response = httpx.get(url, timeout=30, follow_redirects=True)
+                response = httpx.get(url, timeout=30, follow_redirects=True, headers=getattr(self, 'HEADERS', None))
                 response.raise_for_status()
                 return response.text
             except (httpx.HTTPError, OSError):
@@ -459,5 +459,303 @@ class SeolremOneScraper(PublicSchedulesScraper):
             source_url=source)
 
 
-NEW_VENDOR_SCRAPERS = [MoraScraper, WoollimScraper, SeolremOneScraper, RotationMeetingScraper]
+def _local_date(year, month, day, weekday, hour, minute):
+    date = datetime(int(year), int(month), int(day), int(hour), int(minute), tzinfo=KST)
+    if '월화수목금토일'[date.weekday()] != weekday:
+        raise ValueError('날짜와 요일 불일치')
+    return date
+
+
+def _numeric_ages(label, year):
+    match = re.fullmatch(r'(\d{2,4})\s*[-~]\s*(\d{2,4})(?:년생)?', label)
+    if not match:
+        raise ValueError('출생연도 범위 확인 필요')
+    low, high, _ = _birth_ages(f'{match[1]}~{match[2]}년생', year)
+    if not 18 <= low <= high <= 65:
+        raise ValueError('공개 연령 범위 확인 필요')
+    return f'{low}~{high}'
+
+
+def _left(value):
+    if type(value) is not int or value < 0:
+        raise ValueError('잔여석 확인 필요')
+    return value
+
+
+class DearMeloScraper(PublicSchedulesScraper):
+    SLUG = 'dearmelo'
+    BASE = 'https://event.roso.kr'
+    INFO = 'https://backend.roso.kr/api/public/sessions/'
+
+    def scrape(self):
+        self._reset()
+        # 실제로 공개된 신청 버튼만 사용. 내부 status와 무관하게 신청서의 accepting을 확인한다.
+        listing = _soup(self._get(self.BASE + '/amomeet'))
+        urls = {}
+        for a in listing.select('a[href^="/apply?s="]'):
+            match = re.fullmatch(r'/apply\?s=([a-f0-9]{48})', a['href'])
+            if not match:
+                self._partial('공식 신청 주소 형식 변경')
+                continue
+            urls[self.INFO + match[1] + '/apply-info'] = (self.BASE + a['href'], _text(a))
+        if not urls:
+            raise ValueError('디어멜로 공개 신청 링크 없음')
+        events = []
+        for url, raw in self._details(urls):
+            try:
+                event = self.parse_detail(json.loads(raw), *urls[url])
+                if self._upcoming(event.event_date):
+                    events.append(event)
+            except (KeyError, TypeError, ValueError, AttributeError) as error:
+                self._partial(f'디어멜로 공개 정보 확인 필요 ({error})')
+        return events
+
+    def parse_detail(self, payload, link, listing):
+        item = payload['data']
+        if not payload['success'] or item['share_slug'] != 'amomeet' or type(item['accepting']) is not bool:
+            raise ValueError('업체 또는 신청 상태 불일치')
+        stamp = datetime.fromisoformat(item['starts_at'])
+        if stamp.tzinfo is None:
+            raise ValueError('시간대 미표기')
+        date = stamp.astimezone(KST)
+        name = item['name'].strip()
+        if name not in listing or date.strftime('%H:%M') not in listing or f'{date.month}월 {date.day}일' not in listing:
+            raise ValueError('목록과 신청서 일시 또는 제목 불일치')
+        city = re.match(r'(부산|창원|진주)', name)
+        if not city or not item['location'].strip():
+            raise ValueError('지점 확인 필요')
+        intro = '\n'.join(x['value'] for x in item['signup_intro'] if x['type'] == 'text')
+        times = re.findall(r'(?m)^[> \t-]*시간 *: *(오전|오후) *(\d+)시 *(?:(\d+)분)? *$', intro)
+        if len(times) != 1:
+            raise ValueError('안내문 시작 시각 확인 필요')
+        period, hh, mm = times[0]
+        if not 1 <= int(hh) <= 12 or (int(hh) % 12 + (12 if period == '오후' else 0), int(mm or 0)) != (date.hour, date.minute):
+            raise ValueError(f'{name} {date:%m/%d %H:%M}와 안내문 {period} {hh}시 {mm or 0}분 불일치')
+        prices = {}
+        for key, label in [('male', '남성'), ('female', '여성')]:
+            matches = re.findall(r'(?m)^[> \t]*' + label + r' *: *(?:[\d,]+원 *→ *)?([\d,]+)원 *(?:\(오픈가\))? *$', intro)
+            if len(matches) != 1:
+                raise ValueError('성별 정가/판매가 재확인 필요')
+            prices[key] = _amount(matches[0])
+        photo = item['header_image_url']
+        if not photo.startswith('https://zjgpcbcwlbpclbcaxrwt.supabase.co/storage/v1/object/public/session-images/'):
+            raise ValueError('신청서 대표 사진 확인 필요')
+        female = item['female_age_label']
+        return EventModel(title=f'[디어멜로] {name} 로테이션 소개팅', event_date=date,
+            location_region=city[1], location_detail=item['location'], source_url=link, thumbnail_urls=[photo],
+            age_male=_numeric_ages(item['male_age_label'], self.now.year),
+            age_female='제한 없음' if female == '연령 무관' else _numeric_ages(female, self.now.year),
+            price_male=prices['male'], price_female=prices['female'],
+            seats_left_male=_left(item['male_seats_left']), seats_left_female=_left(item['female_seats_left']),
+            is_closed=not item['accepting'])
+
+
+class EumSalonScraper(PublicSchedulesScraper):
+    SLUG = 'eumsalon'
+    BASE = 'https://litt.ly/eumsalon'
+    COVERAGE_NOTE = '참가비는 신청서 확인 필요'
+    PUBLIC_PRICE = False
+
+    def scrape(self):
+        self._reset()
+        doc = _soup(self._get(self.BASE))
+        images = self._image(doc, self.BASE)
+        if not images or not images[0].startswith('https://cdn.litt.ly/') or '이음살롱' not in _text(doc):
+            raise ValueError('이음살롱 공식 프로필 확인 필요')
+        events = {}
+        for a in doc.select('a[href^="https://naver.me/"]'):
+            # 재참여·다득표자 초대·오픈요청은 일반 회차가 아니다.
+            if not re.fullmatch(r'[\W_]*\d{1,2}월[\W_]*', _text(a.find_previous('h2'))):
+                continue
+            line = ' '.join(_text(a).split())
+            try:
+                event = self.parse_line(line, a['href'], images)
+                if event and self._upcoming(event.event_date):
+                    events[event.source_url] = event
+            except ValueError as error:
+                self._partial(f'이음살롱 {line[:28]} ({error})')
+        return list(events.values())
+
+    def parse_line(self, line, link, images):
+        match = re.search(r'\[가산\] *(\d+)월 *(\d+)일 *([월화수목금토일]) *'
+                          r'\((오전|오후) *(\d+)시 *(?:(\d+)분)?\) *(\d{2}~\d{2}년생)', line)
+        if not match or not 1 <= int(match[5]) <= 12:
+            raise ValueError('일시 또는 참가 조건 변경')
+        month, day, weekday, ampm, hh, mm, age = match.groups()
+        year = self.now.year + (self.now.month == 12 and int(month) == 1)
+        if self.now.month == 1 and int(month) == 12:
+            return None
+        date = _local_date(year, month, day, weekday, int(hh) % 12 + (12 if ampm == '오후' else 0), mm or 0)
+        ages = _numeric_ages(age, self.now.year)
+        low, high = map(int, ages.split('~'))
+        # 대기/마감임박은 마감으로 세지 않으며 남은 인원은 추정하지 않는다.
+        statuses = re.search(r'남성 *([가-힣]+) *, *여성 *([가-힣]+)', line)
+        if not statuses or any(x not in ('대기가능', '임시대기', '모집중', '마감임박', '마감') for x in statuses.groups()):
+            raise ValueError('신청 상태 확인 필요')
+        waits = [f'{gender} {label}' for gender, label in zip(('남성', '여성'), statuses.groups()) if '대기' in label]
+        suffix = ' · ' + ', '.join(waits) if waits else ''
+        return EventModel(title=f'[이음살롱] 가산 크리스천 로테이션 소개팅 · {ages}세{suffix}',
+            age_range_min=low, age_range_max=high,
+            event_date=date, source_url=link, location_region='가산', thumbnail_urls=images,
+            age_male=ages, age_female=ages, seats_left_male=0 if statuses[1] == '마감' else None,
+            seats_left_female=0 if statuses[2] == '마감' else None,
+            is_closed=statuses.groups() == ('마감', '마감'))
+
+
+class DaehakRotationScraper(PublicSchedulesScraper):
+    SLUG = 'daehakrotation'
+    BASE = 'https://daehakrotation.kr'
+    # 지점, 프로그램별 자체 제작 안내 카드. 업체 공간 사진은 재사용하지 않는다.
+    CARDS = {
+        ('강남', 'basic'): 'https://sodate-admin.pages.dev/media/detail/daehakrotation/34239680-5740-4707-a81a-d2646cf68ae6/8cf9fc20-e58f-4ee4-a09f-618f153f4c89.webp',
+        ('강남', 'premium'): 'https://sodate-admin.pages.dev/media/detail/daehakrotation/3e3b95c5-5bb7-4557-ba7a-1add35a4ef99/ccc95abf-764e-4934-946f-18d3866c78c3.webp',
+        ('홍대', 'basic'): 'https://sodate-admin.pages.dev/media/detail/daehakrotation/cec72a0d-ec79-4698-8981-caa0e684fce8/f9a969f5-24e2-4f06-8586-bbb784061ca6.webp',
+        ('홍대', 'premium'): 'https://sodate-admin.pages.dev/media/detail/daehakrotation/4dc621e1-bbe2-4734-aec3-9fe00e45689e/33de2e4d-ce7f-4293-aa3b-c29f5626d21b.webp',
+    }
+
+    def scrape(self):
+        self._reset()
+        # 랜딩 페이지의 최초 HTML에는 오래된 회차가 남는다. 달력과 신청서가 불러오는 원본 사용.
+        doc = _soup(self._get(self.BASE + '/'))
+        body = ' '.join(_text(doc).split())
+        age = re.search(r'(\d{4}~\d{4}년생)이 대상입니다', body)
+        fees = re.search(r'여성 BASIC 12월 22일 회차부터 [\d,]+원 ([\d,]+) 원 '
+                         r'여성 PREMIUM [\d,]+원 ([\d,]+) 원 남성 1월 회차부터 ([\d,]+)원 '
+                         r'[\d,]+원 ([\d,]+) 원', body)
+        if not age or not fees:
+            raise ValueError('대학로 연령·가격표 변경')
+        ages = _numeric_ages(age[1], self.now.year)
+        low, high = map(int, ages.split('~'))
+        basic, premium, jan, dec = map(_amount, fees.groups())
+        sessions = json.loads(self._get(self.BASE + '/api/public/sessions'))
+        if sessions['today'] != self.now.date().isoformat():
+            raise ValueError('대학로 응답 기준일 확인 필요')
+        events = []
+        for s in sessions['sessions']:
+            try:
+                dt = datetime.strptime(s['d'] + ' ' + s['time'], '%Y-%m-%d %H:%M').replace(tzinfo=KST)
+                if not self._upcoming(dt):
+                    continue
+                branch, kind = s['branch'], s['type']
+                if not re.fullmatch(r'[a-f0-9-]{36}', s['id']) or branch not in s['place']:
+                    raise ValueError('회차 식별자 또는 장소 불일치')
+                if dt.date().isoformat() < '2026-12-22':
+                    raise ValueError('변경 전 참가비 확인 필요')
+                female = {'basic': basic, 'premium': premium}[kind]
+                label = {'basic': '베이직', 'premium': '프리미엄'}[kind]
+                male = jan if dt.year >= 2027 else dec
+                sm, sf = _left(s['left']['M']), _left(s['left']['F'])
+                cm, cf = _left(s['cap']['M']), _left(s['cap']['F'])
+                if not cm or not cf or sm > cm or sf > cf:
+                    raise ValueError('정원과 잔여석 불일치')
+                # 업체의 공용 신청 화면. 서버로 전송되지 않는 fragment로 회차를 구분한다.
+                events.append(EventModel(title=f'[대학로] {branch} 대학생 로테이션 소개팅 · {label}',
+                    source_url=self.BASE + '/apply#session=' + s['id'], event_date=dt,
+                    location_region=branch, location_detail=s['place'], age_male=ages, age_female=ages,
+                    age_range_min=low, age_range_max=high,
+                    thumbnail_urls=[self.CARDS[branch, kind]],
+                    seats_left_male=sm, seats_left_female=sf, capacity_male=cm, capacity_female=cf,
+                    price_male=male, price_female=female, is_closed=sm == sf == 0))
+            except (ValueError, KeyError, TypeError) as error:
+                self._partial(f'대학로 일정 확인 필요 ({error})')
+        return events
+
+
+class RnDateScraper(PublicSchedulesScraper):
+    SLUG = 'rndate'
+    BASE = 'https://m.onoffmix.com'
+    ORGANIZER = '/event/otherEvent/355040'
+    PUBLIC_PRICE = False  # 공고의 최저가와 접수용 1원은 실제 성별 요금이 아니다.
+    PUBLIC_AGE_GENDERS = ('male',)
+    COVERAGE_NOTE = '공고는 최저가·남성 연령만 표시'
+
+    HEADERS = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
+               'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36'}
+
+    def scrape(self):
+        self._reset()
+        doc = _soup(self._get(self.BASE + self.ORGANIZER))
+        pages = max([int(x['data-page']) for x in doc.select('[data-page]') if x['data-page'].isdigit()] or [1])
+        links = {}
+        seen = set()
+        for page in range(1, pages + 1):
+            if page > 1:
+                url = (self.BASE + f'/event/main/asd?page={page}&order=popularity'
+                       '&search_val=355040&search_type=event_founder_no')
+                doc = _soup(json.loads(self._get(url))['code'])
+            articles = doc.select('article')
+            if not articles:
+                raise ValueError('알앤디 공고 목록 확인 필요')
+            for article in articles:
+                a = article.select_one('.event_title a[href]')
+                if not a or '로테이션 소개팅' not in _text(a) or not re.fullmatch('/event/[0-9]+', a['href']):
+                    continue
+                seen.add(a['href'])
+                try:
+                    dt = self._date(_text(article.select_one('.date')))
+                except ValueError as error:
+                    self._partial(f"알앤디 {a['href']} ({error})")
+                    continue
+                if self._upcoming(dt):
+                    links[self.BASE + a['href']] = dt
+        if not seen:
+            raise ValueError('알앤디 공식 소개팅 공고 없음')
+        events = []
+        for url, raw in self._details(links):
+            try:
+                event = self.parse_detail(raw, url, links[url])
+                if event:
+                    events.append(event)
+            except (KeyError, ValueError, TypeError, AttributeError) as error:
+                self._partial(f'알앤디 {url} ({error})')
+        return events
+
+    @staticmethod
+    def _date(text):
+        match = re.search(r'(\d{4})\.(\d{1,2})\.(\d{1,2}) \(([월화수목금토일])\) (\d\d):(\d\d)', text)
+        if not match:
+            raise ValueError('행사 날짜 누락')
+        return _local_date(*match.groups())
+
+    def parse_detail(self, raw, url, date):
+        doc = _soup(raw)
+        info = ' '.join(_text(doc.select_one('.time_place_info')).split())
+        body = ' '.join(_text(doc).split())
+        if '연애연구소 알앤디' not in body or '대학원 재학생·졸업자' not in body:
+            raise ValueError('주최자 또는 대상 변경')
+        details = re.search(r'일시: (\d+)월 (\d+)일\(([월화수목금토일])\) (?:저녁|오후) '
+                            r'(\d+)시(?: (\d+)분)? · ([가-힣]+)역 인근 카페', body)
+        if not details or not 1 <= int(details[4]) <= 12:
+            raise ValueError('상세 본문 일시·장소 미확인')
+        m, d, wd, h, minute, region = details.groups()
+        actual = _local_date(date.year, m, d, wd, int(h) % 12 + 12, minute or 0)
+        if self._date(info) != date or date != actual or region + '역 인근 카페' not in info:
+            # 동일 공고의 서로 모순되는 시각은 어느 쪽도 택하지 않는다.
+            self._partial(f'알앤디 원문 불일치 보류 {url}: {date} / {actual}')
+            return None
+        link = doc.select_one('a[href^="https://www.rndate.kr/apply/"]')
+        cutoff = info.split('신청기간')[-1].split('이벤트장소')[0].split('~')
+        if len(cutoff) != 2:
+            raise ValueError('신청 기간 확인 필요')
+        if self.now < self._date(cutoff[0]):
+            return None
+        closed = self.now >= self._date(cutoff[1]) or '이번 회차는 모집이 마감' in body
+        if not closed and not link:
+            raise ValueError('공식 신청 링크 확인 필요')
+        age = re.search(r'남성은 회차마다 나이대를 나눠 열어요 \(이번 회차 (\d\d~\d\d년생)\)', body)
+        photo = self._image(doc, self.BASE)
+        if not age or not photo or not photo[0].startswith('https://static.onoffmix.com/'):
+            raise ValueError('참가연령 또는 공식 포스터 확인 필요')
+        return EventModel(title=f'[연애연구소 알앤디] {region} 대학원생·석박사 로테이션 소개팅',
+            source_url=url, location_region=region, location_detail=region + '역 인근 카페',
+            event_date=date, thumbnail_urls=photo, age_male=_numeric_ages(age[1], self.now.year),
+            seats_left_male=0 if '남성 마감' in body else None,
+            seats_left_female=0 if '여성 마감' in body else None,
+            is_closed=closed)
+
+
+NEW_VENDOR_SCRAPERS = [
+    MoraScraper, WoollimScraper, SeolremOneScraper, RotationMeetingScraper,
+    DearMeloScraper, EumSalonScraper, RnDateScraper, DaehakRotationScraper,
+]
 NEW_VENDOR_BY_SLUG = {cls.SLUG: cls for cls in NEW_VENDOR_SCRAPERS}
