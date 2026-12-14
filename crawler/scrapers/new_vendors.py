@@ -297,7 +297,7 @@ class RotationMeetingScraper(PublicSchedulesScraper):
             raise ValueError('너만길 목록/상세 일시 불일치')
         title = _text(hero.select_one('h1'))
         region = _text(hero.select('.sd-hero__meta span')[-1])
-        amin, amax, _ = _birth_ages(_text(hero.select_one('.sd-hero__tags')), date.year)
+        amin, amax, _ = _birth_ages(_text(hero.select_one('.sd-hero__tags')), self.now.year)
         marital = '[돌싱] ' if '[돌싱]' in _text(hero.select_one('.sd-hero__tags')) else ''
         # 가격은 비로그인 화면에서 '결제 단계에서 확인'으로 안내한다. 추정하지 않는다.
         return EventModel(external_id='rotationmeeting-' + url.rstrip('/').split('/')[-1],
@@ -379,11 +379,11 @@ class SeolremOneScraper(PublicSchedulesScraper):
         date = date.replace(hour=int(clock[1]), minute=int(clock[2]))
         if not self._upcoming(date):
             return None
-        amin, amax, births = _birth_ages(row['년생'], year)
+        amin, amax, births = _birth_ages(row['년생'], self.now.year)
         # 공식 참가 조건: 여성은 해당 기수 최고 나이 이하, 남성만 양쪽 범위 제한.
         detail = {}
         for index, gender in enumerate(('male', 'female')):
-            years = range(births[0], births[1] + 1) if gender == 'male' else range(births[0], year - 18 + 1)
+            years = range(births[0], births[1] + 1) if gender == 'male' else range(births[0], self.now.year - 18 + 1)
             tiers = {0 if b >= thresholds[0] else 1 if b >= thresholds[1] else 2 for b in years}
             amounts = [prices[index][tier] for tier in tiers]
             detail[gender] = {'regular': min(amounts), 'regular_max': max(amounts)}

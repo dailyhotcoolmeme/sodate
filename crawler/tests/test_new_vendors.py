@@ -108,6 +108,19 @@ def test_rotationmeeting_divorced_badge_uses_its_actual_css_variant():
     assert '[돌싱]' in event.title
 
 
+def test_birth_year_display_uses_current_year_even_for_january_events():
+    obj = scraper(RotationMeetingScraper)
+    html = fixture('rotationmeeting.html').replace('2026-12-19', '2027-01-02').replace('12.19(토)', '1.2(토)')
+    event = obj.parse_detail(html, RotationMeetingScraper.BASE + 'schedule/1')
+    assert event.event_date.year == 2027
+    assert event.age_male == '29~39'  # 2026년 현재 - 1987~1997년생
+    obj = scraper(SeolremOneScraper)
+    csv_text = fixture('seolrem.csv').replace('12/17,목', '1/7,목')
+    event = obj.parse_sheet(csv_text, fixture('seolrem-prices.txt'))[0]
+    assert event.event_date.year == 2027
+    assert event.age_male == '25~32'
+
+
 def test_seolrem_price_ranges_match_current_frontend_not_old_static_price():
     obj = scraper(SeolremOneScraper)
     events = obj.parse_sheet(fixture('seolrem.csv'), fixture('seolrem-prices.txt'))
