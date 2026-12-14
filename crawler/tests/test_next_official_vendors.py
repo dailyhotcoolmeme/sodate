@@ -110,3 +110,24 @@ def test_manual_recheck_only_runs_selected_enabled_sources_and_surfaces_partial(
                 recheck.main(invalid)
         chosen.return_value.run.assert_called_once()
         other.assert_not_called()
+
+
+def test_watchdog_source_disagreement_is_daily_but_actual_errors_stay_urgent():
+    from datetime import timedelta, timezone
+    import watchdog
+    now = datetime.now(timezone.utc)
+    sb = MagicMock()
+    reasons = ['알앤디 원문 불일치 보류 https://example.org/1', '알앤디 원문 불일치 보류 https://example.org/2']
+    log = dict(company_id='a', status='partial', events_found=11, events_new=0, events_updated=11,
+               executed_at=now.isoformat(), error_message='; '.join(reasons))
+    sb.table().select().gte().order().limit().execute().data = [
+        log, dict(log, executed_at=(now-timedelta(hours=3)).isoformat())]
+    def check():
+        return watchdog._tag(watchdog.check_failing_crawls(sb, {'a': '알앤디'}), watchdog.URGENT_KIND)[0]
+    assert check()['kind'] == watchdog.OPS_KIND and '2건 보류' in check()['msg']
+    log['error_message'] += '; 상세 조회 실패'
+    assert check()['kind'] == watchdog.URGENT_KIND and 0.12 < check()['persisted_days'] < 0.13
+    log.update(error_message=reasons[0], events_updated=0)
+    assert check()['kind'] == watchdog.URGENT_KIND
+    log.update(events_updated=11, status='failed')
+    assert check()['kind'] == watchdog.URGENT_KIND

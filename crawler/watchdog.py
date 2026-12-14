@@ -720,7 +720,7 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
     try:
         logs = (
             sb.table('crawl_logs')
-            .select('company_id,status,events_found,events_new,events_updated,executed_at')
+            .select('company_id,status,events_found,events_new,events_updated,error_message,executed_at')
             .gte('executed_at', since)
             .order('executed_at', desc=True)
             .limit(2000)
@@ -731,9 +731,11 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
 
     latest_any: dict = {}
     latest_ok: dict = {}
+    oldest: dict = {}
     for lg in logs:
         cid = lg['company_id']
         latest_any.setdefault(cid, lg)
+        oldest[cid] = lg
         false_success = ((lg.get('events_found') or 0) > 0
                          and lg.get('events_new') == 0 and lg.get('events_updated') == 0)
         if lg.get('status') == 'success' and not false_success:
@@ -743,6 +745,17 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
     for cid, lg in latest_any.items():
         if lg.get('status') == 'success':
             continue
+        processed = (lg.get('events_new') or 0) + (lg.get('events_updated') or 0)
+        # 검증된 회차는 전부 처리했고, 원문끼리 충돌한 회차만 보류했다.
+        # 네트워크·파싱·저장 오류가 섞이거나 반영 0건이면 기존 긴급 점검을 유지한다.
+        if lg.get('status') == 'partial' and processed and processed == lg.get('events_found'):
+            reasons = (lg.get('error_message') or '').split('; ')
+            if all((r.startswith('알앤디 원문 불일치 보류 ') or
+                    (r.startswith('디어멜로 공개 정보 확인 필요 (') and '안내문' in r and r.endswith('불일치)')))
+                   for r in reasons):
+                issues.append(dict(level='ERROR', kind=OPS_KIND, company=comps.get(cid, cid),
+                                   msg=f'목록·본문 불일치 {len(reasons)}건 보류, {processed}건 확인'))
+                continue
         ok = latest_ok.get(cid)
         if ok:
             gap = now - datetime.fromisoformat(ok['executed_at'].replace('Z', '+00:00'))
@@ -752,10 +765,12 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             detail = f'마지막 성공이 {hours // 24}일 {hours % 24}시간 전'
             persisted = hours / 24
         else:
-            detail = '최근 14일 내 성공 기록 없음'
-            persisted = 14.0
+            # 조회 기간(14일)은 실패 기간이 아니다. 신규 업체의 첫 실행부터 계산한다.
+            first = datetime.fromisoformat(oldest[cid]['executed_at'].replace('Z', '+00:00'))
+            elapsed = max(0, (now - first).total_seconds())
+            persisted = elapsed / 86400
+            detail = f'최근 확인된 {int(elapsed // 3600)}시간 동안 성공 기록 없음'
         if lg.get('status') == 'partial':
-            processed = (lg.get('events_new') or 0) + (lg.get('events_updated') or 0)
             message = (f'{comps.get(cid, cid)}: 일부 일정만 확인됨 — {processed}건 처리, '
                        f'미확인 일정은 보존 중. {detail.replace("마지막 성공", "마지막 전체 수집 성공")}')
         else:
