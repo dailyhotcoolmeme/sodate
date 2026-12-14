@@ -7,6 +7,8 @@ import csv
 import io
 import json
 import re
+import hashlib
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from urllib.parse import urljoin
@@ -262,6 +264,40 @@ class RotationMeetingScraper(PublicSchedulesScraper):
 
     def __init__(self):
         super().__init__('rotationmeeting')
+
+    @staticmethod
+    def brand_thumbnail_key(url):
+        return 'thumbs/rotationmeeting-brand-square-v1-' + hashlib.sha1(url.encode()).hexdigest()[:24] + '.webp'
+
+    @staticmethod
+    def _square_brand(raw):
+        # 앱 목록의 contentFit=cover에서도 승인된 가로 로고 글자가 잘리지 않게 한다.
+        from PIL import Image, ImageOps
+        image = Image.open(io.BytesIO(raw)).convert('RGB')
+        image = ImageOps.pad(image, (900, 900), color='white')
+        output = io.BytesIO()
+        image.save(output, format='WEBP', quality=88)
+        return output.getvalue()
+
+    def save_events(self, events):
+        # scrape()는 계속 읽기 전용이다. 공통 저장 직전에 브랜드 썸네일 한 장만 준비한다.
+        if os.environ.get('R2_ENDPOINT'):
+            from utils.r2_client import object_exists, upload_bytes, PUBLIC_MEDIA_BASE
+            prepared = {}
+            copies = []
+            for event in events:
+                for url in event.thumbnail_urls:
+                    if url.startswith(self.BASE + 'storage/brand/og.png') and url not in prepared:
+                        key = self.brand_thumbnail_key(url)
+                        if object_exists(key):
+                            prepared[url] = f'{PUBLIC_MEDIA_BASE}/media/{key}'
+                        else:
+                            response = httpx.get(url, timeout=25)
+                            response.raise_for_status()
+                            prepared[url] = upload_bytes(key, self._square_brand(response.content), 'image/webp')
+                copies.append(event.model_copy(update={'thumbnail_urls': [prepared.get(u, u) for u in event.thumbnail_urls]}))
+            events = copies
+        return super().save_events(events)
 
     def scrape(self):
         self._reset()

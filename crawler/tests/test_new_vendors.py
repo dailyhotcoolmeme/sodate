@@ -108,6 +108,21 @@ def test_rotationmeeting_divorced_badge_uses_its_actual_css_variant():
     assert '[돌싱]' in event.title
 
 
+def test_wide_brand_image_keeps_both_edges_in_a_square_list_thumbnail():
+    from PIL import Image, ImageDraw
+    raw = Image.new('RGB', (1200, 630), 'white')
+    draw = ImageDraw.Draw(raw)
+    draw.rectangle((0, 250, 40, 380), fill='black')
+    draw.rectangle((1160, 250, 1199, 380), fill='black')
+    original = io.BytesIO()
+    raw.save(original, format='PNG')
+    result = Image.open(io.BytesIO(RotationMeetingScraper._square_brand(original.getvalue())))
+    assert result.size == (900, 900)
+    assert result.getpixel((10, 450))[0] < 30
+    assert result.getpixel((890, 450))[0] < 30
+    assert result.getpixel((450, 5))[0] > 240
+
+
 def test_birth_year_display_uses_current_year_even_for_january_events():
     obj = scraper(RotationMeetingScraper)
     html = fixture('rotationmeeting.html').replace('2026-12-19', '2027-01-02').replace('12.19(토)', '1.2(토)')
