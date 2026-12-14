@@ -33,6 +33,7 @@ from scrapers.unibridge_social import UnibridgeSocialScraper
 from scrapers.trevari import TrevariScraper
 from scrapers.donghaeng import DonghaengScraper
 from scrapers.yeonsoop import YeonsoopScraper
+from scrapers.new_vendors import NEW_VENDOR_SCRAPERS
 from utils.logger import get_logger
 
 logger = get_logger('main')
@@ -58,6 +59,7 @@ SCRAPERS = [
     # 연숲(2026-09-01, 제휴 문의로 합류) — 웹사이트가 없어 인스타 캡션을 파싱한다.
     # 소개팅·소셜링을 둘 다 열어서 게시물마다 event_type 을 갈라 넣는다.
     YeonsoopScraper,
+    *NEW_VENDOR_SCRAPERS,
 ]
 
 # ⚠️(2026-07-24 오너 지적으로 폐기) discover_candidates.py 전담 방침이 있었으나
@@ -81,6 +83,7 @@ DISCOVER_MANAGED: set[str] = set()
 GROUPS: dict[str, set[str]] = {
     'munto': {'munto'},
     'frip': {'frip'},
+    'new-vendors': {'mora', 'thewoollim', 'seolrem-one', 'rotationmeeting'},
 }
 _GROUPED = {slug for slugs in GROUPS.values() for slug in slugs}
 

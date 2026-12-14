@@ -1,0 +1,4 @@
+gwangju:{name:"광주점",short:"광주",price:{male:{fresh:[65e3,68e3,7e4],revisit:[6e4,62e3,65e3]},female:{fresh:[3e4,32e3,34e3],revisit:[27e3,29e3,31e3]}}
+daejeon:{name:"대전점",short:"대전",price:{male:{fresh:[65e3,68e3,7e4],revisit:[6e4,62e3,65e3]},female:{fresh:[3e4,32e3,34e3],revisit:[27e3,29e3,31e3]}}
+daegu:{name:"대구점",short:"대구",price:{male:{fresh:[65e3,68e3,7e4],revisit:[6e4,62e3,65e3]},female:{fresh:[3e4,32e3,34e3],revisit:[27e3,29e3,31e3]}}
+return!r||r<1900||r>2020?null:r>=2e3?0:r>=1993?1:2
