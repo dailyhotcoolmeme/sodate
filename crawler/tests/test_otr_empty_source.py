@@ -136,8 +136,18 @@ def test_empty_collection_does_not_delete_future_or_verified_events():
 
 def test_source_recheck_workflow_excludes_paid_crawl_and_followup_jobs():
     from pathlib import Path
+    import re
     source=(Path(__file__).resolve().parents[2]/'.github/workflows/crawl.yml').read_text()
-    assert "inputs.yeonsoop_replay != true && inputs.otr_recheck != true" in source
-    job=source.split('\n  otr_recheck:',1)[1]
+    jobs = dict(re.findall(r'^  ([a-z_]+):\n(.*?)(?=^  [a-z_]+:\n|\Z)',
+                           source.split('\njobs:', 1)[1], re.M | re.S))
+    # Each isolated replay/recheck must skip both paid collection and followups.
+    # Additional safety guards between these inputs must not break this test.
+    modes = ('yeonsoop_replay', 'yeonsoop_preview', 'otr_recheck',
+             'lovecasting_recheck', 'unibridge_recheck', 'loco_recheck')
+    for name in ('crawl', 'post'):
+        condition = re.search(r'^    if: (.+)$', jobs[name], re.M).group(1)
+        for mode in modes:
+            assert f'inputs.{mode} != true' in condition, (name, mode)
+    job=jobs['otr_recheck']
     assert 'APIFY_TOKEN' not in job and 'main.py' not in job
     assert 'python recheck_otr.py' in job
