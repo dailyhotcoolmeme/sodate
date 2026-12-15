@@ -188,7 +188,9 @@ def test_new_vendor_save_preserves_missing_and_verified_rows_and_skips_unchanged
     obj._select_all = MagicMock(side_effect=lambda fields, **filters:
         [{'source_url': protected}] if filters.get('verified') else [{'source_url': missing}])
     event = EventModel(title='확인된 소개팅', source_url='https://example.com/confirmed',
-                       event_date=datetime.now(KST) + timedelta(days=3), location_region='잠실')
+                       # 실행 시각과 무관하게 저장 대상 시간대(10~22시)에서 검증한다.
+                       event_date=(datetime.now(KST) + timedelta(days=3)).replace(
+                           hour=19, minute=0, second=0, microsecond=0), location_region='잠실')
     protected_event = event.model_copy(update={'source_url': protected})
     obj.partial_reason, obj.collection_complete = '일부 상세 조회 실패', False
     result = obj.save_events([event, protected_event])

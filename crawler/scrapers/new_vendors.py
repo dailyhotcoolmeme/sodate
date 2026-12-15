@@ -619,7 +619,8 @@ class DaehakRotationScraper(PublicSchedulesScraper):
         doc = _soup(self._get(self.BASE + '/'))
         body = ' '.join(_text(doc).split())
         age = re.search(r'(\d{4}~\d{4}년생)이 대상입니다', body)
-        fees = re.search(r'여성 BASIC 12월 22일 회차부터 [\d,]+원 ([\d,]+) 원 '
+        # 동반 할인 안내와 취소선 정가를 건너뛰고 일반 신청가만 읽는다.
+        fees = re.search(r'여성 BASIC (?:12월 22일 회차부터|동반 신청 시 [\d,]+원) [\d,]+원 ([\d,]+) 원 '
                          r'여성 PREMIUM [\d,]+원 ([\d,]+) 원 남성 1월 회차부터 ([\d,]+)원 '
                          r'[\d,]+원 ([\d,]+) 원', body)
         if not age or not fees:

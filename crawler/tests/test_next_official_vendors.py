@@ -65,11 +65,15 @@ def test_rndate_checks_three_times_and_ignores_registration_price():
     assert not ev.is_closed
 
 
-def test_daehak_uses_live_calendar_and_different_branch_and_month():
+@pytest.mark.parametrize('basic_notice', [
+    '12월 22일 회차부터 39,000원',
+    '동반 신청 시 23,000원 36,000원',
+])
+def test_daehak_uses_live_calendar_and_different_branch_and_month(basic_notice):
     obj = scraper(DaehakRotationScraper)
     obj._reset = lambda: None
-    body = """12월 14일 강남 2001~2007년생이 대상입니다
-        여성 BASIC 12월 22일 회차부터 39,000원 26,000 원 여성 PREMIUM 39,000원 29,000 원
+    body = f"""12월 14일 강남 2001~2007년생이 대상입니다
+        여성 BASIC {basic_notice} 26,000 원 여성 PREMIUM 39,000원 29,000 원
         남성 1월 회차부터 52,000원 59,000원 49,000 원"""
     row = dict(d='2026-12-22', time='19:00', branch='강남', type='basic', id='a'*36,
                place='강남역 근처', left=dict(M=0, F=9), cap=dict(M=12, F=12))
@@ -81,6 +85,10 @@ def test_daehak_uses_live_calendar_and_different_branch_and_month():
     assert (dec.price_male, dec.price_female, jan.price_male, jan.price_female) == (49000, 26000, 52000, 29000)
     assert not dec.is_closed and dec.seats_left_male == 0
     assert dec.thumbnail_urls != jan.thumbnail_urls and dec.source_url != jan.source_url
+    # 일반가가 사라져도 동반 할인가나 취소선 금액을 대신 저장하지 않는다.
+    body = body.replace('26,000 원', '')
+    with pytest.raises(ValueError, match='가격표 변경'):
+        obj.scrape()
 
 
 def test_coverage_checks_published_gender_and_keeps_missing_male_alert():
