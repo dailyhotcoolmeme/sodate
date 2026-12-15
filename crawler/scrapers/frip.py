@@ -210,6 +210,11 @@ query GetProductDetailPageData($id: ID!) {
     product(id: $id) {
       id
       title
+      headerContents {
+        content {
+          thumbnail(width: 500, height: 500, crop: FILL, fetchFormat: AUTO)
+        }
+      }
       contents {
         content
       }
@@ -885,8 +890,12 @@ class FripScraper(BaseScraper):
             region = resolve_region(region_phrase=area or None, title=title,
                                     body=description_text or None)
             thumbnails: list[str] = []
-            for hc in node.get('headerContents') or []:
-                thumb = (hc.get('content') or {}).get('thumbnail')
+            # 목록에서 빠져 기존 상품 ID로 다시 조회한 경우도 같은 상품의 대표 이미지를 쓴다.
+            headers = node.get('headerContents') or []
+            if detail and str(detail.get('id')) == product_id:
+                headers = headers + (detail.get('headerContents') or [])
+            for hc in headers:
+                thumb = ((hc or {}).get('content') or {}).get('thumbnail')
                 if thumb:
                     thumbnails.append(thumb)
                     break

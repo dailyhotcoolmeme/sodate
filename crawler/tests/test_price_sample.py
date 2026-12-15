@@ -90,6 +90,34 @@ def test_frip_target_price_skips_other_schedule_options():
     assert s._fetch_select_items.call_count == 2
 
 
+def test_frip_recheck_uses_only_matching_product_thumbnail():
+    from scrapers.frip import MEETING_CATEGORY_ID
+    s = FripScraper.__new__(FripScraper)
+    s.logger = MagicMock()
+    tomorrow = datetime.now(timezone.utc) + timedelta(days=2)
+    s._fetch_schedules_multi = MagicMock(return_value=[
+        dict(id='target', startedAt=tomorrow.timestamp()*1000)])
+    s._fetch_select_items = MagicMock(return_value=[])
+    s._parse_gender_items = MagicMock(return_value=(49000, 39000, None, None, None, None))
+    detail = {'id': 123, 'title': '로테이션 소개팅', 'headerContents': [
+        None, {'content': {'thumbnail': 'https://example.com/detail.jpg'}}]}
+    s._fetch_detail = MagicMock(return_value=detail)
+    node = {'id': '123', '_category': MEETING_CATEGORY_ID, 'headerContents': []}
+
+    def images():
+        event, = s._product_to_events(node, MagicMock())
+        return event.thumbnail_urls
+
+    assert images() == ['https://example.com/detail.jpg']
+    node['headerContents'] = [{'content': {'thumbnail': 'https://example.com/list.jpg'}}]
+    assert images() == ['https://example.com/list.jpg']
+    node['headerContents'] = []
+    detail['id'] = '999'
+    assert not images()
+    s._fetch_detail.return_value = None
+    assert not images()
+
+
 def test_audit_caps_heavy_vendor_requests_before_scraping_and_reports_missing_samples():
     rows = [dict(id=str(n), source_url=f'{FRIP_BASE}/products/{n}#evt=202611141400',
                  price_male=100, price_female=50) for n in range(400)]
