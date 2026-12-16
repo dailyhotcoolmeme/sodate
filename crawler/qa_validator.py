@@ -43,7 +43,7 @@ def parse_dt(raw: str) -> datetime:
 def fetch_active_events() -> list[dict]:
     r = httpx.get(
         f'{SUPABASE_URL}/rest/v1/events',
-        params={'select': 'id,title,event_date,source_url,company_id,is_active', 'is_active': 'eq.true'},
+        params={'select': 'id,title,event_date,source_url,company_id,is_active,event_type', 'is_active': 'eq.true'},
         headers=HEADERS, timeout=15
     )
     return r.json() if r.status_code == 200 else []
@@ -119,6 +119,27 @@ def check_url_accessible(url: str) -> tuple[bool, int]:
         return False, 0
 
 
+def confirmed_early_socialing(event: dict, date: datetime) -> bool:
+    """문토의 이른 산행·봉사 등은 공식 상세의 절대 시각이 같은 경우만 인정."""
+    if event.get('event_type') != 'socialing':
+        return False
+    match = re.fullmatch(r'https://www\.munto\.kr/ko/socialing\?id=(\d+)', event.get('source_url') or '')
+    if not match:
+        return False
+    from scrapers.munto import MUNTO_API_BASE
+    try:
+        response = httpx.get(f'{MUNTO_API_BASE}/socialing/{match[1]}', timeout=URL_TIMEOUT)
+        if response.status_code != 200:
+            return False
+        detail = response.json()
+        if not isinstance(detail, dict) or not isinstance(detail.get('startDate'), str):
+            return False
+        original = parse_dt(detail['startDate'])
+        return original.tzinfo is not None and original == date
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
 def run_qa() -> int:
     """QA 실행. 오류 건수 반환 (0이면 정상)."""
     print('=' * 60)
@@ -163,7 +184,8 @@ def run_qa() -> int:
             continue
 
         # 비정상 시간대
-        if not (MIN_HOUR_KST <= dt_kst.hour <= MAX_HOUR_KST):
+        if (not MIN_HOUR_KST <= dt_kst.hour <= MAX_HOUR_KST
+                and not confirmed_early_socialing(e, dt_kst)):
             issues.append({
                 'level': 'ERROR', 'company': cname,
                 'msg': f'비정상 시간 {dt_kst.strftime("%m/%d %H:%M")} KST | {title[:40]}'
