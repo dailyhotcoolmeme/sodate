@@ -455,3 +455,81 @@ def test_replay_keeps_all_existing_and_unconfirmed_rows_without_cleanup(monkeypa
     monkeypatch.setattr('scrapers.yeonsoop.YeonsoopScraper', lambda: s)
     assert replay_existing_collection()['status']=='success'
     assert __import__('os').environ['YEONSOOP_REUSE_LAST_RUN']=='1'
+
+
+def test_table_requires_matching_profile_date_time_station_and_distinct_urls():
+    s = scraper()
+    date, post, _ = source()
+    day = date.strftime('%m.%d')
+    s._get_profile_bio = lambda: f'💚{date:%m/%d} 12:30PM 홍대💚\n💚{date:%m/%d} 4:30PM 홍대💚'
+    rows = [(day, '12:30', '홍대', '', '20대회차'), (day, '4:30', '홍대', '', '여93~98년생남91~96년생'),
+            (day, '4:30', '언주역', '', ''), (day, '2:00', '홍대', '', ''), (day, None, '홍대', '', '')]
+    events = s._schedule_events(post, rows)
+    assert s._schedule_incomplete
+    assert [e['event_date'].hour for e in events] == [12, 16]
+    assert len({e['source_url'] for e in events}) == 2
+    assert events[0]['age_male'] == events[0]['age_female'] == '20대'
+    assert events[1]['age_male'] == f'{date.year-1996}~{date.year-1991}세'
+    assert s._schedule_events(post, rows[:1] * 2) == []
+    for invalid in ('', f'{date:%m/%d} 4:30 홍대', f'{date:%m/%d} 4:30PM 홍대 (마감)',
+                    f'{date:%m/%d} 4:30PM 홍대\n{date:%m/%d} 4:30AM 홍대'):
+        s._get_profile_bio = lambda: invalid
+        assert s._schedule_events(post, rows) == []
+
+
+def test_table_only_closes_unique_existing_same_day_with_both_markers():
+    s = scraper()
+    date, post, _ = source()
+    row = dict(source_url='original', title='언주역 로테이션 소개팅', event_date=date.isoformat(),
+               event_type='dating', location_region='언주역', is_active=True, verified=False)
+    s._poster_existing_rows = [row]
+    stamp = (date.strftime('%m.%d'), '1:30', '언주역', '마감', '')
+    s._get_profile_bio = lambda: f'🖤{date:%m/%d} (마감)🖤'
+    event, = s._schedule_events(post, [stamp])
+    assert event['is_closed'] and event['source_url'] == 'original'
+    assert event['event_date'] == date.replace(tzinfo=None)
+    for bad in ('', None, '여성마감'):
+        assert not s._schedule_events(post, [(*stamp[:3], bad, '')])
+    for protected in ([], [row, row], [dict(row, verified=True)], [dict(row, location_region='홍대')],
+                      [dict(row, event_date=(date + timedelta(hours=1)).isoformat())]):
+        s._poster_existing_rows = protected
+        assert not s._schedule_events(post, [stamp])
+    s._poster_existing_rows = [row]
+    s._get_profile_bio = lambda: f'{date:%m/%d} 1:30PM 언주'
+    assert not s._schedule_events(post, [stamp])
+
+
+def test_table_preserves_closed_prior_entry_and_no_partial_cleanup():
+    s = scraper()
+    date, post, _ = source()
+    old = dict(source_url='old', title='홍대 로테이션 소개팅', event_date=date.isoformat(),
+               location_region='홍대', event_type='dating', is_active=True, is_closed=True,
+               age_male='기존 조건', verified=False)
+    s.get_company_id = lambda: 'company'
+    s._select_all = lambda *args, **kwargs: [old]
+    s._fetch_posts = lambda: [post]
+    s._get_profile_bio = lambda: f'{date:%m/%d} 1:30PM 홍대'
+    with patch('scrapers.yeonsoop.PosterOCR') as reader:
+        reader.return_value.read.side_effect = [('로테이션 소개팅 일정',) * 2,
+            [(date.strftime('%m.%d'), '1:30', '홍대', '', '20대회차'), (None, None, None, None, None)]]
+        event, = s.scrape()
+    assert event.source_url == 'old' and event.is_closed and event.age_male == '기존 조건'
+    assert s.partial_reason and s.cleanup_skip_reason and not s.DELETE_STALE
+
+
+def test_schedule_ocr_keeps_columns_in_one_band_and_rejects_disagreement():
+    from PIL import Image, ImageDraw
+    img = Image.new('L', (1088, 1352), 30)
+    draw = ImageDraw.Draw(img)
+    for y in (400, 520):
+        draw.rectangle((90, y-53, 998, y+53), fill=245)
+        for x in (120, 330, 465, 820):
+            draw.rectangle((x, y-6, x+12, y+6), fill=40)
+    ocr = PosterOCR()
+    with patch.object(ocr, '_read_pair', side_effect=[
+        ('12.20', '12.20'), ('1:30', '4:30'), ('홍대', '홍대'), ('20대 회차', '20대회차'),
+        ('12.27', '12.27'), ('4:30', '4:30'), ('언주역', '언주역'), ('20대회차', '20대회차'),
+    ]):
+        assert ocr._schedule_rows(img) == (
+            ('12.20', None, '홍대', '', '20대회차'), ('12.27', '4:30', '언주역', '', '20대회차'))
+    assert not ocr._schedule_rows(Image.new('L', (1088, 1352), 255))

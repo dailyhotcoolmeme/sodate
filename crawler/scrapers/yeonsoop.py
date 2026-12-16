@@ -31,7 +31,7 @@
 
 같은 회차를 여러 번 올린다(8/21 파티는 8/10·8/16 두 번). 신청 링크는 회차마다
 있기도 없기도 해서(9/5 회차는 "프로필 링크 클릭"이 전부) 중복 방지 키로 못 쓴다.
-게시물 주소는 회차당 유일하고 영원히 안 바뀌므로, **같은 회차를 알린 게시물 중
+일정표는 원본 URL에 회차별 fragment를 붙이고, **같은 회차를 알린 게시물 중
 가장 먼저 올라온 것**을 대표로 골라 그 주소를 쓴다. 나중에 재공지가 올라와도
 대표가 안 바뀌어 중복 행이 안 생긴다.
 """
@@ -443,12 +443,87 @@ class YeonsoopScraper(BaseScraper):
                 ))
         return matches[0] if len(matches) == 1 else None
 
+    def _schedule_events(self, post, rows):
+        """공식 표의 같은 행과 프로필이 일치해야 한다. 표의 4:30만으로 오후를 추측하지 않는다."""
+        bio = self._get_profile_bio()
+        posted = datetime.fromisoformat(post['timestamp'].replace('Z', '+00:00')).astimezone(KST).replace(tzinfo=None)
+        code = post['shortCode']
+        out = []
+        for day, clock, place, stamp, ages in rows:
+            if sum(r[:3] == (day, clock, place) for r in rows) != 1:
+                continue
+            if not (re.fullmatch(r'\d{1,2}\.\d{1,2}', day or '') and
+                    re.fullmatch(r'(?:[1-9]|1[012]):[0-5]\d', clock or '') and
+                    re.fullmatch(r'[가-힣]{2,8}', place or '')):
+                continue
+            raw = self._parse_datetime(f'{day} {clock}', posted)
+            if not raw or raw.date() < posted.date():
+                continue
+            region = place.removesuffix('역')
+            lines = [line.strip(' 💚🖤') for line in bio.splitlines()
+                     if (md := _MD_SLASH.search(line)) and tuple(map(int, md.groups())) == (raw.month, raw.day)]
+            if stamp == '마감':
+                # 일자 전체 마감 공지와 표의 마감 도장이 일치한 단일 기존 회차만.
+                if sum(r[0] == day for r in rows) != 1:
+                    continue
+                if len(lines) != 1 or not re.fullmatch(r'\d{1,2}/\d{1,2}\s*\(마감\)', lines[0]):
+                    continue
+                old = [(r, datetime.fromisoformat(r['event_date'].replace('Z', '+00:00')).astimezone(KST).replace(tzinfo=None))
+                       for r in self._poster_existing_rows if r.get('is_active') and r['event_type'] == 'dating']
+                same_day = [(r, d) for r, d in old if d.date() == raw.date()]
+                if len(same_day) != 1:
+                    continue
+                row, date = same_day[0]
+                if (row.get('verified') or row['location_region'].removesuffix('역') != region
+                        or date.hour % 12 != raw.hour % 12 or date.minute != raw.minute
+                        or not is_within_one_month(date)):
+                    continue
+                out.append(dict(title=row['title'], source_url=row['source_url'], location_region=row['location_region'],
+                                event_date=date, event_type='dating', posted_at=posted, _poster=True,
+                                is_closed=True, _confirmed_close=True))
+                continue
+            if stamp != '' or any('마감' in line for line in lines):
+                continue
+            clocks = [line for line in lines if re.fullmatch(
+                rf'\d{{1,2}}/\d{{1,2}}\s+{re.escape(clock)}\s*(?:AM|PM)\s+[가-힣]+', line, re.I)]
+            if len(clocks) != 1 or clocks[0].split()[-1].removesuffix('역') != region:
+                continue
+            date = self._parse_datetime(clocks[0], posted)
+            if not date or not is_within_one_month(date):
+                continue
+            age = {}
+            if ages == '20대회차':
+                age = dict(age_male='20대', age_female='20대', age_range_min=20, age_range_max=29)
+            elif pair := re.fullmatch(r'여(\d\d~\d\d년생)남(\d\d~\d\d년생)', ages or ''):
+                age = self._caption_birth_ages(f'남성 {pair[2]}, 여성 {pair[1]}', date.year)
+            # 같은 게시물의 복수 회차를 구분한다. 기존 회차는 아래에서 원래 URL로 연결한다.
+            slot = f'{date:%Y%m%d%H%M}-{region}'
+            out.append(dict(title=f'{place} 로테이션 소개팅', location_region=place, location_detail=place,
+                            source_url=f'https://www.instagram.com/p/{code}/#evt={slot}',
+                            external_id=f'{code}-{slot}', event_date=date, event_type='dating',
+                            posted_at=posted, _poster=True, _schedule=True, **age))
+        if len(out) < len(rows):
+            self._schedule_incomplete = True
+        return out
+
     def _parse_posters(self, post: dict, reader: PosterOCR) -> list[dict]:
         out = []
         urls = post.get('images') or ([post['displayUrl']] if post.get('displayUrl') else [])
         for url in dict.fromkeys(urls[:8]):
             try:
                 texts = reader.read(url)
+                if (post.get('ownerUsername') == HANDLE and len(texts) == 2
+                        and all('로테이션소개팅일정' in ''.join(t.split()) for t in texts)):
+                    try:
+                        rows = reader.read(url, layout='schedule')
+                    except Exception:
+                        self._schedule_incomplete = True
+                        raise
+                    if rows:
+                        out.extend(self._schedule_events(post, rows))
+                    else:
+                        self._schedule_incomplete = True
+                    continue
                 original_texts = texts
                 if existing := self._reconfirm_existing_poster(post, texts):
                     self.logger.info('같은 원본 기존 회차 재확인: %s %s %s',
@@ -626,6 +701,7 @@ class YeonsoopScraper(BaseScraper):
             return []
 
     def scrape(self) -> list[EventModel]:
+        self._schedule_incomplete = False
         self.partial_reason = None
         self.__dict__.pop('_cached_profile_bio', None)
         posts = self._fetch_posts()
@@ -663,7 +739,9 @@ class YeonsoopScraper(BaseScraper):
         by_key: dict[tuple, dict] = {}
         for p in parsed:
             key = (p['event_type'], p['event_date'], p['location_region'].removesuffix('역'))
-            if (key not in by_key or p['posted_at'] < by_key[key]['posted_at']
+            if key in by_key and by_key[key].get('_confirmed_close'):
+                continue
+            if (p.get('_confirmed_close') or key not in by_key or p['posted_at'] < by_key[key]['posted_at']
                 or (p['source_url'] == by_key[key]['source_url']
                     and by_key[key].get('price_male') is None and p.get('price_male') is not None)):
                 by_key[key] = p
@@ -676,6 +754,8 @@ class YeonsoopScraper(BaseScraper):
         for p in by_key.values():
             p.pop('posted_at')
             caption_age_fields = p.pop('_caption_age_fields', ())
+            schedule = p.pop('_schedule', False)
+            confirmed_close = p.pop('_confirmed_close', False)
             if p.pop('_poster', False):
                 matches = [row for row in image_rows
                            if row['source_url'] == p['source_url'] or (
@@ -687,9 +767,19 @@ class YeonsoopScraper(BaseScraper):
                     continue
                 if matches:
                     old = matches[0]
+                    if (schedule or confirmed_close) and (old.get('verified') or not old.get('is_active')
+                            or old['event_type'] != p['event_type']
+                            or (old.get('location_region') or '').removesuffix('역') != p['location_region'].removesuffix('역')
+                            or datetime.fromisoformat(old['event_date'].replace('Z', '+00:00')).astimezone(KST).replace(tzinfo=None) != p['event_date']):
+                        continue
                     p['source_url'] = old['source_url']
+                    fill_age = schedule and not any(old.get(k) for k in ('age_male', 'age_female', 'age_range_min', 'age_range_max'))
                     for field in ('external_id', 'title', 'description', 'location_detail', 'age_range_min',
                                   'age_range_max', 'age_male', 'age_female', 'is_closed'):
+                        if confirmed_close and field == 'is_closed':
+                            continue
+                        if fill_age and field.startswith('age_') and p.get(field):
+                            continue
                         if field in old and field not in caption_age_fields:
                             p[field] = old[field]
             events.append(EventModel(thumbnail_urls=[PROFILE_IMAGE], **p))
@@ -706,6 +796,8 @@ class YeonsoopScraper(BaseScraper):
                        and row['source_url'] not in confirmed_urls
                        and datetime.fromisoformat(row['event_date'].replace('Z', '+00:00'))
                            .astimezone(KST).replace(tzinfo=None) >= now]
+        if self._schedule_incomplete:
+            self.partial_reason = '연숲 일정표 중 공식 프로필과 교차 확인되지 않은 행 보류'
         if unconfirmed:
             self.partial_reason = (f'일부 일정만 확인됨 — {len(events)}건 처리, '
                                    f'모집 중인 기존 {len(unconfirmed)}건 미확인; 기존 일정·이미지 보존')
