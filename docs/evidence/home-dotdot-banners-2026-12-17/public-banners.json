@@ -1,0 +1,26 @@
+[
+  {
+    "id": "993e09dc-73bd-42a7-90b6-3e83b32f04b2",
+    "menu": "board",
+    "image_url": "https://sodate-admin.pages.dev/media/promo/toolshere-banner-anim-v3.webp",
+    "target_type": "url",
+    "target_value": "https://toolshere.app/ko",
+    "sort_order": 0
+  },
+  {
+    "id": "5d499696-d922-43bf-8077-eefbb0d00416",
+    "menu": "board",
+    "image_url": "https://sodate-admin.pages.dev/media/promo-banner/49e02ce7-49c7-4fa2-bd9f-464a324732f6.png",
+    "target_type": "url",
+    "target_value": "https://dotdot.today/#compat",
+    "sort_order": 1
+  },
+  {
+    "id": "658933a2-1738-4168-bc89-bff6c0a05d16",
+    "menu": "dating",
+    "image_url": "https://sodate-admin.pages.dev/media/promo-banner/8d249e92-a503-4f18-bdff-80699587a6e2.png",
+    "target_type": "url",
+    "target_value": "https://dotdot.today/#friends/match",
+    "sort_order": 0
+  }
+]
