@@ -26,3 +26,10 @@
 - ios: runtime `1.3.0-moit2`, update `01a281c4-5fac-7ee3-bf91-29aeade80776`.
 
 - 오너 후속 지시로 점점 두 배너의 연결을 모두 사이트 홈 `https://dotdot.today/`으로 변경했고 앱 공개 API 재조회로 확인했다. 이미지·순서·자동 전환은 유지한다.
+
+## 홈 연결 변경 후 오너 요청 OTA 재게시
+
+- 두 점점 배너가 공개 API에서도 사이트 홈으로 연결되는 것을 다시 확인했다.
+- 새 production OTA 게시 및 Android/iOS manifest·원격 번들 SHA-256·로컬 export 일치 확인 완료.
+- android: `01a281cb-8ba5-7f5e-b6df-05ad68974df4`.
+- ios: `01a281cb-8ba5-7647-ae82-845b0e4e84d9`.

@@ -1,0 +1,30 @@
+[
+  {
+    "platform": "android",
+    "http": 200,
+    "update_id": "01a281cb-8ba5-7f5e-b6df-05ad68974df4",
+    "published_id_matches": true,
+    "runtime": "1.3.0-moit3",
+    "bundle_hash_verified": true,
+    "local_export_matches": true,
+    "history_code_present": true,
+    "ui_correction_verified": true,
+    "carousel_loop_present": true,
+    "popup_coverage_markers": true,
+    "fonts_verified": true
+  },
+  {
+    "platform": "ios",
+    "http": 200,
+    "update_id": "01a281cb-8ba5-7647-ae82-845b0e4e84d9",
+    "published_id_matches": true,
+    "runtime": "1.3.0-moit2",
+    "bundle_hash_verified": true,
+    "local_export_matches": true,
+    "history_code_present": true,
+    "ui_correction_verified": true,
+    "carousel_loop_present": true,
+    "popup_coverage_markers": true,
+    "fonts_verified": true
+  }
+]
