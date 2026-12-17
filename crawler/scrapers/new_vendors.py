@@ -589,17 +589,27 @@ class EumSalonScraper(PublicSchedulesScraper):
         ages = _numeric_ages(age, self.now.year)
         low, high = map(int, ages.split('~'))
         # 대기/마감임박은 마감으로 세지 않으며 남은 인원은 추정하지 않는다.
-        statuses = re.search(r'남성 *([가-힣]+) *, *여성 *([가-힣]+)', line)
-        if not statuses or any(x not in ('대기가능', '임시대기', '모집중', '마감임박', '마감') for x in statuses.groups()):
+        statuses = re.search(r'남성\s*([^,]+),\s*여성\s*(.+)$', line)
+        if not statuses:
             raise ValueError('신청 상태 확인 필요')
-        waits = [f'{gender} {label}' for gender, label in zip(('남성', '여성'), statuses.groups()) if '대기' in label]
+        labels = tuple(x.strip() for x in statuses.groups())
+        seats = []
+        for label in labels:
+            remaining = re.fullmatch(r'(\d+)\s*자리', label)
+            if remaining:
+                seats.append(int(remaining[1]))
+            elif label in ('대기가능', '임시대기', '모집중', '마감임박', '마감'):
+                seats.append(0 if label == '마감' else None)
+            else:
+                raise ValueError('신청 상태 확인 필요')
+        waits = [f'{gender} {label}' for gender, label in zip(('남성', '여성'), labels) if '대기' in label]
         suffix = ' · ' + ', '.join(waits) if waits else ''
         return EventModel(title=f'[이음살롱] 가산 크리스천 로테이션 소개팅 · {ages}세{suffix}',
             age_range_min=low, age_range_max=high,
             event_date=date, source_url=link, location_region='가산', thumbnail_urls=images,
-            age_male=ages, age_female=ages, seats_left_male=0 if statuses[1] == '마감' else None,
-            seats_left_female=0 if statuses[2] == '마감' else None,
-            is_closed=statuses.groups() == ('마감', '마감'))
+            age_male=ages, age_female=ages, seats_left_male=seats[0],
+            seats_left_female=seats[1],
+            is_closed=seats == [0, 0])
 
 
 class DaehakRotationScraper(PublicSchedulesScraper):
