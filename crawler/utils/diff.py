@@ -13,6 +13,7 @@
 - ⚠️ None(정보 없음)과 0(마감/0원)은 **다르게** 취급한다 — 의미가 다르다.
 """
 from typing import Any
+from datetime import datetime
 
 
 def differs(old: Any, new: Any) -> bool:
@@ -44,6 +45,16 @@ def changed_fields(current: dict, incoming: dict) -> dict:
     """
     out = {}
     for k, v in incoming.items():
+        # Postgres는 timestamptz를 UTC로 돌려준다. 동일 회차의 +09:00 원본과
+        # +00:00 저장값은 같은 시각이며 실제 날짜·시각이 바뀔 때만 기록한다.
+        if k == 'event_date' and isinstance(current.get(k), str) and isinstance(v, str):
+            try:
+                old_date = datetime.fromisoformat(current[k].replace('Z', '+00:00'))
+                new_date = datetime.fromisoformat(v.replace('Z', '+00:00'))
+                if old_date.tzinfo is not None and new_date.tzinfo is not None and old_date == new_date:
+                    continue
+            except ValueError:
+                pass
         if differs(current.get(k), v):
             out[k] = v
     return out
