@@ -69,6 +69,7 @@ export default function BannerCarousel({ menu }: { menu: BannerMenu }) {
   const scrollRef = useRef<ScrollView>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const focusedRef = useRef(true)
+  const pageIndexRef = useRef(0)
 
   const width = Dimensions.get('window').width - SIDE * 2
   const height = width / ASPECT
@@ -87,23 +88,18 @@ export default function BannerCarousel({ menu }: { menu: BannerMenu }) {
 
   const count = banners.length
 
-  const goTo = useCallback((next: number) => {
-    if (count < 2) return
-    const i = ((next % count) + count) % count
-    scrollRef.current?.scrollTo({ x: i * width, animated: true })
-    setIndex(i)
-  }, [count, width])
-
   const startTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current)
     if (count < 2) return
     timerRef.current = setInterval(() => {
       if (!focusedRef.current) return
-      setIndex((cur) => {
-        const next = (cur + 1) % count
-        scrollRef.current?.scrollTo({ x: next * width, animated: true })
-        return next
-      })
+      // 마지막 장 뒤에 첫 장의 복사본을 둬서 매번 왼쪽으로 넘긴다.
+      // 복사본에 도착하면 onMomentumEnd에서 같은 그림의 첫 장으로 즉시 복귀한다.
+      if (pageIndexRef.current >= count) return
+      const next = pageIndexRef.current + 1
+      pageIndexRef.current = next
+      scrollRef.current?.scrollTo({ x: next * width, animated: true })
+      setIndex(next % count)
     }, AUTO_MS)
   }, [count, width])
 
@@ -130,8 +126,10 @@ export default function BannerCarousel({ menu }: { menu: BannerMenu }) {
   }, [index, banners, menu])
 
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = Math.round(e.nativeEvent.contentOffset.x / width)
-    setIndex(i)
+    const page = Math.max(0, Math.min(count, Math.round(e.nativeEvent.contentOffset.x / width)))
+    pageIndexRef.current = page === count ? 0 : page
+    setIndex(pageIndexRef.current)
+    if (page === count) scrollRef.current?.scrollTo({ x: 0, animated: false })
     startTimer()   // 손으로 넘겼으면 5초를 처음부터 다시 센다
   }
 
@@ -190,6 +188,7 @@ export default function BannerCarousel({ menu }: { menu: BannerMenu }) {
   return (
     <View style={styles.wrap}>
       <ScrollView
+        testID="banner-carousel"
         ref={scrollRef}
         horizontal
         pagingEnabled
@@ -198,9 +197,9 @@ export default function BannerCarousel({ menu }: { menu: BannerMenu }) {
         // 손을 대는 순간 자동 넘김이 끼어들지 않게(스크롤 중 scrollTo 가 겹치면 튄다)
         onScrollBeginDrag={() => { if (timerRef.current) clearInterval(timerRef.current) }}
       >
-        {banners.map((b) => (
+        {[...banners, banners[0]].map((b, pageIndex) => (
           <TouchableOpacity
-            key={b.id}
+            key={`${b.id}-${pageIndex}`}
             style={styles.page}
             activeOpacity={b.target_type === 'none' ? 1 : 0.9}
             disabled={b.target_type === 'none'}
