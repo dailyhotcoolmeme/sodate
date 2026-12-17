@@ -1,5 +1,5 @@
 import React from 'react'
-import { Animated, Keyboard, Text, View, StyleSheet } from 'react-native'
+import { Animated, Keyboard, Platform, Text, View, StyleSheet } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import BottomSheetFrame from '../components/BottomSheetFrame'
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAvoidingView: require('react-native').View, KeyboardController: { dismiss: jest.fn(async () => {}) } }))
@@ -35,6 +35,35 @@ it('keeps the backdrop and touch blocker outside the height-changing keyboard fr
   expect(StyleSheet.flatten(root.props.style).height).toBeUndefined()
   fireEvent.press(screen.getByLabelText('팝업 바깥 영역 닫기'))
   expect(screen.close).toHaveBeenCalledTimes(1)
+})
+
+it('releases Android keyboard height after dismissing the keyboard', () => {
+  const originalOS = Platform.OS
+  Platform.OS = 'android'
+  const events: Record<string, () => void> = {}
+  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false)
+  const subscribe = Keyboard.addListener.bind(Keyboard)
+  jest.spyOn(Keyboard, 'addListener').mockImplementation((name: any, callback: any) => {
+    events[name] = callback
+    return subscribe(name, callback)
+  })
+  const screen = setup(100)
+  expect(screen.getByTestId('sheet-keyboard-frame').props.enabled).toBe(false)
+  act(() => events.keyboardDidShow())
+  expect(screen.getByTestId('sheet-keyboard-frame').props.enabled).toBe(true)
+  act(() => events.keyboardDidHide())
+  expect(screen.getByTestId('sheet-keyboard-frame').props.enabled).toBe(false)
+  expect(StyleSheet.flatten(screen.getByTestId('sheet-keyboard-frame').props.style).flex).toBe(1)
+  Platform.OS = originalOS
+})
+
+it('detects a keyboard already open when an Android input sheet mounts', () => {
+  const originalOS = Platform.OS
+  Platform.OS = 'android'
+  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+  const screen = setup(100)
+  expect(screen.getByTestId('sheet-keyboard-frame').props.enabled).toBe(true)
+  Platform.OS = originalOS
 })
 it('collapses before closing and can expand again without losing the content', () => {
   const screen = setup(650)

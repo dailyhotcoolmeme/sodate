@@ -18,7 +18,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
   const [viewport, setViewport] = useState(window.height)
   const [measure, setMeasure] = useState({ header: 0, content: 0, footer: 0 })
   const [detent, setDetent] = useState<SheetDetent>('expanded')
-  const [keyboard, setKeyboard] = useState(false)
+  const [keyboard, setKeyboard] = useState(() => Keyboard.isVisible())
   const [closingUI, setClosingUI] = useState(false)
   const [draggingUI, setDraggingUI] = useState(false)
   const position = useRef(new Animated.Value(0)).current
@@ -163,7 +163,7 @@ export default function BottomSheetFrame({ title, onClose, children, footer, hea
   return <View testID="sheet-overlay" style={s.overlay}
     accessibilityViewIsModal onAccessibilityEscape={close}>
     <Pressable accessibilityRole="button" accessibilityLabel={backdropLabel} style={StyleSheet.absoluteFill} onPress={close} disabled={busy || closingUI} />
-    <KeyboardAvoidingView testID="sheet-keyboard-frame" enabled={avoidKeyboard} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.keyboardFrame}
+    <KeyboardAvoidingView testID="sheet-keyboard-frame" enabled={avoidKeyboard && (Platform.OS !== 'android' || keyboard)} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.keyboardFrame}
     onLayout={e => { if (e.nativeEvent.layout.height > 0) setViewport(e.nativeEvent.layout.height) }}
     pointerEvents="box-none">
     <Animated.View {...pan.panHandlers} testID="bottom-sheet" pointerEvents={underlayHidden || closingUI ? 'none' : 'auto'}

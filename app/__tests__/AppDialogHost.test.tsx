@@ -1,5 +1,5 @@
 import React from 'react'
-import { Modal, Platform, Text, StyleSheet } from 'react-native'
+import { Keyboard, Modal, Platform, Text, StyleSheet } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 import AppDialogHost from '../components/AppDialogHost'
 import AppPopup from '../components/AppPopup'
@@ -10,6 +10,14 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@/hooks/useColors', () => ({ useColors: () => ({ primary: '#EA6491', surface: '#fff', error: '#f44', textSecondary: '#666' }) }))
 jest.mock('../components/AppSpinner', () => () => null)
 beforeEach(() => { Platform.OS = 'android'; useAppAlertStore.setState({ current: null, queue: [], dismissId: 0, rootBlockers: 0 }) })
+it('keeps the terms confirmation at the bottom even while the composer keyboard is closing', () => {
+  const keyboard = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+  const screen = render(<AppDialogHost />)
+  act(() => AppAlert.alert('게시물 이용약관', '안내', [{ text: '동의하고 게시' }]))
+  expect(screen.getByTestId('sheet-keyboard-frame').props.enabled).toBe(false)
+  expect(StyleSheet.flatten(screen.getByTestId('sheet-overlay').props.style).flex).toBe(1)
+  keyboard.mockRestore()
+})
 it.each(['android', 'ios'])('covers the entire screen for alerts and form popups on %s', (platform) => {
   Platform.OS = platform as typeof Platform.OS
   const screen = render(<AppDialogHost />)

@@ -34,7 +34,7 @@ export default function AppDialogHost({ host = 'root', inline = false, active = 
   useEffect(() => { if (request && dismissId) cancel() }, [dismissId])
   if (!request) return null
   const actions = request.buttons.filter(b => b.style !== 'cancel')
-  const frame = <BottomSheetFrame scroll avoidKeyboard={!inline} title={request.title || '알림'} onClose={cancel}
+  const frame = <BottomSheetFrame scroll avoidKeyboard={false} title={request.title || '알림'} onClose={cancel}
     cancelText="닫기"
     footer={actions.length ? <View style={s.actions}>{actions.map((button, index) => <TouchableOpacity key={index} accessibilityRole="button"
       onPress={() => close(button.onPress)} style={button.variant === 'link' ? s.link : [s.button, { backgroundColor: button.style === 'destructive' ? colors.error : colors.primary }]}>
