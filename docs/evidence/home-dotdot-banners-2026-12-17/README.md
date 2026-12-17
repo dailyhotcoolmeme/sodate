@@ -4,8 +4,8 @@
 - 손금 프로젝트 에이전트가 제작한 1110×276 원본 PNG 두 장을 그대로 R2에 업로드했다. 공개 파일을 다시 다운로드해 원본 SHA-256 일치를 확인했다.
 - 기존 관리자 `banners` 저장 경로에 새 행 두 개를 추가했다. 만료된 홈 업체 배너와 툴스히어 원본 행은 변경하지 않았다. 메뉴별 활성 설정도 기존대로 유지했다.
 - 앱과 같은 anon 공개 API에서 홈 한 장, 커뮤니티 두 장을 확인했다. 주소와 순서는 `public-banners.json` 참조.
-- 홈: https://dotdot.today/#friends/match
-- 커뮤니티 점점: https://dotdot.today/#compat
+- 홈: https://dotdot.today/
+- 커뮤니티 점점: https://dotdot.today/
 - 커뮤니티 툴스히어: https://toolshere.app/ko
 
 ## 자동 전환
@@ -24,3 +24,5 @@
 - production OTA 게시 완료. 양 플랫폼 endpoint HTTP 200, 게시된 ID·원격 번들 해시·로컬 export 일치 및 carousel 코드 포함 확인.
 - android: runtime `1.3.0-moit3`, update `01a281c4-5fac-799e-aa77-0407cc9f1669`.
 - ios: runtime `1.3.0-moit2`, update `01a281c4-5fac-7ee3-bf91-29aeade80776`.
+
+- 오너 후속 지시로 점점 두 배너의 연결을 모두 사이트 홈 `https://dotdot.today/`으로 변경했고 앱 공개 API 재조회로 확인했다. 이미지·순서·자동 전환은 유지한다.

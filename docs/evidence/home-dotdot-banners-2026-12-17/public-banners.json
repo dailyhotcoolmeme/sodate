@@ -12,7 +12,7 @@
     "menu": "board",
     "image_url": "https://sodate-admin.pages.dev/media/promo-banner/49e02ce7-49c7-4fa2-bd9f-464a324732f6.png",
     "target_type": "url",
-    "target_value": "https://dotdot.today/#compat",
+    "target_value": "https://dotdot.today/",
     "sort_order": 1
   },
   {
@@ -20,7 +20,7 @@
     "menu": "dating",
     "image_url": "https://sodate-admin.pages.dev/media/promo-banner/8d249e92-a503-4f18-bdff-80699587a6e2.png",
     "target_type": "url",
-    "target_value": "https://dotdot.today/#friends/match",
+    "target_value": "https://dotdot.today/",
     "sort_order": 0
   }
 ]
