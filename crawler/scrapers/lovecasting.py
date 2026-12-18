@@ -3,7 +3,7 @@ import re
 import time
 from datetime import datetime
 from typing import Optional
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
@@ -190,8 +190,24 @@ class LovecastingScraper(BaseScraper):
                     hour += 12
                 elif period in ('AM', '오전') and hour == 12:
                     hour = 0
+                # 연말 목록에는 다음 해 1월 회차도 함께 나온다. 같은 월·일의
+                # 공식 게시글 주소에 명시된 연도만 사용하고, 지난 날짜를 임의 이월하지 않는다.
+                years = set()
+                for anchor in card.select('a[href]'):
+                    parsed = urlparse(urljoin(self.BASE_URL, anchor['href']))
+                    if parsed.netloc not in ('lovecasting.co.kr', 'www.lovecasting.co.kr'):
+                        continue
+                    dated = re.match(r'/(\d{4}|\d{2})-(\d{2})-(\d{2})(?:-|/|$)', parsed.path)
+                    if dated and (int(dated[2]), int(dated[3])) == (mo, d):
+                        value = int(dated[1])
+                        years.add(2000 + value if len(dated[1]) == 2 else value)
+                if len(years) > 1:
+                    self.collection_complete = False
+                    self.DELETE_STALE = False
+                    self.partial_reason = '러브캐스팅 같은 회차의 공식 링크 연도가 서로 다름'
+                    continue
                 try:
-                    event_date = datetime(current_year, mo, d, hour, minute)
+                    event_date = datetime(next(iter(years), current_year), mo, d, hour, minute)
                     card_date_line = m.group(0)
                 except ValueError:
                     event_date = None

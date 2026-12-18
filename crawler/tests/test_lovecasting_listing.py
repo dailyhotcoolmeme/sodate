@@ -36,6 +36,28 @@ def test_expired_cards_are_not_rolled_into_next_year():
     assert scraper()._extract_cards_from_soup(BeautifulSoup(html, 'html.parser'), 'category') == []
 
 
+def test_next_year_requires_a_matching_explicit_official_date():
+    now = datetime(2026, 12, 18)
+    html = card(datetime(2027, 1, 9), 7)
+    with patch('scrapers.lovecasting.datetime') as clock:
+        clock.now.return_value = now
+        clock.side_effect = datetime
+        events = scraper()._extract_cards_from_soup(BeautifulSoup(html, 'html.parser'), 'category')
+        assert [e.event_date for e in events] == [datetime(2027, 1, 9, 19)]
+        for bad in [html.replace('27-01-09', '27-01-08'),
+                    html.replace('https://lovecasting.co.kr/', 'https://other.example/')]:
+            assert scraper()._extract_cards_from_soup(BeautifulSoup(bad, 'html.parser'), 'category') == []
+
+
+def test_conflicting_official_years_preserve_existing_schedules():
+    html = card(datetime(2027, 1, 9), 7).replace('</h2>', '</h2><a href="https://lovecasting.co.kr/28-01-09-coffee/">다른 연도</a>')
+    s = scraper()
+    assert s._extract_cards_from_soup(BeautifulSoup(html, 'html.parser'), 'category') == []
+    assert s.collection_complete is False
+    assert s.DELETE_STALE is False
+    assert s.partial_reason
+
+
 def test_static_official_cards_do_not_need_browser():
     response = MagicMock(text=card(datetime.now() + timedelta(days=7), 3))
     with patch('scrapers.lovecasting.httpx.get', return_value=response), \
