@@ -4,6 +4,7 @@ import time
 import httpx
 from datetime import datetime
 from typing import Optional
+from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
@@ -52,6 +53,19 @@ class TwoYeonsiScraper(BaseScraper):
 
     def __init__(self):
         super().__init__('twoyeonsi')
+
+    @classmethod
+    def _official_thumbnail(cls, soup) -> list[str]:
+        """공식 사이트가 대표 이미지로 지정한 로고만 사용한다."""
+        image = soup.select_one('meta[property="og:image"]')
+        if not image or not image.get('content', '').strip():
+            return []
+        url = urljoin(cls.BASE_URL, image['content'].strip())
+        parsed = urlparse(url)
+        if (parsed.scheme != 'https' or parsed.netloc not in ('2yeonsi.com', 'www.2yeonsi.com')
+                or not parsed.path.startswith('/_files/')):
+            return []
+        return [url]
 
     @staticmethod
     def _excluded_session(label, block):
@@ -193,6 +207,7 @@ class TwoYeonsiScraper(BaseScraper):
                     fee_response = httpx.get(self.BASE_URL, timeout=20, follow_redirects=True)
                     fee_response.raise_for_status()
                     fee_soup = BeautifulSoup(fee_response.text, 'html.parser')
+                thumbnails = self._official_thumbnail(fee_soup)
 
                 for i, line in enumerate(lines):
                     date_m = DATE_RE.search(line)
@@ -305,7 +320,7 @@ class TwoYeonsiScraper(BaseScraper):
                             price_female=event_female,
                             gender_ratio='7:7',
                             source_url=source_url,
-                            thumbnail_urls=[],
+                            thumbnail_urls=thumbnails,
                             theme=['일반'],
                             seats_left_male=seats_left_male,
                             seats_left_female=seats_left_female,
