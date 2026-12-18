@@ -1,0 +1,111 @@
+{
+  "twoyeonsi-verification": {
+    "source_verified_rows": 21,
+    "field_mismatches_after_common_storage_normalization": [],
+    "thumbnail_url": "https://sodate-admin.pages.dev/media/thumbs/98426bdfb22e0d9b4d976f6d.webp",
+    "all_previous_ids_preserved": true,
+    "verified_unchanged": true
+  },
+  "lovecasting-verification": {
+    "new": 2,
+    "old_rows_preserved": 3,
+    "old_core_fields_unchanged": true,
+    "deleted": 0,
+    "rows": [
+      {
+        "id": "203596d4-19c8-4b6d-94ea-45571dcd0a47",
+        "source_url": "https://lovecasting.co.kr/27-01-16-%ed%98%b8%ed%94%84/",
+        "event_date": "2027-01-16T10:00:00+00:00",
+        "is_new": true,
+        "app_thumbnail_http": 200,
+        "image_size": [
+          1000,
+          9473
+        ],
+        "official_thumbnail_found": true
+      },
+      {
+        "id": "927bd8df-d95e-473e-b869-c298541c8f31",
+        "source_url": "https://lovecasting.co.kr/26-12-19-%ed%98%b8%ed%94%84/",
+        "event_date": "2026-12-19T10:00:00+00:00",
+        "is_new": false,
+        "app_thumbnail_http": 200,
+        "image_size": [
+          1000,
+          9473
+        ],
+        "official_thumbnail_found": true
+      },
+      {
+        "id": "9c58bad2-c8ce-4b69-a788-def42453c688",
+        "source_url": "https://lovecasting.co.kr/26-12-24-%ed%98%b8%ed%94%84/",
+        "event_date": "2026-12-24T11:00:00+00:00",
+        "is_new": false,
+        "app_thumbnail_http": 200,
+        "image_size": [
+          1000,
+          9473
+        ],
+        "official_thumbnail_found": true
+      },
+      {
+        "id": "b1818af3-22b4-4a92-bad8-ef02e1ddb29a",
+        "source_url": "https://lovecasting.co.kr/27-01-09-%ed%98%b8%ed%94%84/",
+        "event_date": "2027-01-09T10:00:00+00:00",
+        "is_new": true,
+        "app_thumbnail_http": 200,
+        "image_size": [
+          1000,
+          9473
+        ],
+        "official_thumbnail_found": true
+      },
+      {
+        "id": "d010096b-6ced-4acd-a51c-4505831219be",
+        "source_url": "https://lovecasting.co.kr/26-12-31-%ed%98%b8%ed%94%84/",
+        "event_date": "2026-12-31T11:00:00+00:00",
+        "is_new": false,
+        "app_thumbnail_http": 200,
+        "image_size": [
+          1000,
+          9473
+        ],
+        "official_thumbnail_found": true
+      }
+    ]
+  },
+  "lovecasting-age-verification": {
+    "run": 50192952075,
+    "existing_ids_preserved": 5,
+    "changed_rows": 5,
+    "changed_fields": [
+      "age_female",
+      "crawled_at",
+      "updated_at"
+    ],
+    "all_male_age": "35~45",
+    "all_female_age": "33~45",
+    "new": 0,
+    "deleted": 0
+  },
+  "lovecasting-app-verification": {
+    "http": 200,
+    "public_rows": 5,
+    "female_age": "33~45",
+    "male_age": "35~45",
+    "male_price": 50000,
+    "female_price": 20000,
+    "all_active": true,
+    "all_thumbnails_and_tags": true
+  },
+  "tests": {
+    "crawler_suite_passed": 399,
+    "partial_cleanup_and_verified_guards": true
+  },
+  "browser_cleanup": {
+    "created_tabs": 1,
+    "closed_own_tabs": 1,
+    "user_tabs_preserved": true,
+    "native_ax_fallback": true
+  }
+}
