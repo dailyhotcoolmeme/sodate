@@ -1,0 +1,24 @@
+{
+  "admin": {
+    "live_authenticated": true,
+    "remaining_tabs": [
+      "전체 현황",
+      "업체별 성과",
+      "사용자 행동"
+    ],
+    "fortune_tab_absent": true
+  },
+  "home": {
+    "actual_component": true,
+    "data_is_local_fixture": true,
+    "fixture_events": 12,
+    "popup_after_scroll": false,
+    "runtime_errors": []
+  },
+  "my": {
+    "actual_component": true,
+    "fortune_entry_absent": true,
+    "credits_entry_absent": true,
+    "favorites_menu_visible": true
+  }
+}

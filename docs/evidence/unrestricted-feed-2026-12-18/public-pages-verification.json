@@ -1,0 +1,14 @@
+[
+  {
+    "url": "https://moitbiz.com/privacy/",
+    "http": 200,
+    "retirement_notice_verified": true,
+    "obsolete_navigation_removed": true
+  },
+  {
+    "url": "https://moitbiz.com/delete-request",
+    "http": 200,
+    "retirement_notice_verified": true,
+    "obsolete_navigation_removed": true
+  }
+]

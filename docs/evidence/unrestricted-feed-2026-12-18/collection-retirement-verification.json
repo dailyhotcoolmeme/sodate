@@ -1,0 +1,22 @@
+{
+  "fortune_insert_blocked": true,
+  "normal_analytics_insert_allowed": true,
+  "verification_transaction_rolled_back": true,
+  "existing_records_deleted": 0,
+  "policies": [
+    {
+      "policyname": "analytics_anon_insert",
+      "roles": "{anon}",
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "with_check": "true"
+    },
+    {
+      "policyname": "analytics_reject_retired_fortune",
+      "roles": "{anon,authenticated}",
+      "cmd": "INSERT",
+      "permissive": "RESTRICTIVE",
+      "with_check": "(event_type <> 'fortune_view'::text)"
+    }
+  ]
+}
