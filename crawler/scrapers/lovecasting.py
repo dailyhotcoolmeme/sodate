@@ -250,11 +250,11 @@ class LovecastingScraper(BaseScraper):
             age_range_max = None
             full_ctx = card_text
             m_age_male = self.AGE_RANGE_MALE_RE.search(full_ctx)
+            m_age_female = self.AGE_RANGE_FEMALE_RE.search(full_ctx)
             if m_age_male:
                 age_range_min = int(m_age_male.group(1))
                 age_range_max = int(m_age_male.group(2))
             else:
-                m_age_female = self.AGE_RANGE_FEMALE_RE.search(full_ctx)
                 if m_age_female:
                     age_range_min = int(m_age_female.group(1))
                     age_range_max = int(m_age_female.group(2))
@@ -333,8 +333,8 @@ class LovecastingScraper(BaseScraper):
                     seats_left_female=None,
                     age_range_min=age_range_min,
                     age_range_max=age_range_max,
-                    age_male=(f'{age_range_min}~{age_range_max}' if age_range_min is not None and age_range_max is not None else None),
-                    age_female=(f'{age_range_min}~{age_range_max}' if age_range_min is not None and age_range_max is not None else None),
+                    age_male=(f'{int(m_age_male[1])}~{int(m_age_male[2])}' if m_age_male else None),
+                    age_female=(f'{int(m_age_female[1])}~{int(m_age_female[2])}' if m_age_female else None),
                     participant_stats={'total_applicants': total_applicants} if total_applicants else None,
                 ))
             except Exception:

@@ -74,6 +74,20 @@ def test_missing_gender_price_is_preserved_not_borrowed():
     assert s.PRESERVE_MISSING_PRICES
 
 
+def test_each_gender_age_comes_from_its_own_official_text():
+    html = card(datetime.now() + timedelta(days=7), 7).replace('여 35세~45세', '여 33세 ~ 45세')
+    event = scraper()._extract_cards_from_soup(BeautifulSoup(html, 'html.parser'), 'category')[0]
+    assert event.age_male == '35~45'
+    assert event.age_female == '33~45'
+    for gender, expected in [('남', (None, '33~45')), ('여', ('35~45', None))]:
+        soup = BeautifulSoup(html, 'html.parser')
+        for p in soup.find_all('p'):
+            if gender in p.get_text():
+                p.decompose()
+        event = scraper()._extract_cards_from_soup(soup, 'category')[0]
+        assert (event.age_male, event.age_female) == expected
+
+
 def test_unknown_listing_never_uses_invented_time_fallback():
     s = scraper()
     s._parse_listing_page = lambda _: []
