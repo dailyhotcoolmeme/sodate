@@ -48,9 +48,6 @@ export type AnalyticsEventType =
   // 그래야 "몇 번 보이고 몇 번 눌렸나"가 나온다. properties: { banner_id, menu }
   | 'banner_impression'
   | 'banner_click'
-  | 'participation_gate_view'
-  | 'participation_complete'
-  | 'participation_error'
 
 interface AnalyticsPayload {
   event_type: AnalyticsEventType
@@ -82,13 +79,6 @@ async function getDeviceId(): Promise<string> {
   } catch {
     return 'unknown'
   }
-}
-
-/** 연애운 기록도 기존 이용 기록과 동일한 설치·세션 구분을 사용한다. */
-export async function getAnalyticsContext() {
-  const device_id = await getDeviceId()
-  if (device_id === 'unknown') throw new Error('기기 기록을 준비하지 못했습니다.')
-  return { device_id, session_id: SESSION_ID, platform: Platform.OS }
 }
 
 async function flush() {

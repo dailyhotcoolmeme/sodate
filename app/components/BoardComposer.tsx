@@ -8,32 +8,28 @@ import { createPost } from '@/lib/board'
 import { ensureNickname } from '@/lib/reviewIdentity'
 import { getTermsAgreed, setTermsAgreed } from '@/lib/boardIdentity'
 import { threadTitle } from '@/lib/threadPresentation'
-import { fortunePostHeader, withFortunePost, type FortunePostContext } from '@/lib/fortunePost'
 import { setUpdateHold } from '@/lib/appUpdates'
-import { useParticipationStore } from '@/stores/participationStore'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import LoadingOverlay from './LoadingOverlay'
 import EmojiPicker, { insertEmojiAtSelection, type EmojiSelection } from './EmojiPicker'
 
 // Keep an unfinished message across tab switches; write only on an explicit send.
 let retainedDraft = ''
-let fortuneDraft = { key: '', text: '' }
 const INPUT_LINE_HEIGHT = 22
 const INPUT_VERTICAL_PADDING = 9
 const ACTION_SIZE = 36
 // 버튼의 중심을 입력창 마지막 줄의 중심에 맞춘다. 한 줄일 때의 위치도 유지한다.
 const ACTION_BOTTOM_INSET = INPUT_VERTICAL_PADDING + (INPUT_LINE_HEIGHT - ACTION_SIZE) / 2
-export default function BoardComposer({ onSent, autoFocus = false, onFocused, fortuneContext, inline = false, accent, inputColor, onBusyChange, onDraftChange }: {
+export default function BoardComposer({ onSent, autoFocus = false, onFocused, inline = false, accent, inputColor, onBusyChange, onDraftChange }: {
   onSent: (postId?: string) => void; autoFocus?: boolean; onFocused?: () => void
-  fortuneContext?: FortunePostContext; inline?: boolean; accent?: string; inputColor?: string
+  inline?: boolean; accent?: string; inputColor?: string
   onBusyChange?: (busy: boolean) => void; onDraftChange?: (dirty: boolean) => void
 }) {
   const colors = useColors()
   const router = useRouter()
-  const draftKey = fortuneContext ? fortunePostHeader(fortuneContext) : ''
-  const limit = 10000 - draftKey.length
+  const limit = 10000
   const tint = accent || colors.primary
-  const [draft, setDraft] = useState(draftKey ? (fortuneDraft.key === draftKey ? fortuneDraft.text : '') : retainedDraft)
+  const [draft, setDraft] = useState(retainedDraft)
   const [inputHeight, setInputHeight] = useState(40)
   const displayedInputHeight = draft ? inputHeight : 40
   const [sending, setSending] = useState(false)
@@ -43,7 +39,7 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
   const selection = useRef<EmojiSelection | null>(null)
   const selectionToApply = useRef<EmojiSelection | null>(null)
   const sendingRef = useRef(false)
-  const change = (value: string) => { if (draftKey) fortuneDraft = { key: draftKey, text: value }; else retainedDraft = value; draftRef.current = value; setDraft(value) }
+  const change = (value: string) => { retainedDraft = value; draftRef.current = value; setDraft(value) }
   const focused = useRef(false)
   const dirty = useRef(false)
   dirty.current = !!draft.trim() || sending
@@ -94,10 +90,9 @@ export default function BoardComposer({ onSent, autoFocus = false, onFocused, fo
       }
       if (consent) await setTermsAgreed()
       const nickname = await ensureNickname()
-      const result = await createPost({ nickname, title: threadTitle(content), content: fortuneContext ? withFortunePost(content, fortuneContext) : content, tagId: null })
+      const result = await createPost({ nickname, title: threadTitle(content), content, tagId: null })
       if ('error' in result) { Alert.alert('알림', result.error); return }
       if (typeof result.id !== 'string' || !result.id.trim()) { Alert.alert('알림', '등록 결과를 확인하지 못했어요. 다시 확인해주세요.'); return }
-      await useParticipationStore.getState().recordPost(result.id)
       change('')
       selection.current = null
       setEmojiOpen(false)

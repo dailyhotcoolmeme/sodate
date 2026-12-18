@@ -38,12 +38,6 @@ import { warmNativeAdPool, getFeedNativeAdUnitId } from '@/lib/ads'
 import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from '@/lib/eventSearchHistory'
 import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
 import { confirmFavorite } from '@/lib/confirmToggle'
-import { useParticipationGate } from '@/hooks/useParticipationGate'
-import ParticipationPopup from '@/components/ParticipationPopup'
-import { useScrollParticipationPrompt } from '@/hooks/useScrollParticipationPrompt'
-import { FREE_EVENT_COUNT, koreaDay } from '@/lib/participation'
-import FortuneReopenRow from '@/components/FortuneReopenRow'
-import FortuneGateFooter from '@/components/FortuneGateFooter'
 
 type SortOption = { id: FilterState['sortBy']; label: string }
 const SORT_OPTIONS: SortOption[] = [
@@ -70,12 +64,8 @@ export default function HomeScreen() {
   // 지시, 커뮤니티 검색과는 별개). 최근 검색어는 기기에 저장(lib/eventSearchHistory).
   const [search, setSearch] = useState('')
   const [searchModalVisible, setSearchModalVisible] = useState(false)
-  const [fortuneVisible, setFortuneVisible] = useState(false)
   const { events, loading, loadingMore, hasMore, error, refetch, loadMore } = useEvents(search)
   useUpdateHold(loading && events.length === 0)
-  const participation = useParticipationGate()
-  const gateVisible = !participation.loading && participation.locked && (events.length > FREE_EVENT_COUNT || (events.length === FREE_EVENT_COUNT && hasMore))
-  const gateShownDay = useRef('')
   // 당김 표시는 다른 앱처럼 잠깐 붙잡아 둔다(거리는 iOS 기본값 그대로)
   const { refreshing, onRefresh } = useRefreshIndicator(loading, refetch)
   const [filterVisible, setFilterVisible] = useState(false)
@@ -91,13 +81,6 @@ export default function HomeScreen() {
   }, [regionOptions])
   const companyOptions = useCompanies('dating')
   const { sortBy, setSortBy, excludeClosed, setExcludeClosed } = useFilterStore()
-  const participationPrompt = useScrollParticipationPrompt(gateVisible && !filterVisible && !searchModalVisible && !loading, JSON.stringify({ search, regions, themes, minPrice, maxPrice, dateStart, dateEnd, hashtags, ageGroups, days, timeSlots, companies, sortBy, excludeClosed }))
-  useEffect(() => {
-    const day = koreaDay()
-    if (participationPrompt.visible && gateShownDay.current !== day) { gateShownDay.current = day; track('participation_gate_view') }
-    // 조회 성공으로 잠금이 해제되어도 결과 카드를 읽을 때까지 팝업을 유지한다.
-    if (participationPrompt.visible) { setFortuneVisible(true); participationPrompt.dismiss() }
-  }, [participationPrompt.visible])
   const { favoriteIds, toggle: toggleFavorite } = useFavorites()
   const [viewMode, setViewMode] = useState<'card' | 'list'>('list')
   const [showFab, setShowFab] = useState(false)
@@ -682,22 +665,21 @@ export default function HomeScreen() {
     const interval = viewMode === 'card' ? AD_INTERVAL_CARD : AD_INTERVAL
     const FIRST_IDX = firstAfter - 1
     let adIndex = 0
-    const visibleEvents = participation.locked ? events.slice(0, FREE_EVENT_COUNT) : events
-    visibleEvents.forEach((ev, i) => {
+    events.forEach((ev, i) => {
       rows.push({ type: 'event', event: ev })
       // 첫 광고는 firstAfter번째 뒤, 이후는 그로부터 interval 간격. 마지막 항목 뒤에는 안 넣음.
       const isAdSlot = i >= FIRST_IDX && (i - FIRST_IDX) % interval === 0
-      if (isAdSlot && i < visibleEvents.length - 1) {
+      if (isAdSlot && i < events.length - 1) {
         rows.push({ type: 'ad', key: `ad-${i}`, adIndex: adIndex++ })
       }
     })
     // 필터 결과가 interval보다 짧으면 위 로직이 광고를 하나도 못 넣음
     // → 결과가 2개 이상인데 광고가 없으면 결과 끝에 광고 1개 보장(수익 누락 방지)
-    if (visibleEvents.length >= 2 && !rows.some((r) => r.type === 'ad')) {
+    if (events.length >= 2 && !rows.some((r) => r.type === 'ad')) {
       rows.push({ type: 'ad', key: 'ad-tail', adIndex: adIndex++ })
     }
     return rows
-  }, [events, viewMode, participation.locked])
+  }, [events, viewMode])
 
 
   return (
@@ -855,17 +837,9 @@ export default function HomeScreen() {
         <View style={{ flex: 1 }}>
         <FlatList
           ref={flatListRef}
-          onScroll={event => { onScroll(event); participationPrompt.onScroll(event) }}
-          onTouchStart={participationPrompt.onTouchStart}
-          onTouchMove={participationPrompt.onTouchMove}
-          onScrollBeginDrag={participationPrompt.onScrollBeginDrag}
-          onScrollEndDrag={participationPrompt.onScrollEndDrag}
-          onMomentumScrollEnd={participationPrompt.onMomentumScrollEnd}
-          onContentSizeChange={(w, h) => {
-            if (Platform.OS === 'android') setAndroidContentHeight(h)
-            participationPrompt.onContentSizeChange(h)
-          }}
-          onLayout={(e) => { const height = e.nativeEvent.layout.height; if (Platform.OS === 'android') setAndroidListHeight(height); participationPrompt.onLayout(height) }}
+          onScroll={onScroll}
+          onContentSizeChange={(_, height) => { if (Platform.OS === 'android') setAndroidContentHeight(height) }}
+          onLayout={event => { if (Platform.OS === 'android') setAndroidListHeight(event.nativeEvent.layout.height) }}
           scrollEventThrottle={100}
           data={listData}
           renderItem={({ item }) => {
@@ -889,19 +863,18 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
-          ListHeaderComponent={<View><BannerCarousel menu="dating" />{!participation.locked && participation.card && <FortuneReopenRow score={participation.card.score} onPress={() => setFortuneVisible(true)} />}</View>}
+          ListHeaderComponent={<BannerCarousel menu="dating" />}
           ListEmptyComponent={<EmptyState error={error} onRetry={refetch} />}
-          ListFooterComponentStyle={gateVisible ? { flexGrow: 1 } : undefined}
           ListFooterComponent={
-            gateVisible ? <FortuneGateFooter onPress={participationPrompt.open} onPostPress={() => router.push({ pathname: '/board', params: { compose: 'participation' } })} /> : loadingMore ? (
+            loadingMore ? (
               <View style={{ paddingVertical: 24 }}>
                 <AppSpinner size={28} />
               </View>
             ) : null
           }
-          onEndReached={() => { participationPrompt.onEndReached(); if (!participation.locked || events.length <= FREE_EVENT_COUNT) loadMore() }}
+          onEndReached={loadMore}
           onEndReachedThreshold={0.5}
-          contentContainerStyle={{ paddingTop: 6, paddingBottom: gateVisible ? 16 : insets.bottom + 16, flexGrow: gateVisible ? 1 : undefined }}
+          contentContainerStyle={{ paddingTop: 6, paddingBottom: insets.bottom + 16 }}
           showsVerticalScrollIndicator={true}
           indicatorStyle={isDark ? 'white' : 'black'}
         />
@@ -922,7 +895,7 @@ export default function HomeScreen() {
             />
           </View>
         )}
-        {showFab && !gateVisible && (
+        {showFab && (
           <TouchableOpacity style={[styles.fab, { bottom: 16 }]} onPress={scrollToTop} activeOpacity={0.85}
             accessibilityRole="button" accessibilityLabel="맨 위로 이동">
             <Ionicons name="chevron-up" size={22} color="#fff" />
@@ -931,7 +904,6 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <ParticipationPopup visible={participationPrompt.visible || fortuneVisible} onClose={() => { participationPrompt.dismiss(); setFortuneVisible(false) }} />
       <FilterSheet visible={filterVisible} onClose={() => setFilterVisible(false)} />
 
 

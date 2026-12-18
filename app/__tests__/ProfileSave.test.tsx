@@ -5,7 +5,6 @@ import MyScreen from '../app/my/index'
 import { useProfileStore } from '../stores/profileStore'
 import * as identity from '../lib/reviewIdentity'
 import { AppAlert } from '../lib/appAlert'
-import { useFortuneStore } from '../stores/fortuneStore'
 import { Linking } from 'react-native'
 const mockRefresh = jest.fn()
 const mockNotifications = { unread: 0, refreshUnread: jest.fn() }
@@ -44,24 +43,17 @@ it('preserves the approved My menus and destinations while excluding own reviews
     const navigate = ['/privacy', '/terms'].includes(destination) ? mockRouter.navigate : mockRouter.push
     expect(navigate).toHaveBeenLastCalledWith(destination)
   }
-  for (const label of ['오늘의 연애운', '다크 모드', '제휴문의', '버전', '운세 계산 출처']) {
+  for (const label of ['다크 모드', '제휴문의', '버전']) {
     expect(screen.getByText(label)).toBeTruthy()
   }
   expect(screen.queryByText('내가 쓴 후기')).toBeNull()
   fireEvent.press(screen.getByText('제휴문의'))
   expect(Linking.openURL).toHaveBeenCalledWith('https://moitbiz.com/partner')
 })
-it('opens the fortune input from My without requiring a home scroll or changing profile details', async () => {
-  useFortuneStore.setState({ profile: null, viewedDay: null, loaded: true, error: '' })
-  const screen = render(<MyScreen />)
-  await waitFor(() => expect(screen.getByText('기존이름')).toBeTruthy())
-  fireEvent.press(screen.getByText('오늘의 연애운'))
-  expect(screen.getByLabelText('생년월일')).toBeTruthy()
-  expect(screen.queryByLabelText('오늘 한마디')).toBeNull()
-  fireEvent.press(screen.getByLabelText('닫기'))
-  expect(screen.queryByTestId('bottom-sheet')).toBeNull()
-  expect(useFortuneStore.getState().profile).toBeNull()
-  expect(useProfileStore.getState()).toMatchObject({ myAge: 28, myGender: 'female' })
+it('has no fortune entry or fortune credits after the feature is removed',async()=>{
+ const screen=render(<MyScreen/>);await waitFor(()=>expect(screen.getByText('기존이름')).toBeTruthy())
+ expect(screen.queryByText('오늘의 연애운')).toBeNull()
+ expect(screen.queryByText('운세 계산 출처')).toBeNull()
 })
 async function open() {
   const screen = render(<MyScreen />)
