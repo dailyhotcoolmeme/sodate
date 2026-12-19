@@ -443,6 +443,52 @@ class YeonsoopScraper(BaseScraper):
                 ))
         return matches[0] if len(matches) == 1 else None
 
+    @staticmethod
+    def _profile_clock(lines, clock, region):
+        """한 날짜의 명시적인 시각과 지역만 연결한다. 이 정보로 모집 상태를 판단하지 않는다."""
+        if any(re.search(r'마감|취소|변경|연기', line) for line in lines):
+            return None
+        pattern = re.compile(
+            rf'\d{{1,2}}/\d{{1,2}}\s+{re.escape(clock)}\s*(AM|PM)\s+([가-힣]{{2,8}})(?:💚\s+(20대))?', re.I)
+        matches = [m for line in lines if (m := pattern.fullmatch(line))]
+        if len(matches) != 1 or matches[0][2].removesuffix('역') != region:
+            return None
+        return matches[0]
+
+    @staticmethod
+    def _profile_day_lines(bio, date):
+        return [line.strip(' 💚🖤') for line in bio.splitlines()
+                if (md := _MD_SLASH.search(line))
+                and tuple(map(int, md.groups())) == (date.month, date.day)]
+
+    def profile_time_matches(self, rows):
+        """기존 모집 회차의 일시·지역만 대조한다. 저장 후보나 마감 신호를 생성하지 않는다."""
+        bio = self._get_profile_bio()
+        if '소개팅' not in bio:
+            return set()
+        by_slot = {}
+        for row in rows:
+            if not row.get('is_active') or row.get('event_type') != 'dating':
+                continue
+            date = datetime.fromisoformat(row['event_date'].replace('Z', '+00:00')).astimezone(KST)
+            if not is_within_one_month(date) or date.second or date.microsecond:
+                continue
+            region = (row.get('location_region') or '').removesuffix('역')
+            by_slot.setdefault((date, region), []).append(row)
+        matches = set()
+        for (date, region), group in by_slot.items():
+            if len(group) != 1 or group[0].get('verified') is not False or group[0].get('is_closed') is not False:
+                continue
+            url = group[0].get('source_url') or ''
+            if not re.fullmatch(r'https://www\.instagram\.com/p/[\w-]+/(?:#evt=\d{12}-[가-힣]+)?', url):
+                continue
+            lines = self._profile_day_lines(bio, date)
+            clock = f'{date.hour % 12 or 12}:{date.minute:02d}'
+            match = self._profile_clock(lines, clock, region)
+            if match and match[1].upper() == ('PM' if date.hour >= 12 else 'AM'):
+                matches.add(url)
+        return matches
+
     def _schedule_events(self, post, rows):
         """공식 표의 같은 행과 프로필이 일치해야 한다. 표의 4:30만으로 오후를 추측하지 않는다."""
         bio = self._get_profile_bio()
@@ -460,8 +506,7 @@ class YeonsoopScraper(BaseScraper):
             if not raw or raw.date() < posted.date():
                 continue
             region = place.removesuffix('역')
-            lines = [line.strip(' 💚🖤') for line in bio.splitlines()
-                     if (md := _MD_SLASH.search(line)) and tuple(map(int, md.groups())) == (raw.month, raw.day)]
+            lines = self._profile_day_lines(bio, raw)
             if stamp == '마감':
                 # 일자 전체 마감 공지와 표의 마감 도장이 일치한 단일 기존 회차만.
                 if sum(r[0] == day for r in rows) != 1:
@@ -482,13 +527,10 @@ class YeonsoopScraper(BaseScraper):
                                 event_date=date, event_type='dating', posted_at=posted, _poster=True,
                                 is_closed=True, _confirmed_close=True))
                 continue
-            if stamp != '' or any('마감' in line for line in lines):
+            match = self._profile_clock(lines, clock, region)
+            if stamp != '' or not match or (match[3] and ages != '20대회차'):
                 continue
-            clocks = [line for line in lines if re.fullmatch(
-                rf'\d{{1,2}}/\d{{1,2}}\s+{re.escape(clock)}\s*(?:AM|PM)\s+[가-힣]+', line, re.I)]
-            if len(clocks) != 1 or clocks[0].split()[-1].removesuffix('역') != region:
-                continue
-            date = self._parse_datetime(clocks[0], posted)
+            date = self._parse_datetime(match[0], posted)
             if not date or not is_within_one_month(date):
                 continue
             age = {}
@@ -801,6 +843,11 @@ class YeonsoopScraper(BaseScraper):
         if unconfirmed:
             self.partial_reason = (f'일부 일정만 확인됨 — {len(events)}건 처리, '
                                    f'모집 중인 기존 {len(unconfirmed)}건 미확인; 기존 일정·이미지 보존')
+            matches = self.profile_time_matches(image_rows)
+            count = sum(row['source_url'] in matches for row in unconfirmed)
+            if count:
+                self.partial_reason += f' (이 중 프로필 일시·지역 일치 {count}건, 마감·가격 미확인)'
+            self.logger.info(self.partial_reason)
         self.logger.info(f'모집 공고 {len(events)}건 파싱')
         return events
 
@@ -836,10 +883,29 @@ def preview_existing_collection() -> list[EventModel]:
     return YeonsoopScraper().scrape()
 
 
+def check_profile():
+    """공식 공개 프로필과 DB를 직접 읽는다. 게시물 수집·OCR·저장·실행 로그 기록 없음."""
+    scraper = YeonsoopScraper()
+    rows = scraper._select_all(
+        'event_date,location_region,source_url,is_active,is_closed,verified,event_type',
+        company_id=scraper.get_company_id(), is_active=True,
+        gte=('event_date', datetime.now(timezone.utc).isoformat()))
+    matches = scraper.profile_time_matches(rows)
+    targets = [r for r in rows if r['event_type'] == 'dating' and not r['is_closed'] and not r['verified']]
+    for row in sorted(targets, key=lambda r: r['event_date']):
+        date = datetime.fromisoformat(row['event_date'].replace('Z', '+00:00')).astimezone(KST)
+        print(date.strftime('%F %R KST'), row['location_region'],
+              '일시·지역 일치' if row['source_url'] in matches else '미확인')
+    print(f'프로필 일시·지역 {len(matches)}/{len(targets)}건 일치, 마감·가격 판정 및 DB 저장 없음')
+    return bool(targets) and len(matches) == len(targets)
+
+
 if __name__ == '__main__':
     import sys, json
     # 수동 검증은 기존 자료 재사용만 허용한다. 잘못된 인자가 유료 실행으로
     # 떨어지는 것을 막고, 정기 main.py 경로의 하루 2회 호출은 그대로 유지한다.
+    if sys.argv[1:] == ['--check-profile']:
+        raise SystemExit(0 if check_profile() else 1)
     if sys.argv[1:] == ['--preview-last-run']:
         events = preview_existing_collection()
         print('YEONSOOP_PREVIEW', json.dumps([
@@ -849,6 +915,6 @@ if __name__ == '__main__':
         ], ensure_ascii=False))
         raise SystemExit(0 if events else 1)
     if sys.argv[1:] != ['--reuse-last-run']:
-        raise SystemExit('사용법: python -m scrapers.yeonsoop --reuse-last-run 또는 --preview-last-run')
+        raise SystemExit('사용법: python -m scrapers.yeonsoop --reuse-last-run 또는 --preview-last-run 또는 --check-profile')
     result = replay_existing_collection()
     raise SystemExit(0 if result['status'] == 'success' else 1)

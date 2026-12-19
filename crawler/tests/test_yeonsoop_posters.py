@@ -533,3 +533,52 @@ def test_schedule_ocr_keeps_columns_in_one_band_and_rejects_disagreement():
         assert ocr._schedule_rows(img) == (
             ('12.20', None, '홍대', '', '20대회차'), ('12.27', '4:30', '언주역', '', '20대회차'))
     assert not ocr._schedule_rows(Image.new('L', (1088, 1352), 255))
+
+
+def test_profile_confirms_only_explicit_unique_time_and_place_without_writing():
+    date, post, _ = source()
+    s = scraper()
+    line = f'💚{date:%m/%d} 1:30PM 언주💚 20대'
+    row = dict(event_date=date.astimezone(timezone.utc).isoformat(), event_type='dating',
+               location_region='언주역', is_active=True, is_closed=False, verified=False,
+               source_url=post['url'] + f'#evt={date:%Y%m%d%H%M}-언주')
+    s._get_profile_bio = lambda: '하이엔드 소개팅\n' + line
+    assert s.profile_time_matches([row]) == {row['source_url']}
+    assert not s.profile_time_matches([row, dict(row, source_url=post['url'])])
+    for change in (dict(verified=True), dict(is_closed=True), dict(is_active=False),
+                   dict(location_region='홍대'), dict(event_type='social'),
+                   dict(event_date=(date + timedelta(days=1)).isoformat()), dict(source_url='unknown')):
+        assert not s.profile_time_matches([dict(row, **change)])
+    for invalid in ('', line, '소개팅\n' + line.replace('PM', ''), '소개팅\n' + line.replace('PM', 'AM'),
+                    f'소개팅\n{line}\n{line}', f'소개팅\n{line}\n{date:%m/%d} 마감'):
+        s._get_profile_bio = lambda: invalid
+        assert not s.profile_time_matches([row])
+
+
+def test_profile_only_match_does_not_count_as_scraped_event_or_clear_partial():
+    date, post, text = source()
+    s = scraper()
+    s._fetch_posts = lambda: [post]
+    missing = dict(event_date=(date + timedelta(days=1)).isoformat(), event_type='dating',
+                   location_region='홍대', is_active=True, is_closed=False, verified=False,
+                   source_url='https://www.instagram.com/p/missing/')
+    before = missing.copy()
+    s._get_profile_bio = lambda: f'소개팅\n💚{date+timedelta(days=1):%m/%d} 1:30PM 홍대💚'
+    s._select_all = lambda *a, **kw: [missing]
+    with patch('scrapers.yeonsoop.PosterOCR') as reader:
+        reader.return_value.read.return_value = (text, text)
+        event, = s.scrape()
+    assert event.source_url == post['url']
+    assert '프로필 일시·지역 일치 1건' in s.partial_reason
+    assert missing == before and not s.DELETE_STALE
+
+
+def test_profile_age_suffix_requires_same_poster_condition_for_table_import():
+    date, post, _ = source()
+    s = scraper()
+    s._get_profile_bio = lambda: f'소개팅\n💚{date:%m/%d} 4:30PM 언주💚 20대'
+    row = (date.strftime('%m.%d'), '4:30', '언주역', '')
+    for age in ('', '여93~98년생남91~96년생'):
+        assert s._schedule_events(post, [(*row, age)]) == []
+    event, = s._schedule_events(post, [(*row, '20대회차')])
+    assert event['event_date'].hour == 16 and event['age_male'] == event['age_female'] == '20대'
