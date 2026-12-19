@@ -307,12 +307,23 @@ class RotationMeetingScraper(PublicSchedulesScraper):
 
     def scrape(self):
         self._reset()
-        # 첫 화면은 추천 10건뿐이다. 공식 sitemap에 공개한 전체 일정으로 상세를 읽는다.
-        root = ET.fromstring(self._get(self.BASE + 'sitemap.xml'))
-        urls = sorted({x.text for x in root.iter() if x.tag.endswith('}loc') and x.text
-                       and re.fullmatch(re.escape(self.BASE) + r'schedule/\d+', x.text)})
+        detail = re.compile(re.escape(self.BASE) + r'schedule/\d+')
+        try:
+            root = ET.fromstring(self._get(self.BASE + 'sitemap.xml'))
+            urls = sorted({x.text for x in root.iter() if x.tag.rsplit('}', 1)[-1] == 'loc'
+                           and x.text and detail.fullmatch(x.text)})
+        except (httpx.HTTPError, OSError, ET.ParseError) as exc:
+            self.logger.warning('너만길 사이트맵 조회 실패: %s', exc)
+            urls = []
         if not urls:
-            raise ValueError('너만길 공식 사이트맵 일정 없음')
+            # 공식 목록의 첫 화면은 전체 일정이 아니다. 목록 배지 대신 연결된 상세의
+            # 실제 참여 상태만 사용하며, 양쪽 모두 실패하면 정상 수집으로 기록하지 않는다.
+            self._partial('너만길 사이트맵 미확인 — 공식 일정 목록의 공개 링크만 재확인')
+            listing = _soup(self._get(self.BASE + 'schedule'))
+            urls = sorted({url for a in listing.select('a[href]')
+                           if detail.fullmatch(url := urljoin(self.BASE, a['href']))})
+            if not urls:
+                raise ValueError('너만길 사이트맵과 공개 일정 목록에서 상세 링크 확인 불가')
         # 사이트맵 삭제는 행사 취소의 증거가 아니므로 누락 회차는 보존한다.
         self.collection_complete = False
         events = []
@@ -341,6 +352,9 @@ class RotationMeetingScraper(PublicSchedulesScraper):
         region = _text(hero.select('.sd-hero__meta span')[-1])
         amin, amax, _ = _birth_ages(_text(hero.select_one('.sd-hero__tags')), self.now.year)
         marital = '[돌싱] ' if '[돌싱]' in _text(hero.select_one('.sd-hero__tags')) else ''
+        state = ''.join(_text(soup.select_one('.sd-join__state')).split())
+        if state not in {'모집중', '마감임박', '출발확정', '마감', '취소'}:
+            raise ValueError('너만길 참여 상태 확인 필요')
         # 가격은 비로그인 화면에서 '결제 단계에서 확인'으로 안내한다. 추정하지 않는다.
         return EventModel(external_id='rotationmeeting-' + url.rstrip('/').split('/')[-1],
             title=f'[너를 만나러 가는 길] {marital}{title}', event_date=date,
@@ -348,7 +362,7 @@ class RotationMeetingScraper(PublicSchedulesScraper):
             age_male=f'{amin}~{amax}', age_female=f'{amin}~{amax}',
             age_range_min=amin, age_range_max=amax, thumbnail_urls=self._image(soup, url),
             source_url=url, format='1:1 로테이션',
-            is_closed=bool(re.search(r'마감|취소', _text(soup.select_one('.sd-join__state')))))
+            is_closed=state in {'마감', '취소'})
 
 
 class SeolremOneScraper(PublicSchedulesScraper):

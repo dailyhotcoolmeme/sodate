@@ -318,3 +318,7 @@ psa.Page.wait_for_load_state = always_fail
 - `docs/emotional_orange_pricing_spec.md` — 에모셔널오렌지 가격
 - `docs/vendor_crawl_status.md` — 업체별 상태
 - `docs/DATA_SCHEMA.md` — 표 구조
+
+### 너만길 공개 목록 보완 (2026-12-19)
+- 사이트맵이 응답하지 않거나 상세 주소가 없으면 공식 /schedule 목록에 실제로 연결된 같은 도메인의 /schedule/숫자 상세만 확인한다. 첫 화면은 일부이므로 부분 수집 표시와 기존 행·이미지 보존을 유지한다. 두 경로 실패 시 실패로 기록한다.
+- 목록의 ‘출발확정’은 신청 가능 여부를 보장하지 않는다. 회차 상세 참여 영역에서 전체 ‘마감’·‘취소’만 닫고, ‘마감임박’은 열어 둔다. 상태가 없거나 알 수 없으면 기존 값을 보존한다.

@@ -237,3 +237,43 @@ def test_curated_types_use_existing_vocabulary_and_specific_variants_win():
              dict(match_keywords=['[돌싱]'], hashtags=['#돌싱', '#1:1', '#신원검증'])]
     assert BaseScraper._type_hashtags_for('[너를 만나러 가는 길] [돌싱] 첫눈', typed)[0] == '#돌싱'
     assert BaseScraper._type_hashtags_for('[너를 만나러 가는 길] 첫눈', typed) == ['#1:1', '#신원검증']
+
+
+def test_rotationmeeting_official_listing_when_sitemap_fails_preserves_unseen_rows():
+    obj = scraper(RotationMeetingScraper)
+    link = obj.BASE + 'schedule/10986'
+    listing = ('<a href="/schedule/10986">상세보기</a><a href="' + link + '">상세보기</a>'
+               '<a href="https://unrelated.invalid/schedule/5">상세보기</a>'
+               '<a href="/schedule/10986?x=2">신청</a>')
+    def get(url):
+        if url == obj.BASE + 'sitemap.xml':
+            raise OSError('sitemap unavailable')
+        if url == obj.BASE + 'schedule':
+            return listing
+        assert url == link
+        return fixture('rotationmeeting.html').replace('모집중', '마감')
+    obj._get = MagicMock(side_effect=get)
+    db = DB([{**row(1), 'source_url': link}, row(2), {**row(3), 'verified': True}])
+    original = deepcopy(db.rows)
+    assert _refresh_via_scraper(db, 'company', lambda: obj) == 1
+    assert db.writes == [('1', {'is_closed': True})] and db.rows[1:] == original[1:]
+    assert not obj.collection_complete and obj.partial_reason and obj.cleanup_skip_reason
+    assert obj._get.call_count == 3
+
+
+def test_rotationmeeting_blocked_listing_does_not_request_unlisted_details():
+    obj = scraper(RotationMeetingScraper)
+    obj._get = MagicMock(side_effect=['<html>Forbidden</html>', '<html>login</html>'])
+    with pytest.raises(ValueError, match='공개 일정'):
+        obj.scrape()
+    assert not obj.collection_complete and obj._get.call_count == 2
+
+
+def test_rotationmeeting_no_false_closure_or_reopening_from_ambiguous_status():
+    obj = scraper(RotationMeetingScraper)
+    url = obj.BASE + 'schedule/10986'
+    html = fixture('rotationmeeting.html')
+    assert not obj.parse_detail(html.replace('모집중', '마감임박'), url).is_closed
+    for state in ('', '남성 마감', '대기 확인 필요'):
+        with pytest.raises(ValueError, match='참여 상태'):
+            obj.parse_detail(html.replace('모집중', state), url)
