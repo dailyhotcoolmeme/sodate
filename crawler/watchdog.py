@@ -248,7 +248,7 @@ def _tag(issues: list[dict], kind: str) -> list[dict]:
 
 def _fingerprint_text(issue: dict) -> str:
     """사람이 읽는 지문 원문. 숫자(경과 분·건수)는 매번 달라지므로 지운다."""
-    raw = f'{issue.get("company", "")}|{issue["msg"]}'
+    raw = f'{issue.get("company", "")}|{issue.get("fingerprint_msg", issue["msg"])}'
     return re.sub(r'\d+', '#', raw)[:300]
 
 
@@ -713,6 +713,28 @@ def check_silent_crawls(sb, comps: dict) -> list[dict]:
     return issues
 
 
+def _crawl_source_note(log: dict) -> str:
+    """메일에는 알려진 오류에서 추출한 값만 표시한다. 원문 URL·예외는 전송하지 않는다."""
+    error = log.get('error_message') or ''
+    if log.get('status') == 'failed':
+        match = re.match(r"Client error '403 Forbidden' for url 'https://rotationmeeting\.com/(schedule|sitemap\.xml)'", error)
+        if match:
+            page = '일정 목록' if match[1] == 'schedule' else '사이트맵'
+            return f'공식 {page} 요청 거부(HTTP 403)'
+    if log.get('status') != 'partial':
+        return ''
+    if error.startswith('Loco 원본 시각 미확인:'):
+        dates = sorted(set(re.findall(r'\b\d{2}-\d{2}\b', error)))
+        if dates:
+            return '예약 날짜만 확인, 시작 시각 미확인 ' + ', '.join(d.replace('-', '/') for d in dates)
+    if error.startswith('일부 일정만 확인됨') and (n := re.search(r'모집 중인 기존 (\d+)건 미확인', error)):
+        note = f'기존 모집 공고 {n[1]}건을 이번 게시물에서 확인하지 못함'
+        if m := re.search(r'프로필 일시·지역 일치 (\d+)건', error):
+            note += f'. 이 중 {m[1]}건은 프로필 일시·지역만 일치'
+        return note
+    return ''
+
+
 def check_failing_crawls(sb, comps: dict) -> list[dict]:
     """연속으로 실패 중인 크롤러를 잡는다(마지막 성공 이후 경과 시간 기준)."""
     issues: list[dict] = []
@@ -753,8 +775,12 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             if all((r.startswith('알앤디 원문 불일치 보류 ') or
                     (r.startswith('디어멜로 공개 정보 확인 필요 (') and '안내문' in r and r.endswith('불일치)')))
                    for r in reasons):
-                issues.append(dict(level='ERROR', kind=OPS_KIND, company=comps.get(cid, cid),
-                                   msg=f'목록·본문 불일치 {len(reasons)}건 보류, {processed}건 확인'))
+                message = f'목록·본문 불일치 {len(reasons)}건 보류, {processed}건 확인'
+                if len(reasons) == 1 and (conflict := re.fullmatch(
+                        r'디어멜로 공개 정보 확인 필요 \([가-힣 ]+ (\d\d/\d\d) (\d\d:\d\d)와 안내문 (오[전후] \d{1,2}시 \d{1,2}분) 불일치\)',
+                        reasons[0])):
+                    message += f' ({conflict[1]} 목록 {conflict[2]}, 안내문 {conflict[3]})'
+                issues.append(dict(level='ERROR', kind=OPS_KIND, company=comps.get(cid, cid), msg=message))
                 continue
         ok = latest_ok.get(cid)
         if ok:
@@ -776,6 +802,13 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
         else:
             message = (f'{comps.get(cid, cid)}: 크롤이 계속 실패 중 — {detail}. '
                        '그동안 이 업체 일정은 갱신되지 않고 그대로 노출됩니다(사이트 변경·로그인 만료 의심)')
+        # 표시 문구를 구체화해도 기존 중복 알림 억제 이력을 이어간다.
+        fingerprint_msg = message
+        if note := _crawl_source_note(lg):
+            if lg.get('status') == 'failed':
+                message = f'{comps.get(cid, cid)}: {note}. {detail}'
+            else:
+                message = f'{message}. {note}'
         issues.append({
             'level': 'ERROR',
             'action': 'owner',
@@ -783,6 +816,7 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             # 방치 일수의 정본. 알림 이력(first_seen_at)은 지문이 바뀌면 리셋되므로 믿지 않는다.
             'persisted_days': persisted,
             'msg': message,
+            'fingerprint_msg': fingerprint_msg,
         })
     return issues
 
