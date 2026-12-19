@@ -1,23 +1,18 @@
-name: Watchdog (독립 감시자 — 카카오 알림)
+name: Watchdog (독립 감시자 — 이메일 알림)
 
 # 2026-07-25 신설. crawl.yml/refresh-soldout.yml과 완전히 분리된 별도 워크플로다.
 # 존재 이유: 그날 price_accuracy_check.py가 crawl.yml *안의* 한 스텝이라, crawl.yml
 # 자체가 타임아웃되거나 refresh-soldout.yml이 크래시하면 안전장치도 같이 안 돌고 있었음.
 # 이 워치독은 Playwright 브라우저 설치 없이(가볍게) 돌고, 문제 있으면 로그가 아니라
-# 카카오톡으로 오너에게 직접 알린다. 감시자는 단순해야 안 죽는다 — 무거운 라이브
+# 이메일로 오너에게 직접 알린다. 감시자는 단순해야 안 죽는다 — 무거운 라이브
 # 재검증은 일부러 안 하고 하트비트+완성도+정합성만 본다(crawl.yml이 라이브 검증 담당).
 on:
   schedule:
     - cron: '*/20 * * * *'
   workflow_dispatch:
-    inputs:
-      kakao_auth_only:
-        description: '카카오 알림 인증만 확인 (메시지·DB 기록·재실행 없음)'
-        type: boolean
-        default: false
 
 concurrency:
-  group: ${{ inputs.kakao_auth_only && 'watchdog-kakao-check' || 'watchdog' }}
+  group: watchdog
   cancel-in-progress: true
 
 permissions:
@@ -49,25 +44,11 @@ jobs:
           cd crawler
           pip install -r requirements.txt
 
-      - name: Check Kakao notification authentication only
-        if: inputs.kakao_auth_only == true
-        env:
-          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
-          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
-        run: |
-          cd crawler
-          python -c "from watchdog import check_kakao_auth; raise SystemExit(0 if check_kakao_auth() else 1)"
-
       - name: Run watchdog
-        if: inputs.kakao_auth_only != true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
-          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |

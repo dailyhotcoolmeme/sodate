@@ -5,7 +5,7 @@ crawl.yml 자체가 타임아웃/실패하면 같이 못 돈다(실제로 그날
 - 별도 워크플로(watchdog.yml)에서, 별도 스케줄로
 - Playwright 등 무거운 의존성 없이(그래서 덜 죽는다)
 - GitHub Actions API로 다른 두 워크플로의 "심장박동"(마지막 성공 실행 시각)까지 확인하고
-- 문제가 있으면 로그가 아니라 카카오톡으로 오너에게 직접 알린다.
+- 문제가 있으면 로그가 아니라 이메일로 오너에게 직접 알린다.
 
 여섯 가지를 검사한다.
 1. 하트비트 — crawl.yml/refresh-soldout.yml이 예상 주기 안에 성공적으로 돌았는지.
@@ -514,68 +514,8 @@ def build_ops_digest(sb, issues, *, coverage=()):
     return subject, '\n'.join(lines)
 
 
-def _kakao_access_token() -> str:
-    rest_api_key = os.environ.get('KAKAO_REST_API_KEY')
-    client_secret = os.environ.get('KAKAO_CLIENT_SECRET')
-    refresh_token = os.environ.get('KAKAO_REFRESH_TOKEN')
-    if not rest_api_key or not refresh_token:
-        raise RuntimeError('카카오 알림 인증 설정 누락')
-    # 이 앱은 '클라이언트 시크릿 사용'이 켜져 있어 refresh_token 갱신 때도 필수(2026-07-25 확인).
-    data = {
-        'grant_type': 'refresh_token',
-        'client_id': rest_api_key,
-        'refresh_token': refresh_token,
-    }
-    if client_secret:
-        data['client_secret'] = client_secret
-    tok = httpx.post('https://kauth.kakao.com/oauth/token', data=data, timeout=15)
-    if not tok.is_success:
-        # 카카오의 오류 설명에 인증값이 포함될 수 있다. 안전한 코드만 기록한다.
-        try:
-            response = tok.json()
-        except ValueError:
-            response = {}
-        code = response.get('error_code') if isinstance(response, dict) else None
-        safe_code = code if isinstance(code, str) and re.fullmatch(r'KOE[0-9]{3}', code) else 'unknown'
-        raise RuntimeError(f'카카오 토큰 갱신 실패 HTTP={tok.status_code} code={safe_code}')
-    return tok.json()['access_token']
-
-
-def check_kakao_auth() -> bool:
-    """메시지 발송·워치독 실행 없이 기존 갱신 경로만 검증한다."""
-    try:
-        if _kakao_access_token():
-            print('카카오 인증 정상, 메시지 발송 없음')
-            return True
-    except RuntimeError as exc:
-        print(str(exc))
-    except Exception as exc:
-        print(f'카카오 인증 점검 실패: {type(exc).__name__}')
-    return False
-
-
-def send_kakao(text: str) -> None:
-    access_token = _kakao_access_token()
-
-    import json as _json
-    template = {
-        'object_type': 'text',
-        'text': text,
-        'link': {'web_url': 'https://github.com/dailyhotcoolmeme/sodate/actions',
-                  'mobile_web_url': 'https://github.com/dailyhotcoolmeme/sodate/actions'},
-    }
-    r = httpx.post(
-        'https://kapi.kakao.com/v2/api/talk/memo/default/send',
-        headers={'Authorization': f'Bearer {access_token}'},
-        data={'template_object': _json.dumps(template)},
-        timeout=15,
-    )
-    print(f'카카오 전송 결과: {r.status_code} {r.text[:200]}')
-
-
 def send_email(text: str, subject: str = '🚨 소개팅모아 워치독 — 문제 발견') -> None:
-    """Resend API로 이메일 전송. 카카오 '나에게 보내기'는 푸시알림이 안 떠서(2026-07-25 확인)
-    실제 알아채는 용도는 이메일이 정본 — 둘 다 보내되 이메일이 주력."""
+    """긴급 경고와 일간 운영 요약을 이메일로만 전송한다."""
     api_key = os.environ.get('RESEND_API_KEY')
     to_addr = os.environ.get('ALERT_EMAIL')
     if not api_key or not to_addr:
@@ -1101,16 +1041,10 @@ def run() -> int:
         # 제목부터 로그에 남긴다 — 제목이 이 메일의 요약(업체명·방치 일수)인데 예전엔
         # 본문만 print해서, 실제로 어떤 제목이 나갔는지 실행 로그로 확인할 수가 없었다.
         print(f'제목: {subject}')
-        # 둘 다 시도 — 하나 실패해도 다른 하나는 계속 보낸다(알림 자체가 감시자니까 여기도
-        # "한 건 실패가 전체를 못 죽인다" 원칙 적용).
         try:
             send_email(msg, subject)
         except Exception as e:
             print(f'이메일 전송 실패: {e}')
-        try:
-            send_kakao(f'{subject}\n\n{msg}')
-        except Exception as e:
-            print(f'카카오 전송 실패: {e}')
         print(msg)
 
     # 긴급 먼저 — 운영 요약 쪽이 실패해도 이건 이미 나가 있어야 한다.
@@ -1133,7 +1067,7 @@ if __name__ == '__main__':
     # ⚠️ 문제를 '발견'한 것은 워치독이 제대로 돈 것이다 → 종료코드 0.
     #    예전엔 발견 시 1로 끝나서 GitHub이 "workflow failed" 메일을 따로 보냈고,
     #    내용도 없이 'failed'만 떠 워치독 자체가 고장난 것처럼 보였다(2026-07-29 오너
-    #    지적: 하루 43회 중 7회가 failed로 표시). 실제 알림은 카카오·이메일로 이미 간다.
+    #    지적: 하루 43회 중 7회가 failed로 표시). 실제 알림은 이메일로 이미 간다.
     #    실패(1)는 워치독이 죽었을 때만 — 그래야 'failed'가 진짜 신호가 된다.
     try:
         n, sent = run()
