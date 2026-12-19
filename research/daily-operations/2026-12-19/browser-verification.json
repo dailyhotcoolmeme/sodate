@@ -24,9 +24,26 @@
       "error": "Browser is not available: chrome"
     }
   ],
-  "required_mailboxes_verified": false,
+  "required_mailboxes_verified": true,
   "separate_connected_mailbox_matching_messages": 0,
-  "created_tabs": [],
+  "created_tabs": [
+    {
+      "initial_native_ax_index": 75,
+      "closed": true
+    }
+  ],
   "created_windows": [],
-  "user_tabs_modified": false
+  "user_tabs_modified": false,
+  "follow_up": {
+    "method": "Chrome native UI, same temporary tab for three Gmail searches",
+    "index_paths": [
+      "/mail/u/0/",
+      "/mail/u/1/",
+      "/mail/u/2/"
+    ],
+    "daily_threads": 1,
+    "urgent_threads": 2,
+    "unique_urgent_vendors": 3,
+    "extra_tabs_remaining": 0
+  }
 }

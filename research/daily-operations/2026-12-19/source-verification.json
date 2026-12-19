@@ -19,5 +19,27 @@
   "dearmelo": {
     "confirmed_rows": 7,
     "partial_reason": "디어멜로 공개 정보 확인 필요 (부산 전포 하이엔드 12/26 15:00와 안내문 오후 4시 0분 불일치)"
+  },
+  "rotationmeeting_followup": {
+    "existing": 77,
+    "checked_detail": 45,
+    "unverified": 32,
+    "confirmed_closed": 6,
+    "corrected": [
+      "https://rotationmeeting.com/schedule/11054",
+      "https://rotationmeeting.com/schedule/10986",
+      "https://rotationmeeting.com/schedule/11000",
+      "https://rotationmeeting.com/schedule/10999",
+      "https://rotationmeeting.com/schedule/11001"
+    ],
+    "repeat_writes": 0,
+    "verified_row_changes": 0,
+    "api_after": {
+      "active": 77,
+      "closed": 6
+    },
+    "run": 50418512487,
+    "sitemap_http": 403,
+    "listing_http": 403
   }
 }
