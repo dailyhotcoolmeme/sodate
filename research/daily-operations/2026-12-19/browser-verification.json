@@ -1,0 +1,32 @@
+{
+  "chrome_initial_inventory_browsers": [],
+  "native_attempts": [
+    {
+      "target": "com.google.Chrome",
+      "error": "-10005 timeoutReached"
+    },
+    {
+      "target": "Google Chrome",
+      "error": "-10005 timeoutReached"
+    }
+  ],
+  "direct_url_attempts": [
+    {
+      "url": "https://mail.google.com/mail/u/0/",
+      "error": "Browser is not available: chrome"
+    },
+    {
+      "url": "https://mail.google.com/mail/u/1/",
+      "error": "Browser is not available: chrome"
+    },
+    {
+      "url": "https://mail.google.com/mail/u/2/",
+      "error": "Browser is not available: chrome"
+    }
+  ],
+  "required_mailboxes_verified": false,
+  "separate_connected_mailbox_matching_messages": 0,
+  "created_tabs": [],
+  "created_windows": [],
+  "user_tabs_modified": false
+}

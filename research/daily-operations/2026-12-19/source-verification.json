@@ -1,0 +1,23 @@
+{
+  "lovecasting": {
+    "source_rows": 5,
+    "public_rows": 5,
+    "price_age_mismatches": []
+  },
+  "repaired_vendor_images": [
+    {
+      "url": "https://sodate-admin.pages.dev/media/thumbs/98426bdfb22e0d9b4d976f6d.webp",
+      "http": 200,
+      "bytes": 4146
+    },
+    {
+      "url": "https://sodate-admin.pages.dev/media/thumbs/08fac7c4907ff5cb01e11a4e.webp",
+      "http": 200,
+      "bytes": 15508
+    }
+  ],
+  "dearmelo": {
+    "confirmed_rows": 7,
+    "partial_reason": "디어멜로 공개 정보 확인 필요 (부산 전포 하이엔드 12/26 15:00와 안내문 오후 4시 0분 불일치)"
+  }
+}
