@@ -514,14 +514,12 @@ def build_ops_digest(sb, issues, *, coverage=()):
     return subject, '\n'.join(lines)
 
 
-def send_kakao(text: str) -> None:
+def _kakao_access_token() -> str:
     rest_api_key = os.environ.get('KAKAO_REST_API_KEY')
     client_secret = os.environ.get('KAKAO_CLIENT_SECRET')
     refresh_token = os.environ.get('KAKAO_REFRESH_TOKEN')
     if not rest_api_key or not refresh_token:
-        print('KAKAO_REST_API_KEY/KAKAO_REFRESH_TOKEN 미설정 — 알림 전송 스킵(로그만 남김)')
-        print(text)
-        return
+        raise RuntimeError('카카오 알림 인증 설정 누락')
     # 이 앱은 '클라이언트 시크릿 사용'이 켜져 있어 refresh_token 갱신 때도 필수(2026-07-25 확인).
     data = {
         'grant_type': 'refresh_token',
@@ -531,8 +529,33 @@ def send_kakao(text: str) -> None:
     if client_secret:
         data['client_secret'] = client_secret
     tok = httpx.post('https://kauth.kakao.com/oauth/token', data=data, timeout=15)
-    tok.raise_for_status()
-    access_token = tok.json()['access_token']
+    if not tok.is_success:
+        # 카카오의 오류 설명에 인증값이 포함될 수 있다. 안전한 코드만 기록한다.
+        try:
+            response = tok.json()
+        except ValueError:
+            response = {}
+        code = response.get('error_code') if isinstance(response, dict) else None
+        safe_code = code if isinstance(code, str) and re.fullmatch(r'KOE[0-9]{3}', code) else 'unknown'
+        raise RuntimeError(f'카카오 토큰 갱신 실패 HTTP={tok.status_code} code={safe_code}')
+    return tok.json()['access_token']
+
+
+def check_kakao_auth() -> bool:
+    """메시지 발송·워치독 실행 없이 기존 갱신 경로만 검증한다."""
+    try:
+        if _kakao_access_token():
+            print('카카오 인증 정상, 메시지 발송 없음')
+            return True
+    except RuntimeError as exc:
+        print(str(exc))
+    except Exception as exc:
+        print(f'카카오 인증 점검 실패: {type(exc).__name__}')
+    return False
+
+
+def send_kakao(text: str) -> None:
+    access_token = _kakao_access_token()
 
     import json as _json
     template = {

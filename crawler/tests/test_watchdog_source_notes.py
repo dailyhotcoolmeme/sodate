@@ -41,3 +41,19 @@ def test_only_confirmed_dearmelo_conflict_reports_both_times_in_daily_digest():
     assert '12/26 목록 15:00, 안내문 오후 4시 0분' in issue['msg']
     mixed = check('partial', reason + '; 상세 조회 실패 secret')
     assert mixed['kind'] == watchdog.URGENT_KIND and 'secret' not in mixed['msg']
+
+
+@pytest.mark.parametrize('status,payload,expected', [
+    (200, {'access_token': 'private-value'}, '인증 정상'),
+    (400, {'error_code': 'KOE322', 'error_description': 'private-value'}, 'HTTP=400 code=KOE322'),
+    (400, {'error_code': 'KOE322 private-value'}, 'code=unknown'),
+])
+def test_kakao_auth_only_never_sends_or_logs_tokens(monkeypatch, capsys, status, payload, expected):
+    for name in ('KAKAO_REST_API_KEY', 'KAKAO_REFRESH_TOKEN', 'KAKAO_CLIENT_SECRET'):
+        monkeypatch.setenv(name, 'private-value')
+    post = MagicMock(return_value=watchdog.httpx.Response(status, json=payload))
+    monkeypatch.setattr(watchdog.httpx, 'post', post)
+    assert watchdog.check_kakao_auth() is (status == 200)
+    assert post.call_count == 1 and post.call_args.args == ('https://kauth.kakao.com/oauth/token',)
+    output = capsys.readouterr().out
+    assert expected in output and 'private-value' not in output

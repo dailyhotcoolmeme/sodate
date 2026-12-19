@@ -10,9 +10,14 @@ on:
   schedule:
     - cron: '*/20 * * * *'
   workflow_dispatch:
+    inputs:
+      kakao_auth_only:
+        description: '카카오 알림 인증만 확인 (메시지·DB 기록·재실행 없음)'
+        type: boolean
+        default: false
 
 concurrency:
-  group: watchdog
+  group: ${{ inputs.kakao_auth_only && 'watchdog-kakao-check' || 'watchdog' }}
   cancel-in-progress: true
 
 permissions:
@@ -44,7 +49,18 @@ jobs:
           cd crawler
           pip install -r requirements.txt
 
+      - name: Check Kakao notification authentication only
+        if: inputs.kakao_auth_only == true
+        env:
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+        run: |
+          cd crawler
+          python -c "from watchdog import check_kakao_auth; raise SystemExit(0 if check_kakao_auth() else 1)"
+
       - name: Run watchdog
+        if: inputs.kakao_auth_only != true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
