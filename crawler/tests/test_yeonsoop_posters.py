@@ -582,3 +582,26 @@ def test_profile_age_suffix_requires_same_poster_condition_for_table_import():
         assert s._schedule_events(post, [(*row, age)]) == []
     event, = s._schedule_events(post, [(*row, '20대회차')])
     assert event['event_date'].hour == 16 and event['age_male'] == event['age_female'] == '20대'
+
+
+def test_profile_exact_clocks_and_venue_only_no_partial_closures():
+    date, post, _ = source()
+    s = scraper()
+    line = f'🖤{date:%m/%d} 12:30PM 1:30PM 홍대🖤 (마감)'
+    row = dict(event_date=date.isoformat(), event_type='dating', location_region='홍대',
+               is_active=True, is_closed=False, verified=False, source_url=post['url'])
+    s._get_profile_bio = lambda: '하이엔드 소개팅\n' + line
+    other = dict(row, location_region='합정역', source_url='https://www.instagram.com/p/other/')
+    assert s.profile_closed_matches([row, other]) == {row['source_url']}
+    assert not s.profile_time_matches([row])
+    assert not s.profile_closed_matches([row, row])
+    for change in (dict(verified=True), dict(is_active=False), dict(is_closed=True),
+                   dict(event_date=date.replace(hour=1).isoformat()), dict(location_region='합정')):
+        assert not s.profile_closed_matches([dict(row, **change)])
+    for bad in (line.replace('PM', ''), line.replace('마감', '남성마감'), line + '\n' + line,
+                line.replace('홍대', ''), line.replace('1:30PM', '2:30PM')):
+        s._get_profile_bio = lambda: '소개팅\n' + bad
+        assert not s.profile_closed_matches([row])
+    s._get_profile_bio = lambda: f'소개팅\n💚{date:%m/%d} 1:30PM 홍대💚(🙋‍♀️잔여4)'
+    assert s.profile_time_matches([row]) == {row['source_url']}
+    assert not s.profile_closed_matches([row])

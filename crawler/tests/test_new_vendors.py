@@ -255,7 +255,9 @@ def test_rotationmeeting_official_listing_when_sitemap_fails_preserves_unseen_ro
     obj._get = MagicMock(side_effect=get)
     db = DB([{**row(1), 'source_url': link}, row(2), {**row(3), 'verified': True}])
     original = deepcopy(db.rows)
-    assert _refresh_via_scraper(db, 'company', lambda: obj) == 1
+    with patch('scrapers.new_vendors.datetime', wraps=datetime) as clock:
+        clock.now.return_value = obj.now
+        assert _refresh_via_scraper(db, 'company', lambda: obj) == 1
     assert db.writes == [('1', {'is_closed': True})] and db.rows[1:] == original[1:]
     assert not obj.collection_complete and obj.partial_reason and obj.cleanup_skip_reason
     assert obj._get.call_count == 3

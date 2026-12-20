@@ -131,3 +131,58 @@ def test_audit_caps_heavy_vendor_requests_before_scraping_and_reports_missing_sa
     assert len(cls.return_value.sample_prices.call_args.args[0]) == 6
     cls.return_value.scrape.assert_not_called()
     assert any('0건' in x['msg'] for x in issues)
+
+
+def test_frip_participant_gender_and_extra_slot_safety():
+    s = FripScraper.__new__(FripScraper)
+    s.logger = MagicMock()
+    def option(name, price, left):
+        return dict(name=name, item={'price': {'sale': str(price)}}, remains=left, quota=9)
+
+    male = option('남성 매너 참여자😄', 23000, 2)
+    female = option('여성 매너 참여자😄', 20000, 0)
+    extra = option('여성 매너 참여자😄특집_1인추가_할인', 22000, 0)
+    assert s._parse_gender_items([male, female]) == (23000, 20000, 2, 0, 9, 9)
+    assert s._parse_gender_items([option('남성_여성_참여권', 33000, 3)])[:2] == (None, 33000)
+    assert s._parse_gender_items([option('참여자', 33000, 3)])[:2] == (None, None)
+    tomorrow = datetime.now(timezone.utc) + timedelta(days=2)
+    url = FRIP_BASE + '/products/140680#evt=' + tomorrow.astimezone(timezone(timedelta(hours=9))).strftime('%Y%m%d%H%M')
+    base = dict(id='base', startedAt=tomorrow.timestamp()*1000, remains=2, quota=18)
+    addon = dict(base, id='extra', remains=0, quota=1)
+    s._fetch_detail = MagicMock(return_value={'title': '사당 소개팅'})
+    s._fetch_select_items = lambda pid, sid, client: [male, female] if sid == 'base' else [extra]
+    for schedules in ([base, addon], [addon, base]):
+        s._fetch_schedules_multi = MagicMock(return_value=schedules)
+        event, = s.sample_prices([url])
+        assert (event.price_male, event.price_female, event.seats_left_male) == (23000, 20000, 2)
+    for schedules in ([addon], [base, dict(addon, remains=1)]):
+        s._fetch_schedules_multi = MagicMock(return_value=schedules)
+        assert not s.sample_prices([url])
+        assert s.cleanup_skip_reason and s.collection_complete is False
+    s.company_slug = 'frip'
+    s.get_company_id = MagicMock(return_value='frip')
+    s._select_all = MagicMock(return_value=[])
+    s._load_type_hashtags = MagicMock(return_value=[])
+    s.supabase = MagicMock()
+    assert s.save_events([])['deleted'] == 0
+    s.supabase.table.assert_not_called()
+
+
+def test_frip_refresh_does_not_close_missing_or_ambiguous_slots():
+    from refresh_soldout import _refresh_frip_soon
+    sb = MagicMock()
+    now = datetime.now(timezone.utc) + timedelta(hours=2)
+    anchor = now.astimezone(timezone(timedelta(hours=9))).strftime('%Y%m%d%H%M')
+    row = dict(id='one', source_url=FRIP_BASE + '/products/140680#evt=' + anchor, is_closed=False)
+    query = sb.table.return_value
+    query.select.return_value.eq.return_value.eq.return_value.eq.return_value.gte.return_value.lte.return_value.execute.return_value.data = [row]
+    slot = dict(id='main', startedAt=now.timestamp()*1000, remains=0)
+    with patch.object(FripScraper, '__init__', return_value=None), \
+            patch.object(FripScraper, '_fetch_schedules_multi', return_value=[slot, dict(slot, id='more')]) as fetch, \
+            patch.object(FripScraper, '_fetch_select_items', return_value=[]) as items:
+        assert not _refresh_frip_soon(sb, 'frip', 2)
+        items.assert_not_called()
+        fetch.return_value = [slot]
+        assert not _refresh_frip_soon(sb, 'frip', 2)
+        items.assert_called_once()
+    query.update.assert_not_called()

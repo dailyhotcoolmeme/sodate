@@ -246,14 +246,25 @@ def _refresh_frip_soon(sb, cid, days: int) -> int:
             except Exception as ex:
                 print(f'  [frip] 상품 {pid} 일정 조회 실패: {str(ex)[:60]}')
                 continue
+            # 동일 시각 별도 추가모집·다지점은 전체 수집에서 옵션을 함께 판별한다.
+            by_anchor = {}
             for s in scheds:
                 anchor = datetime.fromtimestamp(s['startedAt'] / 1000, kst).strftime('%Y%m%d%H%M')
+                by_anchor.setdefault(anchor, []).append(s)
+            for anchor, group in by_anchor.items():
                 ids = want.get(anchor)
-                if not ids:
+                if not ids or len(group) != 1:
+                    continue
+                s = group[0]
+                if '-' in frip_cur[ids[0]]['source_url'].split('#evt=')[-1]:
                     continue
                 eid = ids[0]
                 items = sc._fetch_select_items(pid, s.get('id'), client)
+                if not items or not sc._regular_options([(s, items)]):
+                    continue
                 _pm, _pf, sm, sf, _cm, _cf = sc._parse_gender_items(items)
+                if sm is None and sf is None:
+                    continue
                 if s.get('remains') == 0:
                     sm = 0 if sm is None else sm
                     sf = 0 if sf is None else sf

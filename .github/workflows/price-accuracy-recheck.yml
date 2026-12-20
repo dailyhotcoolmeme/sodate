@@ -6,7 +6,7 @@ on:
         description: '검증 범위'
         type: choice
         default: all
-        options: [all, modparty, yeongyul]
+        options: [all, modparty, yeongyul, frip]
 jobs:
   check:
     runs-on: ubuntu-22.04
@@ -31,7 +31,7 @@ jobs:
           import os
           import price_accuracy_check as qa
           vendor = os.environ.get('PRICE_CHECK_VENDOR')
-          if vendor in ('modparty', 'yeongyul'):
+          if vendor in ('modparty', 'yeongyul', 'frip'):
               vendors = qa._nonimweb_scrapers()
               qa._nonimweb_scrapers = lambda: {vendor: vendors[vendor]}
           issues = qa.check_nonimweb_live(qa.get_supabase())

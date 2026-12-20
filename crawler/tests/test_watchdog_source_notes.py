@@ -39,6 +39,8 @@ def test_only_confirmed_dearmelo_conflict_reports_both_times_in_daily_digest():
     issue = check('partial', reason)
     assert issue['kind'] == watchdog.OPS_KIND
     assert '12/26 목록 15:00, 안내문 오후 4시 0분' in issue['msg']
+    numbered = check('partial', reason.replace('하이엔드', '하이엔드 13기'))
+    assert numbered == issue
     mixed = check('partial', reason + '; 상세 조회 실패 secret')
     assert mixed['kind'] == watchdog.URGENT_KIND and 'secret' not in mixed['msg']
 

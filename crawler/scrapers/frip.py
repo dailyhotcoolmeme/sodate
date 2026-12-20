@@ -269,6 +269,11 @@ class FripScraper(BaseScraper):
     def __init__(self):
         super().__init__('frip')
 
+    def _mark_incomplete(self):
+        # save_events의 삭제와 refresh_soldout의 미확인 회차 마감을 모두 막는다.
+        self.collection_complete = False
+        self.partial_reason = self.cleanup_skip_reason = '프립 상품·일정·옵션 일부 미확인'
+
     def scrape(self) -> list[EventModel]:
         events = []
         try:
@@ -285,6 +290,7 @@ class FripScraper(BaseScraper):
                 for node in nodes:
                     events.extend(self._product_to_events(node, client))
         except Exception as e:
+            self._mark_incomplete()
             self.logger.error(f'프립 크롤링 실패: {e}')
 
         unique = _dedup_events(events)
@@ -350,6 +356,7 @@ class FripScraper(BaseScraper):
                     ids.add(m.group(1))
             return sorted(ids)
         except Exception as e:
+            self._mark_incomplete()
             self.logger.warning(f'기존 상품ID 조회 실패(목록 API만 사용): {e}')
             return []
 
@@ -397,9 +404,12 @@ class FripScraper(BaseScraper):
             resp.raise_for_status()
             d = resp.json()
             data = d.get('data')
-            if data:
-                return (data.get('product') or {}).get('selectItems') or []
+            items = ((data or {}).get('product') or {}).get('selectItems')
+            if not d.get('errors') and isinstance(items, list) and items:
+                return items
+            self._mark_incomplete()
         except Exception as e:
+            self._mark_incomplete()
             self.logger.debug(f'selectItems 조회 실패 {product_id}: {e}')
         return []
 
@@ -454,12 +464,17 @@ class FripScraper(BaseScraper):
                     'operationName': 'GetSchedules', 'query': GQL_SCHEDULES_QUERY,
                     'variables': {'productId': product_id, 'yearMonth': ym}}, headers=GQL_HEADERS)
                 resp.raise_for_status()
-                days = ((resp.json().get('data') or {}).get('product') or {}).get('schedulesByYearMonth') or []
+                payload = resp.json()
+                days = ((payload.get('data') or {}).get('product') or {}).get('schedulesByYearMonth')
+                if payload.get('errors') or not isinstance(days, list):
+                    self._mark_incomplete()
+                    continue
                 for day in days:
                     for s in (day.get('schedules') or []):
                         term = s.get('term') or {}
                         st = term.get('startedAt')
-                        if not st:
+                        if not st or not s.get('id'):
+                            self._mark_incomplete()
                             continue
                         counts = s.get('counts') or {}
                         out.append({
@@ -468,6 +483,7 @@ class FripScraper(BaseScraper):
                             'isWaiting': (s.get('waitingInfo') or {}).get('isWaiting'),
                         })
             except Exception as e:
+                self._mark_incomplete()
                 self.logger.debug(f'월별 일정 조회 실패 {product_id} {ym}: {e}')
         # 중복 제거(같은 id) + 시간순
         uniq = {s['id']: s for s in out if s['id']}
@@ -609,7 +625,7 @@ class FripScraper(BaseScraper):
         반환: ((남min, 남max, 남label), (여min, 여max, 여label)). 성별 구분이 없으면 (None, None).
         """
         male_items = [i for i in select_items if '남' in (i.get('name') or '')]
-        female_items = [i for i in select_items if '여' in (i.get('name') or '')]
+        female_items = [i for i in select_items if '여' in (i.get('name') or '').replace('참여', '')]
         # 성별 표기가 아예 없거나 한쪽만 있으면 성별 분리 판단을 하지 않는다.
         if not male_items or not female_items:
             return (None, None)
@@ -661,7 +677,8 @@ class FripScraper(BaseScraper):
             if any(k in name for k in skip_kws):
                 continue
 
-            # 성별 판별
+            # ‘남성 매너 참여자’의 ‘여자’와 ‘참여권’의 ‘여권’은 성별 표기가 아니다.
+            name = name.replace('참여', '')
             is_male = bool(
                 re.search(r'남성|남자', name)
                 or re.search(r'남\s*(참|권|티|｜|\||\()', name)
@@ -841,6 +858,25 @@ class FripScraper(BaseScraper):
 
     # ─── 메인 변환 (상품 → 일정별 이벤트 목록) ─────────────────────────────────
 
+    def _regular_options(self, slots):
+        """동일 상품·시각의 별도 1인추가 옵션이 기본 회차를 덮지 않게 한다."""
+        extra = [(sc, items) for sc, items in slots
+                 if items and all('_1인추가_' in (it.get('name') or '') for it in items)]
+        if not extra:
+            return slots
+        base = [(sc, items) for sc, items in slots if (sc, items) not in extra]
+        # 정규 양쪽 가격이 있고 같은 지점의 추가 모집이 끝났을 때만 기본 회차 사용.
+        def venues(items):
+            return {v for v in VENUE_KW if any(v in (it.get('name') or '') for it in items)}
+
+        if (len(base) == 1 and all(self._parse_gender_items(base[0][1])[:2])
+                and all(sc.get('quota') == 1 and sc.get('remains') == 0
+                        and all(it.get('remains') == 0 for it in items)
+                        and venues(items) == venues(base[0][1]) for sc, items in extra)):
+            return base
+        self._mark_incomplete()
+        return []
+
     def sample_prices(self, source_urls: list[str]) -> list[EventModel]:
         """가격 검증 전용: 지정한 상품·회차만 조회하며 저장 경로에는 넘기지 않는다."""
         self.collection_complete = False
@@ -913,6 +949,7 @@ class FripScraper(BaseScraper):
             horizon = now_utc + timedelta(days=62)
             schedules = self._fetch_schedules_multi(product_id, client)
             events: list[EventModel] = []
+            slots = {}
             for sc in schedules:
                 event_date = datetime.fromtimestamp(sc['startedAt'] / 1000, tz=timezone.utc)
                 if event_date < now_utc or event_date > horizon:
@@ -926,7 +963,12 @@ class FripScraper(BaseScraper):
                     for u in target_urls
                 ):
                     continue
-                select_items = self._fetch_select_items(product_id, sid, client)
+                slots.setdefault(event_date, []).append((sc, self._fetch_select_items(product_id, sid, client)))
+
+            for sc, select_items in (pair for group in slots.values() for pair in self._regular_options(group)):
+                event_date = datetime.fromtimestamp(sc['startedAt'] / 1000, tz=timezone.utc)
+                kst = event_date.astimezone(KST)
+                anchor = kst.strftime("%Y%m%d%H%M")
 
                 # 한 일정에 지점이 여러 개면(예: 사당+수원 각각 가격) 지점별로 분리 → 각각 이벤트.
                 # 지점 1개(또는 0개)면 분리 안 함(전체 옵션 사용) — 가격옵션에 지점 키워드가
@@ -996,6 +1038,7 @@ class FripScraper(BaseScraper):
                     ))
             return events
         except Exception as e:
+            self._mark_incomplete()
             self.logger.warning(f'프립 상품 파싱 실패 {node.get("id")}: {e}')
             return []
 

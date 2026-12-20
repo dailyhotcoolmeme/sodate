@@ -740,7 +740,7 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
                    for r in reasons):
                 message = f'목록·본문 불일치 {len(reasons)}건 보류, {processed}건 확인'
                 if len(reasons) == 1 and (conflict := re.fullmatch(
-                        r'디어멜로 공개 정보 확인 필요 \([가-힣 ]+ (\d\d/\d\d) (\d\d:\d\d)와 안내문 (오[전후] \d{1,2}시 \d{1,2}분) 불일치\)',
+                        r'디어멜로 공개 정보 확인 필요 \([가-힣0-9 ]+ (\d\d/\d\d) (\d\d:\d\d)와 안내문 (오[전후] \d{1,2}시 \d{1,2}분) 불일치\)',
                         reasons[0])):
                     message += f' ({conflict[1]} 목록 {conflict[2]}, 안내문 {conflict[3]})'
                 issues.append(dict(level='ERROR', kind=OPS_KIND, company=comps.get(cid, cid), msg=message))
