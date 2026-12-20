@@ -73,6 +73,12 @@ class ModpartyScraper(BaseScraper):
         self._booking_counts: dict[str, dict] = {}  # {prod_no: {date_code: row}}
         self.collection_complete = True
 
+    def _incomplete(self, reason: str):
+        self.collection_complete = False
+        self.DELETE_STALE = False
+        if not getattr(self, 'partial_reason', None):
+            self.partial_reason = f'모드파티 {reason} — 기존 일정 보존'
+
     def sample_prices(self, source_urls: list[str]) -> list[EventModel]:
         ids = {m.group(1) for url in source_urls if (m := re.search(r'[?&]idx=(\d+)', url))}
         targets = set(source_urls)
@@ -82,9 +88,11 @@ class ModpartyScraper(BaseScraper):
         if product_ids is not None:
             self.collection_complete = False
             self.DELETE_STALE = False
+            self.cleanup_skip_reason = '모드파티 표본 대조'
             if not product_ids:
                 return []
         if not self._uid or not self._pw:
+            self._incomplete('수집 설정 미확인')
             self.logger.warning('MODPARTY_ID / MODPARTY_PW 환경변수 없음 — 스킵')
             return []
 
@@ -131,11 +139,15 @@ class ModpartyScraper(BaseScraper):
                     }
                 for list_url in (() if product_ids is not None else (self.SINGLE_URL, self.SHOP_LIST_URL)):
                     try:
-                        page.goto(list_url, timeout=20000)
+                        response = page.goto(list_url, timeout=20000)
+                        if not response or not 200 <= response.status < 300:
+                            self._incomplete('상품 목록 응답 미확인')
+                            continue
                         page.wait_for_load_state('domcontentloaded', timeout=10000)
                         time.sleep(3)  # 위젯 로드 대기
                         self._collect_product_data(BeautifulSoup(page.content(), 'html.parser'), product_data)
                     except Exception as e:
+                        self._incomplete('상품 목록 조회 실패')
                         self.logger.warning(f'모드파티 목록 수집 실패({list_url}): {e}')
 
                 # ── 대상 상품 = 목록에 걸린 전체 상품 ──
@@ -157,6 +169,7 @@ class ModpartyScraper(BaseScraper):
                 self.logger.info(f'모드파티 대상 상품 {len(future_prods)}개 ({scope})')
 
                 # ── 대상 상품 상세페이지에서 제목/이미지/본문/가격 보강 ──
+                unavailable = set()
                 for idx in future_prods:
                     data = product_data.get(idx)
                     if not data:
@@ -187,8 +200,7 @@ class ModpartyScraper(BaseScraper):
                         browser_status = browser_response.status if browser_response else None
                         if not detail_html:
                             if browser_status is None or not 200 <= browser_status < 300:
-                                self.collection_complete = False
-                                self.DELETE_STALE = False
+                                unavailable.add(idx)
                                 self.logger.warning('모드파티 idx=%s 원본 응답 미확인 HTTP=%s 브라우저=%s — 기존 일정 보존',
                                                     idx, detail_status, browser_status)
                                 continue
@@ -204,12 +216,17 @@ class ModpartyScraper(BaseScraper):
                                              idx, detail_status, browser_status, sorted(data.get('badge_dates') or []),
                                              bool(data.get('time_text')), sorted(gp))
                     except Exception as e:
+                        unavailable.add(idx)
                         self.logger.warning(f'모드파티 상품 idx={idx} 상세 수집 실패: {e}')
 
-                events = self._build_events(product_data, future_prods)
+                # 상세 실패 상품의 목록 배지나 예약 캐시만으로 값을 덮지 않는다.
+                if unavailable:
+                    self._incomplete(f'상품 상세 {len(unavailable)}건 미확인')
+                events = self._build_events(product_data, future_prods - unavailable)
 
                 browser.close()
         except Exception as e:
+            self._incomplete('수집 실패')
             self.logger.error(f'모드파티 크롤링 실패: {e}')
 
         return events  # 날짜 필터는 _parse_product_data 내부에서 적용됨
@@ -581,6 +598,13 @@ class ModpartyScraper(BaseScraper):
             except Exception:
                 continue
             if isinstance(ld, dict) and ld.get('@type') == 'Product':
+                # 표본 조회 시 og:title에는 사이트 공통 슬로건이 붙을 수 있다.
+                # 같은 상품의 화면 제목과 Product.name이 일치할 때만 상품명을 채택한다.
+                headings = soup.select('h1.view_tit')
+                if len(headings) == 1 and isinstance(ld.get('name'), str):
+                    visible = ' '.join(' '.join(headings[0].find_all(string=True, recursive=False)).split())
+                    if visible and visible == ' '.join(ld['name'].split()):
+                        data['title'] = visible
                 ld_desc = ld.get('description', '') or ''
                 if not data.get('price'):
                     offer_price = (ld.get('offers') or {}).get('price')
@@ -723,8 +747,7 @@ class ModpartyScraper(BaseScraper):
                 else:
                     # 시간 미공지/추출 실패는 19시로 추측하지 않는다. 이 회차가
                     # 빠졌다는 이유로 기존 일정을 삭제·마감하지 않도록 보존한다.
-                    self.collection_complete = False
-                    self.DELETE_STALE = False
+                    self._incomplete('시작 시각 미확인')
                     self.logger.warning(f'모드파티 idx={idx} {date_code} 시간 미확인 — 저장 스킵, 기존 일정 보존')
                     continue
 

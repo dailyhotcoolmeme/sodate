@@ -57,3 +57,53 @@ def test_partial_scrape_cannot_close_unmatched_even_above_half():
     _refresh_via_scraper(db, 'company', Partial)
     assert db.writes == []
     assert all(not r['is_closed'] for r in db.rows)
+
+
+@pytest.mark.parametrize('status', [403, TimeoutError()])
+def test_modparty_inaccessible_detail_is_partial_even_with_other_events(monkeypatch, status):
+    import scrapers.modparty as mod
+    s = ModpartyScraper()
+    s._uid = s._pw = 'fixture'
+    s._fetch_booking_counts = MagicMock()
+    s._collect_product_data = lambda soup, data: data.update({
+        i: {'url': 'https://example.com/?idx=' + i} for i in ('193', '194')})
+    s._enrich_from_detail = MagicMock()
+    s._extract_gender_prices = MagicMock(return_value={})
+    s._build_events = MagicMock(return_value=[MagicMock()])
+    driver = MagicMock()
+    page = driver.return_value.__enter__.return_value.chromium.launch.return_value.new_context.return_value.new_page.return_value
+    page.url = 'https://example.com/'
+    page.content.return_value = '<html></html>'
+
+    def goto(url, **kwargs):
+        if url.endswith('idx=193'):
+            if isinstance(status, Exception):
+                raise status
+            return MagicMock(status=status)
+        return MagicMock(status=200)
+
+    page.goto.side_effect = goto
+    monkeypatch.setattr(mod, 'sync_playwright', driver)
+    monkeypatch.setattr(mod.time, 'sleep', lambda _: None)
+    monkeypatch.setattr(mod.httpx, 'get', lambda *a, **k: MagicMock(status_code=403))
+    s.save_events = MagicMock(return_value=dict(new=0, updated=1, deleted=0, failed=0))
+    s.log_result = MagicMock()
+    s.run()
+    assert s._build_events.call_args.args[1] == {'194'}
+    assert s.log_result.call_args.kwargs['status'] == 'partial'
+    assert '상세 1건 미확인' in s.partial_reason
+    assert not s.collection_complete and not s.DELETE_STALE
+
+
+def test_modparty_sample_uses_matching_heading_and_product_without_site_slogan():
+    from bs4 import BeautifulSoup
+    s = ModpartyScraper()
+    name = '[라피네] 3040청담 싱글 와인파티'
+    html = f'''<meta property="og:title" content="{name} : 모드파티 | 로테이션 소개팅의 기준">
+        <h1 class="view_tit">{name}<span>BEST</span></h1>
+        <script type="application/ld+json">{{"@type":"Product","name":"{name}"}}</script>'''
+    for page, valid in [(html, True), (html.replace('라피네', '시그니처', 2), False),
+                        (html + '<h1 class="view_tit">다른 상품</h1>', False)]:
+        data = {}
+        s._enrich_from_detail(data, BeautifulSoup(page, 'html.parser'))
+        assert (data['title'] == name) is valid
