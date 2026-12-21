@@ -644,14 +644,14 @@ class DaehakRotationScraper(PublicSchedulesScraper):
         body = ' '.join(_text(doc).split())
         age = re.search(r'(\d{4}~\d{4}년생)이 대상입니다', body)
         # 동반 할인 안내와 취소선 정가를 건너뛰고 일반 신청가만 읽는다.
-        fees = re.search(r'여성 BASIC (?:12월 22일 회차부터|동반 신청 시 [\d,]+원) [\d,]+원 ([\d,]+) 원 '
+        tables = re.findall(r'여성 BASIC (?:(?:12월 22일 회차부터|동반 신청 시 [\d,]+원) )?[\d,]+원 ([\d,]+) 원 '
                          r'여성 PREMIUM [\d,]+원 ([\d,]+) 원 남성 1월 회차부터 ([\d,]+)원 '
                          r'[\d,]+원 ([\d,]+) 원', body)
-        if not age or not fees:
+        if not age or len(set(tables)) != 1:
             raise ValueError('대학로 연령·가격표 변경')
         ages = _numeric_ages(age[1], self.now.year)
         low, high = map(int, ages.split('~'))
-        basic, premium, jan, dec = map(_amount, fees.groups())
+        basic, premium, jan, dec = map(_amount, tables[0])
         sessions = json.loads(self._get(self.BASE + '/api/public/sessions'))
         if sessions['today'] != self.now.date().isoformat():
             raise ValueError('대학로 응답 기준일 확인 필요')

@@ -116,3 +116,18 @@ def test_linkfly_application_button_must_have_official_destination():
             MagicMock(json=lambda:{'contents':[{'buttons':buttons}]})]):
         assert s._fetch_buttons() == ['신청 가능 일정✨']
     assert s.application_url == APPLICATION_URL
+
+
+def test_sinsa_requires_matching_place_and_uses_its_own_times_and_fees():
+    row = dict(cohort='58기', branch='신사', date='2027-01-03', time='오후 3시',
+               place='신사 인근 분위기 좋은 공간', age={'남': [1993, 1999], '여': [1996, 2002]},
+               price={'regular': 65000, 'special': 55000, 'early': 49000})
+    s, events = parse([row])
+    assert len(events) == 1 and not s.partial_reason
+    event = events[0]
+    assert event.location_region == '신사' and event.source_url == PROFILE_URL + '#e=0103_1500'
+    assert event.price_male == event.price_female == 65000
+    assert (event.age_male, event.age_female) == ('27~33', '24~30')
+    for place in ('종로 인근', '', '신사옥 근처'):
+        s, events = parse([dict(row, place=place)])
+        assert not events and s.partial_reason and not s.collection_complete and not s.DELETE_STALE

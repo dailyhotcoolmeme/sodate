@@ -183,6 +183,8 @@ class OtrLoungeScraper(BaseScraper):
                 date = date.replace(hour=hour, minute=minute)
                 branch = str(row.get('branch', '')).strip()
                 region = {'종로':'종로', '을지로':'을지로', '연남동':'연남', '연남':'연남'}.get(branch)
+                if branch == '신사' and re.match(r'신사(?:역|동)?(?:\s|$)', str(row.get('place') or '').strip()):
+                    region = '신사'
                 if not region:
                     raise ValueError('미확인 지점')
                 if date < now:
