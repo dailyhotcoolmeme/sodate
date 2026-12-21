@@ -424,7 +424,7 @@ def build_urgent_message(sb, issues):
     if not owner_items and not auto_items:
         return None, None
 
-    now_kst = now.astimezone().strftime('%m/%d %H:%M')
+    now_kst = now.astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M KST')
     label = _company_label(owner_items)
     if owner_items and escalated_days >= ESCALATE_AFTER_DAYS:
         subject = f'🚨 {int(escalated_days)}일째 방치 — {label or f"긴급 {len(owner_items)}건"}'

@@ -70,3 +70,14 @@ def test_watchdog_sends_only_unsuppressed_emails(monkeypatch, urgent, daily):
         assert request.kwargs['json']['subject'] == title
         assert request.kwargs['json']['text'] == body
         assert request.kwargs['json']['to'] == ['watchdog@example.org']
+
+
+def test_urgent_mail_uses_korean_date_across_utc_midnight(monkeypatch):
+    clock = MagicMock(wraps=datetime)
+    clock.now.return_value = datetime(2026, 12, 20, 23, 21, tzinfo=timezone.utc)
+    monkeypatch.setattr(watchdog, 'datetime', clock)
+    monkeypatch.setattr(watchdog, 'load_alert_state', lambda *_: {})
+    monkeypatch.setattr(watchdog, 'record_alert', MagicMock())
+    issue = dict(level='ERROR', action='owner', company='업체', msg='확인')
+    _, body = watchdog.build_urgent_message(MagicMock(), [issue])
+    assert body.splitlines()[0] == '소개팅모아 워치독 12/21 08:21 KST'

@@ -63,6 +63,7 @@ def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(t
         assert (events[0].price_male, events[0].price_female) == (44000, 33000)
         assert events[0].event_date.hour == 19 and events[0].event_date.minute == 30
     assert get.call_args.args[0] == url.split('#')[0]
+    assert page.goto.call_args_list[0].kwargs['wait_until'] == 'domcontentloaded'
     assert [c.args[0] for c in page.goto.call_args_list] == [s.LOGIN_URL, url.split('#')[0]]
     assert s.collection_complete is False and s.DELETE_STALE is False
 
@@ -186,3 +187,20 @@ def test_frip_refresh_does_not_close_missing_or_ambiguous_slots():
         assert not _refresh_frip_soon(sb, 'frip', 2)
         items.assert_called_once()
     query.update.assert_not_called()
+
+
+def test_modparty_absolute_booking_banner_and_relative_card_share_one_official_detail():
+    from bs4 import BeautifulSoup
+    from scrapers.modparty import ModpartyScraper
+    s = ModpartyScraper.__new__(ModpartyScraper)
+    s.logger = MagicMock()
+    html = """
+    <a href="https://www.modparty.co.kr/shop_view/?idx=421">탑승권 예매하기</a>
+    <a href="/shop_view/?idx=421">크리스마스 스폐셜 컨셉 파티 12/25(금) 성탄절</a>
+    <a href="https://other.example/shop_view/?idx=422">다른 업체</a>
+    <a href="/shop_view/?idx=423&amp;idx=424">모호한 링크</a>
+    """
+    data = s._collect_product_data(BeautifulSoup(html, 'html.parser'))
+    assert list(data) == ['421']
+    assert data['421']['url'] == 'https://www.modparty.co.kr/shop_view/?idx=421'
+    assert '12/25' in data['421']['text']

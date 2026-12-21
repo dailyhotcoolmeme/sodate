@@ -5,6 +5,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from typing import Optional
+from urllib.parse import parse_qs, urlsplit, urljoin
 
 import httpx
 from playwright.sync_api import sync_playwright
@@ -110,8 +111,7 @@ class ModpartyScraper(BaseScraper):
                 page = context.new_page()
 
                 # ── 로그인 ──
-                page.goto(self.LOGIN_URL, timeout=20000)
-                page.wait_for_load_state('domcontentloaded', timeout=10000)
+                page.goto(self.LOGIN_URL, timeout=20000, wait_until='domcontentloaded')
                 page.fill('input[name="uid"]', self._uid)
                 page.fill('input[name="passwd"]', self._pw)
                 # 'load' 이벤트가 느려 타임아웃 나는 경우가 있어 domcontentloaded + 여유 + 예외 허용.
@@ -316,11 +316,18 @@ class ModpartyScraper(BaseScraper):
 
         for a in soup.select('a[href*="/shop_view/"]'):
             href = a.get('href', '')
-            idx_match = re.search(r'idx=(\d+)', href)
-            if not idx_match:
+            # 예매 배너는 절대 주소, 상품 카드는 상대 주소를 사용한다.
+            try:
+                link = urlsplit(urljoin(self.BASE_URL, href))
+            except ValueError:
                 continue
-            idx = idx_match.group(1)
-            full_url = self.BASE_URL + href
+            if link.scheme != 'https' or link.netloc != urlsplit(self.BASE_URL).netloc or link.path != '/shop_view/':
+                continue
+            ids = parse_qs(link.query, keep_blank_values=True).get('idx', [])
+            if len(ids) != 1 or not re.fullmatch(r'[0-9]+', ids[0]):
+                continue
+            idx = ids[0]
+            full_url = f'{self.BASE_URL}/shop_view/?idx={idx}'
             text = a.get_text(separator='\n', strip=True)
 
             # 이미지 URL 추출 (a 태그 내부 또는 부모 컨테이너의 img)
