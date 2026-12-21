@@ -1,4 +1,5 @@
 """모드파티 (modparty.co.kr) 스크래퍼 — imweb 쇼핑 기반, 로그인 필요"""
+import hashlib
 import json
 import os
 import re
@@ -383,8 +384,28 @@ class ModpartyScraper(BaseScraper):
     _TIME_SEG = re.compile(r'(?:\(([월화수목금토일,\s]+)\))?\s*(\d{1,2}):(\d{2})')
     _BIRTH_RE = re.compile(r'(\d{2})\s*[~\-∼]\s*(\d{2})')
 
+    # 원본 포스터의 표기와 OCR 캐시가 다른 경우. 상품 번호나 날짜만으로 재사용하지 않는다.
+    _CHECKED_POSTERS = {
+        'https://cdn-optimized.imweb.me/upload/S20210109d4021b623ca2a/cebbfb644d2b8.jpg?w=750': (
+            'db5f6b0fdcc1bc288a389dfddad058c020ec1ac9cbdb7710f66f13e58188aed3', '87~96년생', '87~96년생'),
+        'https://cdn-optimized.imweb.me/upload/S20210109d4021b623ca2a/db3de975f6520.png?w=750': (
+            'e086d22f9255cc900be8ceaf4a1b09744f6dc41535590827d5e16eba80333391', '82~92년생', '85~95년생'),
+    }
+
     def _fetch_age(self, img_url: str) -> Optional[dict]:
         """OCR 워커로 이미지에서 남/여 년생 추출. {male,female} 반환(실패 시 None)."""
+        if img_url in self._CHECKED_POSTERS:
+            digest, male, female = self._CHECKED_POSTERS[img_url]
+            try:
+                poster = httpx.get(img_url, timeout=12)
+                poster.raise_for_status()
+                if hashlib.sha256(poster.content).hexdigest() == digest:
+                    return {'male': male, 'female': female}
+            except httpx.HTTPError:
+                pass
+            # 이미 오판된 URL 기반 OCR 캐시로 돌아가지 않는다.
+            self._incomplete('검수 포스터 변경 또는 조회 실패')
+            raise ValueError('포스터 원본 재확인 필요')
         import urllib.request as _u, urllib.parse as _up, json as _json
         try:
             url = self.OCR_WORKER_URL + '?img=' + _up.quote(img_url, safe='')

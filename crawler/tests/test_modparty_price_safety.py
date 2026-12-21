@@ -92,3 +92,17 @@ def test_all_date_options_are_read_without_reusing_first_date_tiers(monkeypatch)
         assert events[0].price_male == 79000
         assert events[0].price_female == 44000
         assert events[0].price_detail['male'] == prices['male_tiers']
+
+
+def test_reviewed_age_only_applies_to_exact_poster_and_never_uses_stale_ocr(monkeypatch):
+    import hashlib
+    scraper = ModpartyScraper()
+    url = 'https://example.org/poster.jpg'
+    scraper._CHECKED_POSTERS = {url: (hashlib.sha256(b'original').hexdigest(), '87~96년생', '87~96년생')}
+    photo = MagicMock(content=b'original')
+    monkeypatch.setattr('scrapers.modparty.httpx.get', lambda *a, **kw: photo)
+    assert scraper._fetch_age(url) == {'male': '87~96년생', 'female': '87~96년생'}
+    photo.content = b'replaced'
+    with pytest.raises(ValueError, match='포스터 원본'):
+        scraper._fetch_age(url)
+    assert not scraper.collection_complete and not scraper.DELETE_STALE and scraper.partial_reason
