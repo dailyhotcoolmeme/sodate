@@ -12,3 +12,65 @@ def test_report_only_official_unmatched_including_closed(capsys):
     assert capsys.readouterr().out == 'MODPARTY_PENDING_V1=248:202612261910\n'
     _report_modparty_pending([], set())
     assert capsys.readouterr().out == 'MODPARTY_PENDING_V1=-\n'
+
+
+from datetime import datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+import pytest
+from mac_modparty import pending, reconcile, targets
+from refresh_soldout import apply_confirmed_refresh
+from utils.date_filter import KST
+
+
+def case():
+    date = (datetime.now(KST)+timedelta(days=3)).replace(second=0, microsecond=0)
+    url = 'https://www.modparty.co.kr/shop_view/?idx=248#evt='+date.strftime('%Y%m%d%H%M')
+    row = dict(id='x', company_id='c', source_url=url, verified=False, is_active=True,
+               updated_at='v1',event_type='dating',event_date=date.isoformat(),
+               price_male=50000, price_female=30000, price_detail={},
+               seats_left_male=1, seats_left_female=2,is_closed=False)
+    event = SimpleNamespace(**{**row, 'event_date':date,'price_female':35000,'seats_left_male':None})
+    return row, event
+
+
+def test_pending_only_unverified_exact_time():
+    row,e = case()
+    tokens=pending('step  MODPARTY_PENDING_V1=248:'+e.source_url[-12:])
+    assert targets([row],tokens)=={e.source_url:row}
+    for edit in [dict(verified=True),dict(is_active=False),dict(updated_at=None),
+                 dict(event_date=(e.event_date+timedelta(minutes=30)).isoformat())]:
+        assert not targets([{**row,**edit}],tokens)
+    assert pending('MODPARTY_PENDING_V1=-') == set()
+    for bad in ['','MODPARTY_PENDING_V1=http://x','MODPARTY_PENDING_V1=-\nMODPARTY_PENDING_V1=-']:
+        with pytest.raises(ValueError):
+            pending(bad)
+
+
+def test_recovery_writes_only_changed_known_fields_with_guard():
+    row,e=case()
+    sb=MagicMock()
+    table=sb.table.return_value
+    q=table.update.return_value
+    q.eq.return_value=q
+    q.execute.return_value.data=[{**row,'price_female':35000}]
+    result=reconcile(sb,{e.source_url:row},[e,e],True)
+    assert result['matched']==result['changed']==1
+    table.update.assert_called_once_with({'price_female':35000})
+    checks=dict(call.args for call in q.eq.call_args_list)
+    assert checks['verified'] is False and checks['updated_at']=='v1'
+    assert checks['id']=='x' and checks['source_url']==e.source_url
+    q.execute.return_value.data=[]
+    with pytest.raises(RuntimeError):
+        apply_confirmed_refresh(sb,row,dict(price_female=35000))
+
+
+@pytest.mark.parametrize('change', ['time','url','price','partial'])
+def test_recovery_does_not_touch_other_or_unconfirmed_sessions(change):
+    row,e=case()
+    sb=MagicMock()
+    if change=='time': e.event_date+=timedelta(minutes=30)
+    if change=='url': e.source_url=e.source_url.replace('248','330')
+    if change=='price': e.price_male=None
+    result=reconcile(sb,{row['source_url']:row},[] if change=='partial' else [e],True)
+    assert result['matched']==result['changed']==0 and not sb.table.called

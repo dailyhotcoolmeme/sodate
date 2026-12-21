@@ -92,6 +92,27 @@ _EVT_RE = re.compile(r'#evt=(\d{12})')
 _MOD_SESSION = re.compile(r'https://www\.modparty\.co\.kr/shop_view/\?idx=([0-9]+)#evt=([0-9]{12})')
 
 
+def apply_confirmed_refresh(sb, row, fields):
+    """보완 수집 전용. 조회 후 변경된 행은 건드리지 않으며 빈 값은 덮지 않는다."""
+    allowed = {'price_male', 'price_female', 'price_detail', 'is_closed',
+               'seats_left_male', 'seats_left_female'}
+    if row['verified'] is not False or not row['is_active'] or not row.get('updated_at'):
+        raise ValueError('보호 대상 또는 변경 시각 미확인')
+    if not fields.keys() <= allowed:
+        raise ValueError('보완 갱신 범위 초과')
+    patch = changed_fields(row, {k: v for k, v in fields.items() if v is not None})
+    if not patch:
+        return 0
+    query = sb.table('events').update(patch)
+    for key in ('id', 'company_id', 'source_url', 'event_date', 'event_type',
+                'updated_at', 'is_active', 'verified'):
+        query = query.eq(key, row[key])
+    saved = query.execute().data
+    if len(saved) != 1 or saved[0]['id'] != row['id'] or changed_fields(saved[0], patch):
+        raise RuntimeError('동시 변경 또는 반영 미확인')
+    return 1
+
+
 def _report_modparty_pending(rows, matched):
     """맥에는 공개 상품·회차 번호만 전달한다. 다른 행의 URL은 내보내지 않는다."""
     pending = set()
