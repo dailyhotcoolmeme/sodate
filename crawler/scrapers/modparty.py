@@ -188,34 +188,22 @@ class ModpartyScraper(BaseScraper):
                         continue
                     try:
                         detail_url = data['url'].split('#')[0]
-                        # 제목·이미지·본문·날짜별 좌석은 전부 서버가 완성해서 내려주는
-                        # 정적 HTML이라 JS 실행이 필요 없다(2026-08-13 실측 — 순수 HTTP
-                        # 로는 idx=248의 두 날짜가 항상 다 나오는데, Playwright 렌더는
-                        # 죽은 실시간 위젯 스크립트가 계속 재시도하는 여파로 렌더가 밀려
-                        # 대기시간(2500~6000ms)에 따라 날짜가 들쭉날쭉 잡혔다). 순수
-                        # httpx 로 안정적으로 받는다. 페이지 이동 자체는 아래 성별
-                        # 가격 조회(_extract_gender_prices)가 같은 세션 컨텍스트에서
-                        # /shop/load_option.cm 을 상대경로로 호출하므로 그대로 둔다.
-                        detail_status = None
-                        try:
-                            detail_response = httpx.get(
-                                detail_url, timeout=15, verify=False, follow_redirects=True,
-                                headers={'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36'},
-                            )
-                            detail_status = detail_response.status_code
-                            detail_html = detail_response.text if 200 <= detail_status < 300 else None
-                        except Exception:
-                            detail_html = None
-                        browser_response = page.goto(detail_url, timeout=15000, wait_until='domcontentloaded')
+                        # 이동 응답의 원문을 사용해 동일 상품 이중 요청과 렌더 중 날짜 누락을 막는다.
+                        response = page.goto(detail_url, timeout=20000, wait_until='domcontentloaded')
+                        status = response.status if response else None
+                        if status is None or not 200 <= status < 300 or response.url != detail_url:
+                            unavailable.add(idx)
+                            self.logger.warning('모드파티 idx=%s 원본 응답 미확인 HTTP=%s — 기존 일정 보존',
+                                                idx, status)
+                            if status in (403, 429):
+                                # 거부된 상품을 재요청하지 않고 다음 상품 조회 전에도 간격을 둔다.
+                                time.sleep(15)
+                            continue
+                        detail_html = response.text()
+                        if not detail_html.strip():
+                            unavailable.add(idx)
+                            continue
                         page.wait_for_timeout(1500)
-                        browser_status = browser_response.status if browser_response else None
-                        if not detail_html:
-                            if browser_status is None or not 200 <= browser_status < 300:
-                                unavailable.add(idx)
-                                self.logger.warning('모드파티 idx=%s 원본 응답 미확인 HTTP=%s 브라우저=%s — 기존 일정 보존',
-                                                    idx, detail_status, browser_status)
-                                continue
-                            detail_html = page.content()
                         self._enrich_from_detail(
                             data, BeautifulSoup(detail_html, 'html.parser')
                         )
@@ -223,8 +211,8 @@ class ModpartyScraper(BaseScraper):
                         gp = self._extract_gender_prices(page, idx)
                         data['prices_by_date'] = gp
                         if product_ids is not None:
-                            self.logger.info('모드파티 표본 원본 idx=%s HTTP=%s 브라우저=%s 날짜=%s 시각표기=%s 가격옵션날짜=%s',
-                                             idx, detail_status, browser_status, sorted(data.get('badge_dates') or []),
+                            self.logger.info('모드파티 표본 원본 idx=%s HTTP=%s 날짜=%s 시각표기=%s 가격옵션날짜=%s',
+                                             idx, status, sorted(data.get('badge_dates') or []),
                                              bool(data.get('time_text')), sorted(gp))
                     except Exception as e:
                         unavailable.add(idx)

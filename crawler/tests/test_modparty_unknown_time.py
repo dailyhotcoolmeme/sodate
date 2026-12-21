@@ -80,7 +80,7 @@ def test_modparty_inaccessible_detail_is_partial_even_with_other_events(monkeypa
             if isinstance(status, Exception):
                 raise status
             return MagicMock(status=status)
-        return MagicMock(status=200)
+        return MagicMock(status=200, url=url, text=lambda: '<html><p>상품</p></html>')
 
     page.goto.side_effect = goto
     monkeypatch.setattr(mod, 'sync_playwright', driver)

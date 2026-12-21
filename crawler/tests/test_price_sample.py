@@ -34,9 +34,9 @@ def test_empty_modparty_sample_is_partial_without_browser_or_db_access():
 
 
 @pytest.mark.parametrize('time_text, expected_count', [('⏰ 19:30~21:30', 1), ('시각 미정', 0)])
-@pytest.mark.parametrize('http_status,browser_status', [(200, 200), (403, 200), (403, 403)])
+@pytest.mark.parametrize('browser_status,redirect', [(200, False), (200, True), (403, False), (429, False)])
 @pytest.mark.parametrize('login_timeout', [False, True])
-def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(time_text, expected_count, http_status, browser_status, login_timeout):
+def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(time_text, expected_count, browser_status, redirect, login_timeout):
     from scrapers.modparty import ModpartyScraper
     s = ModpartyScraper.__new__(ModpartyScraper)
     s._uid, s._pw, s._booking_counts = 'test-user', 'test-password', {}
@@ -48,24 +48,31 @@ def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(t
             f'<p>{date.month}/{date.day}({s._WD[date.weekday()]})</p><p>{time_text}</p>')
     page = MagicMock()
     page.url = s.BASE_URL
-    page.content.return_value = html if browser_status == 200 else '<h1>Forbidden</h1>'
+    page.content.side_effect = AssertionError('렌더 중인 DOM 사용 금지')
+    original = MagicMock(return_value=html)
+    target = s.LOGIN_URL if redirect else url.split('#')[0]
     from playwright.sync_api import TimeoutError as PlaywrightTimeout
     page.goto.side_effect = [PlaywrightTimeout('login') if login_timeout else SimpleNamespace(status=200),
-                             SimpleNamespace(status=browser_status)]
+                             SimpleNamespace(status=browser_status, url=target, text=original)]
     playwright = MagicMock()
     browser = playwright.__enter__.return_value.chromium.launch.return_value
     browser.new_context.return_value.new_page.return_value = page
     with patch('scrapers.modparty.sync_playwright', return_value=playwright), \
-         patch('scrapers.modparty.httpx.get', return_value=SimpleNamespace(text=html if http_status == 200 else '<h1>Forbidden</h1>', status_code=http_status)) as get, \
+         patch('scrapers.modparty.httpx.get', side_effect=AssertionError('이중 요청')) as get, \
+         patch('scrapers.modparty.time.sleep') as delay, \
          patch.object(s, '_fetch_booking_counts'), \
          patch.object(s, '_extract_gender_prices', return_value={code: {'male': (44000, False), 'female': (33000, False)}}), \
          patch.object(s, 'save_events', side_effect=AssertionError('표본은 DB 저장 금지')):
         events = s.sample_prices([url])
-    assert len(events) == (expected_count if http_status == 200 or browser_status == 200 else 0)
+    accepted = browser_status == 200 and not redirect
+    assert len(events) == (expected_count if accepted else 0)
+    assert original.call_count == int(accepted)
+    if browser_status in (403, 429):
+        delay.assert_called_once_with(15)
     if events:
         assert (events[0].price_male, events[0].price_female) == (44000, 33000)
         assert events[0].event_date.hour == 19 and events[0].event_date.minute == 30
-    assert get.call_args.args[0] == url.split('#')[0]
+    get.assert_not_called()
     assert page.goto.call_args_list[0].kwargs['wait_until'] == 'domcontentloaded'
     if login_timeout:
         page.fill.assert_not_called()
