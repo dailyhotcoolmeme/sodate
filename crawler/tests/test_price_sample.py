@@ -35,7 +35,8 @@ def test_empty_modparty_sample_is_partial_without_browser_or_db_access():
 
 @pytest.mark.parametrize('time_text, expected_count', [('⏰ 19:30~21:30', 1), ('시각 미정', 0)])
 @pytest.mark.parametrize('http_status,browser_status', [(200, 200), (403, 200), (403, 403)])
-def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(time_text, expected_count, http_status, browser_status):
+@pytest.mark.parametrize('login_timeout', [False, True])
+def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(time_text, expected_count, http_status, browser_status, login_timeout):
     from scrapers.modparty import ModpartyScraper
     s = ModpartyScraper.__new__(ModpartyScraper)
     s._uid, s._pw, s._booking_counts = 'test-user', 'test-password', {}
@@ -48,7 +49,9 @@ def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(t
     page = MagicMock()
     page.url = s.BASE_URL
     page.content.return_value = html if browser_status == 200 else '<h1>Forbidden</h1>'
-    page.goto.return_value = SimpleNamespace(status=browser_status)
+    from playwright.sync_api import TimeoutError as PlaywrightTimeout
+    page.goto.side_effect = [PlaywrightTimeout('login') if login_timeout else SimpleNamespace(status=200),
+                             SimpleNamespace(status=browser_status)]
     playwright = MagicMock()
     browser = playwright.__enter__.return_value.chromium.launch.return_value
     browser.new_context.return_value.new_page.return_value = page
@@ -64,6 +67,10 @@ def test_modparty_sample_reads_requested_detail_even_when_list_has_no_products(t
         assert events[0].event_date.hour == 19 and events[0].event_date.minute == 30
     assert get.call_args.args[0] == url.split('#')[0]
     assert page.goto.call_args_list[0].kwargs['wait_until'] == 'domcontentloaded'
+    if login_timeout:
+        page.fill.assert_not_called()
+        page.close.assert_called_once()
+        assert '시간 초과' in s.partial_reason
     assert [c.args[0] for c in page.goto.call_args_list] == [s.LOGIN_URL, url.split('#')[0]]
     assert s.collection_complete is False and s.DELETE_STALE is False
 

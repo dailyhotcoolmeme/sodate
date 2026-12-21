@@ -9,7 +9,7 @@ from typing import Optional
 from urllib.parse import parse_qs, urlsplit, urljoin
 
 import httpx
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 from bs4 import BeautifulSoup
 
 from .base_scraper import BaseScraper
@@ -114,22 +114,32 @@ class ModpartyScraper(BaseScraper):
                 page = context.new_page()
 
                 # ── 로그인 ──
-                page.goto(self.LOGIN_URL, timeout=20000, wait_until='domcontentloaded')
-                page.fill('input[name="uid"]', self._uid)
-                page.fill('input[name="passwd"]', self._pw)
-                # 'load' 이벤트가 느려 타임아웃 나는 경우가 있어 domcontentloaded + 여유 + 예외 허용.
-                # 네비게이션 이벤트를 못 잡아도 아래 URL 검사로 로그인 성공 여부 확인.
                 try:
-                    with page.expect_navigation(timeout=30000, wait_until='domcontentloaded'):
-                        page.click('button:has-text("로그인")')
-                except Exception:
-                    page.wait_for_timeout(3000)
+                    login_response = page.goto(self.LOGIN_URL, timeout=35000, wait_until='domcontentloaded')
+                    if not login_response or not 200 <= login_response.status < 300:
+                        raise RuntimeError('모드파티 로그인 페이지 응답 미확인')
+                    page.fill('input[name="uid"]', self._uid)
+                    page.fill('input[name="passwd"]', self._pw)
+                    # 'load' 이벤트가 느려 타임아웃 나는 경우가 있어 domcontentloaded + 여유 + 예외 허용.
+                    # 네비게이션 이벤트를 못 잡아도 아래 URL 검사로 로그인 성공 여부 확인.
+                    try:
+                        with page.expect_navigation(timeout=30000, wait_until='domcontentloaded'):
+                            page.click('button:has-text("로그인")')
+                    except Exception:
+                        page.wait_for_timeout(3000)
 
-                if '/login' in page.url:
-                    # 로그인 실패해도 상품목록·booking_counts는 공개라 계속 진행(경고만)
-                    self.logger.warning('모드파티 로그인 실패 — 공개 소스로 계속 진행')
-                else:
-                    self.logger.info('모드파티 로그인 성공')
+                    if '/login' in page.url:
+                        self._incomplete('로그인 미확인')
+                        self.logger.warning('모드파티 로그인 실패 — 공개 소스로 계속 진행')
+                    else:
+                        self.logger.info('모드파티 로그인 성공')
+                except PlaywrightTimeout:
+                    # 로그인 창 로딩이 멈춰도 정식 공개 목록·상세 조회는 가능하다.
+                    # 정보가 제한될 수 있으므로 누락 회차 정리와 마감 추론은 금지한다.
+                    self._incomplete('로그인 페이지 시간 초과')
+                    self.logger.warning('모드파티 로그인 페이지 시간 초과 — 공개 상품만 대조')
+                    page.close()
+                    page = context.new_page()
 
                 # ── 상품 목록(싱글 메뉴 + 쇼핑 리스트) 수집 ──
                 product_data: dict[str, dict] = {}
