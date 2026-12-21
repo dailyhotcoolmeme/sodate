@@ -89,6 +89,19 @@ def _nonimweb_scrapers():
 _EVT_RE = re.compile(r'#evt=(\d{12})')
 
 
+_MOD_SESSION = re.compile(r'https://www\.modparty\.co\.kr/shop_view/\?idx=([0-9]+)#evt=([0-9]{12})')
+
+
+def _report_modparty_pending(rows, matched):
+    """맥에는 공개 상품·회차 번호만 전달한다. 다른 행의 URL은 내보내지 않는다."""
+    pending = set()
+    for row in rows:
+        m = _MOD_SESSION.fullmatch(row.get('source_url') or '')
+        if m and row['id'] not in matched:
+            pending.add(':'.join(m.groups()))
+    print('MODPARTY_PENDING_V1=' + (','.join(sorted(pending)) or '-'))
+
+
 def _refresh_via_scraper(sb, cid, ScraperClass) -> int:
     """스크래퍼 scrape() 결과로 기존 이벤트의 seats/is_closed만 갱신.
     매칭: #evt=YYYYMMDDHHMM(URL 형식 달라도 동일) 우선, 없으면 source_url 전체(괜찮소 등)."""
@@ -114,6 +127,8 @@ def _refresh_via_scraper(sb, cid, ScraperClass) -> int:
         scraper = ScraperClass()
         evs = scraper.scrape()
     except Exception as e:
+        if getattr(ScraperClass, 'REPORT_PENDING', False) is True:
+            _report_modparty_pending(dbevs, set())
         print(f'  스크래퍼 실행 실패: {str(e)[:60]}')
         return 0
     updated = 0
@@ -157,6 +172,9 @@ def _refresh_via_scraper(sb, cid, ScraperClass) -> int:
         except Exception as e:
             # 이 행 하나 실패로 나머지 업체 전체가 못 도는 것 방지 — 로그만 남기고 계속.
             print(f'  이벤트 갱신 실패(스킵): {eid} - {str(e)[:120]}')
+
+    if getattr(scraper, 'REPORT_PENDING', False) is True:
+        _report_modparty_pending(dbevs, matched_ids)
 
     # ⚠️(2026-08-14) 예전엔 이번 스크랩에 안 잡힌 기존 이벤트를 그냥 내버려뒀다 — 사이트에서
     # 이미 취소·삭제·날짜변경된 일정이 앱엔 계속 "신청 가능"으로 남아, 신청하기 눌러보면

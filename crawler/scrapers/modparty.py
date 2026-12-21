@@ -26,6 +26,7 @@ class ModpartyScraper(BaseScraper):
     PRESERVE_MISSING_PRICES = True
     # 다른 상품도 같은 시간에 진행할 수 있다. 마감 갱신은 상품과 회차가 모두 같아야 한다.
     EXACT_SOURCE_ONLY = True
+    REPORT_PENDING = True
     DELETE_STALE = True
     # 상품 페이지의 '남 X/Y 여 X/Y'를 날짜별로 파싱해 좌석/품절을 채운다.
     WRITES_SEATS = True
