@@ -376,7 +376,14 @@ class BaseScraper(ABC):
 
             try:
                 cur = cur_by_url.get(event.source_url)
-                if cur is None:
+                if getattr(self, 'INSERT_ONLY', False) is True:
+                    # 공개 상세 보완은 기존(비활성·검증·동시 등록 포함) 행을 덮어쓰지 않는다.
+                    if cur is None:
+                        res = self.supabase.table('events').insert(data).execute()
+                        if not res.data:
+                            raise RuntimeError('신규 일정 저장 응답 없음')
+                        new_count += 1
+                elif cur is None:
                     # 새 이벤트 — 그대로 insert. upsert 로 두면 on_conflict 로 안전하게 처리된다.
                     res = self.supabase.table('events').upsert(data, on_conflict='source_url').execute()
                     # ⚠️ 응답에 저장된 행이 없으면 "썼다고 했지만 안 들어간 것"이다.
