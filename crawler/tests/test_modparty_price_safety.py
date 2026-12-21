@@ -156,9 +156,19 @@ def test_full_price_probe_cannot_pass_partial_or_mismatched_or_write():
     s.company_id = 'company'
     s.save_events = MagicMock(side_effect=AssertionError('no writes'))
     record = dict(source_url=events[0].source_url, price_male=79000, price_female=44000,
+                  price_detail=events[0].price_detail, is_closed=events[0].is_closed,
                   event_date=events[0].event_date.replace(tzinfo=KST).isoformat())
     s._select_all = MagicMock(return_value=[record])
     assert compare(s)
+    # 정가와 행사 전체 마감이 그대로여도 할인 티켓만 매진될 수 있다.
+    record['price_detail'] = {'female': {'earlybird': 39000, 'earlybird_soldout': False}}
+    events[0].price_detail = {'female': {'earlybird': 39000, 'earlybird_soldout': True}}
+    assert not compare(s)
+    record['price_detail'] = events[0].price_detail
+    assert compare(s)
+    record['is_closed'] = not events[0].is_closed
+    assert not compare(s)
+    record['is_closed'] = events[0].is_closed
     record['price_female'] = 35000
     assert not compare(s)
     record['price_female'] = 44000

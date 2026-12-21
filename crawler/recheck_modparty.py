@@ -14,7 +14,7 @@ class PriceProbe(ModpartyScraper):
 def compare(scraper):
     events = scraper.scrape()
     rows = scraper._select_all(
-        'source_url,event_date,price_male,price_female', company_id=scraper.get_company_id(),
+        'source_url,event_date,price_male,price_female,price_detail,is_closed', company_id=scraper.get_company_id(),
         is_active=True, verified=False, gte=('event_date', datetime.now(timezone.utc).isoformat()))
     source = {e.source_url: e for e in events}
     matched = different = missing = 0
@@ -28,11 +28,13 @@ def compare(scraper):
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=KST)
         if (dt == datetime.fromisoformat(row['event_date'].replace('Z', '+00:00'))
-                and (event.price_male, event.price_female) == (row['price_male'], row['price_female'])):
+                and (event.price_male, event.price_female) == (row['price_male'], row['price_female'])
+                and event.price_detail == row['price_detail']
+                and event.is_closed == row['is_closed']):
             matched += 1
         else:
             different += 1
-            print('일시 또는 가격 불일치', row['event_date'])
+            print('일시·가격표·마감 중 불일치', row['event_date'])
     print(f'모드파티 전체 원본 확인 {len(source)}건, 미검증 공개 대상 {len(rows)}건, '
           f'일치 {matched}건, 불일치 {different}건, 미확인 {missing}건')
     print(scraper.partial_reason or '수집 종료', 'DB 미변경')
