@@ -605,3 +605,18 @@ def test_profile_exact_clocks_and_venue_only_no_partial_closures():
     s._get_profile_bio = lambda: f'소개팅\n💚{date:%m/%d} 1:30PM 홍대💚(🙋‍♀️잔여4)'
     assert s.profile_time_matches([row]) == {row['source_url']}
     assert not s.profile_closed_matches([row])
+
+
+def test_profile_only_slots_do_not_infer_status_or_change_same_day_session():
+    date, post, _ = source()
+    s = scraper()
+    row = dict(event_date=date.isoformat(), event_type='dating', location_region='언주역',
+               is_active=True, is_closed=False, verified=False, source_url=post['url'])
+    s._get_profile_bio = lambda: (
+        f'소개팅\n💚{date:%m/%d} 1:30PM 언주💚(🙋‍♀️잔여1🙋‍♂️4)\n'
+        f'💚{date:%m/%d} 4:00PM 언주💚(🙋‍♀️잔여1🙋‍♂️)\n'
+        f'💚{date:%m/%d} 5:00 언주💚\n💚2/31 1:00PM 홍대💚')
+    assert s.profile_time_matches([row]) == {row['source_url']}
+    assert not s.profile_closed_matches([row])
+    assert s.profile_only_slots([row]) == [(date.replace(hour=16, minute=0), '언주')]
+    assert row['is_closed'] is False and row['event_date'] == date.isoformat()

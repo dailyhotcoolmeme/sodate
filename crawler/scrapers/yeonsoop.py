@@ -468,6 +468,37 @@ class YeonsoopScraper(BaseScraper):
         """날짜·시각·지역 전체가 명시된 마감 공지만 별도 대조. 자동 저장하지 않는다."""
         return self._profile_matches(rows, closed=True)
 
+    @staticmethod
+    def _without_remaining(line):
+        # 읽기 전용 시간 대조에만 사용한다. 남성 숫자 생략을 매진으로 간주하지 않는다.
+        return re.sub(r'💚\s*\(🙋‍♀️잔여[0-9]+(?:🙋‍♂️[0-9]*)?\)$', '', line)
+
+    def profile_only_slots(self, rows):
+        '''공식 프로필에만 있는 일시를 점검용으로 출력. 회차를 추정하거나 저장하지 않는다.'''
+        bio = self._get_profile_bio()
+        if '소개팅' not in bio:
+            return []
+        known = {(datetime.fromisoformat(r['event_date'].replace('Z', '+00:00')).astimezone(KST),
+                  r['location_region'].removesuffix('역')) for r in rows
+                 if r['is_active'] and r['event_type'] == 'dating' and r.get('location_region')}
+        now = datetime.now(KST)
+        missing = set()
+        for line in bio.splitlines():
+            m = re.fullmatch(r'(\d{1,2})/(\d{1,2})\s+([1-9]|1[012]):([0-5]\d)(AM|PM)\s+([가-힣]{2,8})',
+                             self._without_remaining(line.strip(' 💚')))
+            if not m:
+                continue
+            for year in (now.year, now.year + 1):
+                try:
+                    dt = datetime(year, int(m[1]), int(m[2]), int(m[3]) % 12 + (12 if m[5] == 'PM' else 0),
+                                  int(m[4]), tzinfo=KST)
+                except ValueError:
+                    continue
+                slot = (dt, m[6].removesuffix('역'))
+                if is_within_one_month(dt) and slot not in known:
+                    missing.add(slot)
+        return sorted(missing)
+
     def _profile_matches(self, rows, *, closed):
         """기존 모집 회차의 일시·지역만 대조한다. 저장 후보나 마감 신호를 생성하지 않는다."""
         bio = self._get_profile_bio()
@@ -504,7 +535,7 @@ class YeonsoopScraper(BaseScraper):
                     matches.add(url)
                 continue
             # 잔여 인원 표기는 시간 대조에만 무시한다. 좌석·모집 상태로 전환하지 않는다.
-            lines = [re.sub(r'💚\s*\(🙋‍♀️잔여[0-9]+\)$', '', line) for line in lines]
+            lines = [self._without_remaining(line) for line in lines]
             match = self._profile_clock(lines, clock, region)
             if match and match[1].upper() == ('PM' if date.hour >= 12 else 'AM'):
                 matches.add(url)
@@ -913,6 +944,9 @@ def check_profile():
         gte=('event_date', datetime.now(timezone.utc).isoformat()))
     matches = scraper.profile_time_matches(rows)
     closed = scraper.profile_closed_matches(rows)
+    missing = scraper.profile_only_slots(rows)
+    for date, region in missing:
+        print(date.strftime('%F %R KST'), region, '프로필만 확인, 추가 공고 대조 필요')
     targets = [r for r in rows if r['event_type'] == 'dating' and not r['is_closed'] and not r['verified']]
     for row in sorted(targets, key=lambda r: r['event_date']):
         date = datetime.fromisoformat(row['event_date'].replace('Z', '+00:00')).astimezone(KST)
@@ -920,7 +954,7 @@ def check_profile():
               '마감 명시' if row['source_url'] in closed else
               '일시·지역 일치' if row['source_url'] in matches else '미확인')
     print(f'프로필 일시·지역 {len(matches)}/{len(targets)}건 일치, 마감 명시 {len(closed)}건, DB 저장 없음')
-    return bool(targets) and len(matches | closed) == len(targets)
+    return not missing and bool(targets) and len(matches | closed) == len(targets)
 
 
 if __name__ == '__main__':
