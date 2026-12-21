@@ -6,7 +6,7 @@ on:
         description: '검증 범위'
         type: choice
         default: all
-        options: [all, modparty, yeongyul, frip]
+        options: [all, modparty, modparty-full, yeongyul, frip]
 jobs:
   check:
     runs-on: ubuntu-22.04
@@ -27,6 +27,9 @@ jobs:
           PRICE_CHECK_VENDOR: ${{ inputs.vendor }}
         run: |
           cd crawler
+          if [ "$PRICE_CHECK_VENDOR" = "modparty-full" ]; then
+            exec python -u recheck_modparty.py
+          fi
           python -u - <<'PY'
           import os
           import price_accuracy_check as qa

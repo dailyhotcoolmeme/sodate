@@ -4,7 +4,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import parse_qs, urlsplit, urljoin
 
@@ -24,7 +24,8 @@ class ModpartyScraper(BaseScraper):
     # 업체 공식 소스(임베드 JSON)에서 가격을 정확히 뽑으므로 크롤러가 가격을 채운다.
     WRITES_PRICE = True
     PRESERVE_MISSING_PRICES = True
-    # booking_counts로 전체 일정을 안정적으로 뽑으므로, 사라진 옛 회차는 자동 삭제한다.
+    # 다른 상품도 같은 시간에 진행할 수 있다. 마감 갱신은 상품과 회차가 모두 같아야 한다.
+    EXACT_SOURCE_ONLY = True
     DELETE_STALE = True
     # 상품 페이지의 '남 X/Y 여 X/Y'를 날짜별로 파싱해 좌석/품절을 채운다.
     WRITES_SEATS = True
@@ -74,6 +75,7 @@ class ModpartyScraper(BaseScraper):
         self._pw = os.getenv('MODPARTY_PW', '')
         self._booking_counts: dict[str, dict] = {}  # {prod_no: {date_code: row}}
         self.collection_complete = True
+        self.partial_reason = None
 
     def _incomplete(self, reason: str):
         self.collection_complete = False
@@ -140,11 +142,10 @@ class ModpartyScraper(BaseScraper):
                     }
                 for list_url in (() if product_ids is not None else (self.SINGLE_URL, self.SHOP_LIST_URL)):
                     try:
-                        response = page.goto(list_url, timeout=20000)
+                        response = page.goto(list_url, timeout=20000, wait_until='domcontentloaded')
                         if not response or not 200 <= response.status < 300:
                             self._incomplete('상품 목록 응답 미확인')
                             continue
-                        page.wait_for_load_state('domcontentloaded', timeout=10000)
                         time.sleep(3)  # 위젯 로드 대기
                         self._collect_product_data(BeautifulSoup(page.content(), 'html.parser'), product_data)
                     except Exception as e:
@@ -195,8 +196,7 @@ class ModpartyScraper(BaseScraper):
                             detail_html = detail_response.text if 200 <= detail_status < 300 else None
                         except Exception:
                             detail_html = None
-                        browser_response = page.goto(detail_url, timeout=15000)
-                        page.wait_for_load_state('domcontentloaded', timeout=8000)
+                        browser_response = page.goto(detail_url, timeout=15000, wait_until='domcontentloaded')
                         page.wait_for_timeout(1500)
                         browser_status = browser_response.status if browser_response else None
                         if not detail_html:
@@ -223,7 +223,8 @@ class ModpartyScraper(BaseScraper):
                 # 상세 실패 상품의 목록 배지나 예약 캐시만으로 값을 덮지 않는다.
                 if unavailable:
                     self._incomplete(f'상품 상세 {len(unavailable)}건 미확인')
-                events = self._build_events(product_data, future_prods - unavailable)
+                parsed = self._build_events(product_data, future_prods - unavailable)
+                events = parsed if product_ids is not None else self._confirmed_sessions(parsed)
 
                 browser.close()
         except Exception as e:
@@ -231,6 +232,25 @@ class ModpartyScraper(BaseScraper):
             self.logger.error(f'모드파티 크롤링 실패: {e}')
 
         return events  # 날짜 필터는 _parse_product_data 내부에서 적용됨
+
+    def _confirmed_sessions(self, parsed: list[EventModel]) -> list[EventModel]:
+        """날짜 배지만 남은 상품은 접수 여부를 알 수 없다. 기존 가격·마감·잔여석을 모두 보존한다."""
+        confirmed = [e for e in parsed if e.price_male is not None and e.price_female is not None]
+        if len(confirmed) != len(parsed):
+            self._incomplete(f'날짜별 신청 옵션 {len(parsed) - len(confirmed)}건 미확인')
+        if not self.collection_complete:
+            return confirmed
+        # HTTP 200이어도 다음 달 상품으로 교체되면 기존 회차만 누락될 수 있다.
+        try:
+            current = self._select_all(
+                'source_url', company_id=self.get_company_id(), is_active=True, verified=False,
+                gte=('event_date', datetime.now(timezone.utc).isoformat()))
+            missing = {r['source_url'] for r in current} - {e.source_url for e in confirmed}
+            if missing:
+                self._incomplete(f'기존 미래 회차 {len(missing)}건 미확인')
+        except Exception:
+            self._incomplete('기존 미래 회차 비교 실패')
+        return confirmed
 
     def _fetch_booking_counts(self) -> None:
         """Supabase REST API로 booking_counts 테이블 전체 조회 (공개 anon key 사용)"""

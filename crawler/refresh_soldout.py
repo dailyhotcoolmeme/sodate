@@ -120,7 +120,7 @@ def _refresh_via_scraper(sb, cid, ScraperClass) -> int:
     matched_ids = set()
     for ev in evs:
         eid = by_url.get(ev.source_url)
-        if not eid:
+        if not eid and not getattr(scraper, 'EXACT_SOURCE_ONLY', False):
             m = _EVT_RE.search(ev.source_url or '')
             eid = by_evt.get(m.group(1)) if m else None
         if not eid:

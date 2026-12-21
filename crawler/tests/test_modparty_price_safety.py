@@ -106,3 +106,62 @@ def test_reviewed_age_only_applies_to_exact_poster_and_never_uses_stale_ocr(monk
     with pytest.raises(ValueError, match='포스터 원본'):
         scraper._fetch_age(url)
     assert not scraper.collection_complete and not scraper.DELETE_STALE and scraper.partial_reason
+
+
+def test_unconfirmed_badge_cannot_reopen_a_closed_slot_or_clear_its_seats():
+    s, events = build({})
+    db = DB([row(1)])
+    db.rows[0].update(source_url=events[0].source_url, is_closed=True,
+                      seats_left_male=0, seats_left_female=0)
+    s.scrape = lambda: s._confirmed_sessions(events)
+    assert _refresh_via_scraper(db, 'company', lambda: s) == 0
+    assert not db.writes and db.rows[0]['is_closed']
+    assert not s.DELETE_STALE and not s.collection_complete and s.partial_reason
+
+
+def test_missing_dates_prevent_stale_cleanup_and_wrong_product_time_fallback():
+    s, events = build({'male': (79000, False), 'female': (44000, False)})
+    actual = events[0]
+    missing = actual.source_url.replace('idx=198', 'idx=330')
+    assert missing != actual.source_url
+    db = DB([row(1), row(2)])
+    db.rows[0].update(source_url=missing, is_closed=True, seats_left_male=0, seats_left_female=0)
+    db.rows[1].update(source_url='https://example.org/shop_view/?idx=248#evt=202612261910')
+    s.company_id = 'company'
+    s._select_all = MagicMock(return_value=db.rows)
+    s.scrape = lambda: s._confirmed_sessions(events)
+    assert _refresh_via_scraper(db, 'company', lambda: s) == 0
+    assert not db.writes and not s.collection_complete and not s.DELETE_STALE
+    assert '기존 미래 회차' in s.partial_reason
+    assert s._select_all.call_args.kwargs['verified'] is False
+
+
+def test_modparty_complete_source_preserves_normal_operation_and_query_failure_is_safe():
+    s, events = build({'male': (79000, False), 'female': (44000, False)})
+    s.company_id = 'company'
+    s._select_all = MagicMock(return_value=[{'source_url': events[0].source_url}])
+    assert s._confirmed_sessions(events) == events
+    assert s.collection_complete and not s.partial_reason
+    s._select_all.side_effect = RuntimeError('read failed')
+    assert s._confirmed_sessions(events) == events
+    assert s.partial_reason and not s.collection_complete and not s.DELETE_STALE
+
+
+def test_full_price_probe_cannot_pass_partial_or_mismatched_or_write():
+    from recheck_modparty import compare, PriceProbe
+    from utils.date_filter import KST
+    s = PriceProbe()
+    _, events = build({'male': (79000, False), 'female': (44000, False)})
+    s.scrape = lambda: events
+    s.company_id = 'company'
+    s.save_events = MagicMock(side_effect=AssertionError('no writes'))
+    record = dict(source_url=events[0].source_url, price_male=79000, price_female=44000,
+                  event_date=events[0].event_date.replace(tzinfo=KST).isoformat())
+    s._select_all = MagicMock(return_value=[record])
+    assert compare(s)
+    record['price_female'] = 35000
+    assert not compare(s)
+    record['price_female'] = 44000
+    s._incomplete('확인 실패')
+    assert not compare(s)
+    assert s._fetch_age('unused') is None and not s.save_events.called
