@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from scrapers.modparty import ModpartyScraper
 from utils.date_filter import KST
+from refresh_soldout import _report_modparty_pending
 
 
 class PriceProbe(ModpartyScraper):
@@ -17,6 +18,8 @@ def compare(scraper):
         'source_url,event_date,price_male,price_female,price_detail,is_closed', company_id=scraper.get_company_id(),
         is_active=True, verified=False, gte=('event_date', datetime.now(timezone.utc).isoformat()))
     source = {e.source_url: e for e in events}
+    _report_modparty_pending(
+        [dict(id=row['source_url'], source_url=row['source_url']) for row in rows], set(source))
     matched = different = missing = 0
     for row in rows:
         event = source.get(row['source_url'])
