@@ -74,3 +74,19 @@ def test_recovery_does_not_touch_other_or_unconfirmed_sessions(change):
     if change=='price': e.price_male=None
     result=reconcile(sb,{row['source_url']:row},[] if change=='partial' else [e],True)
     assert result['matched']==result['changed']==0 and not sb.table.called
+
+
+
+def test_refresh_preserves_session_report_without_poster_requests(capsys):
+    from refresh_soldout import _nonimweb_scrapers, _refresh_via_scraper
+    from tests.test_refresh_scraper_safety import DB
+    cls = _nonimweb_scrapers()['modparty']
+    s = cls.__new__(cls)
+    assert s._fetch_age('not-used') is None
+    row, e = case()
+    s.collection_complete = False
+    s.scrape = lambda: []
+    db = DB([row])
+    assert _refresh_via_scraper(db, 'c', lambda: s) == 0
+    assert pending(capsys.readouterr().out) == {'248:'+e.source_url[-12:]}
+    assert not db.writes

@@ -1,15 +1,9 @@
 """전체 목록·일정과 공개 가격 대조. 쓰기, 외부 OCR 및 알림 없이 정기 수집 경로를 사용한다."""
 from datetime import datetime, timezone
 
-from scrapers.modparty import ModpartyScraper
+from scrapers.modparty import ModpartyAvailability as PriceProbe
 from utils.date_filter import KST
 from refresh_soldout import _report_modparty_pending
-
-
-class PriceProbe(ModpartyScraper):
-    def _fetch_age(self, img_url):
-        # 가격 검증에는 외부 이미지 판독이 필요 없다.
-        return None
 
 
 def compare(scraper):

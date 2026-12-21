@@ -890,3 +890,10 @@ class ModpartyScraper(BaseScraper):
             f'모드파티 이벤트 {len(events)}개 생성 (미래 상품 {len(future_prods)}개, 나이대 {age_count}개)'
         )
         return events
+
+
+class ModpartyAvailability(ModpartyScraper):
+    """가격·마감 전용 경로는 연령 OCR이나 외부 포스터 조회가 필요 없다."""
+
+    def _fetch_age(self, img_url):
+        return None

@@ -20,6 +20,10 @@ on:
   #    워치독의 자가복구 재발화가 이 공백을 메운다.
   workflow_dispatch:
     inputs:
+      modparty_only:
+        description: '모드파티 마감·가격만 갱신하고 맥 보완 수집 연결'
+        type: boolean
+        default: false
       days:
         description: '앞으로 N일 내 일정만(비우면 전체)'
         required: false
@@ -79,7 +83,9 @@ jobs:
         run: |
           cd crawler
           # 15분 크론=임박 2일내(경량), 그 외(1시간·수동)=전체 미래
-          if [ "${{ github.event.schedule }}" = "2,17,32,47 * * * *" ]; then
+          if [ "${{ inputs.modparty_only }}" = "true" ]; then
+            python refresh_soldout.py --part nonimweb modparty
+          elif [ "${{ github.event.schedule }}" = "2,17,32,47 * * * *" ]; then
             python refresh_soldout.py --part nonimweb --days 2
           elif [ -n "${{ github.event.inputs.days }}" ]; then
             python refresh_soldout.py --part nonimweb --days "${{ github.event.inputs.days }}"
