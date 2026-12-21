@@ -9,6 +9,7 @@ from models.event import EventModel
 from refresh_soldout import apply_confirmed_refresh
 from scrapers.new_vendors import RotationMeetingScraper, _birth_ages
 from utils.date_filter import KST
+from utils.supplement_config import configure_supplement
 
 BASE = RotationMeetingScraper.BASE
 DETAIL = re.compile(re.escape(BASE) + r'schedule/[0-9]+')
@@ -118,6 +119,7 @@ def main():
     p.add_argument('file',nargs='?',type=Path)
     p.add_argument('--apply',action='store_true')
     args=p.parse_args()
+    configure_supplement()
     s=PublicSupplement()
     rows=s.load_current()
     if not args.file:

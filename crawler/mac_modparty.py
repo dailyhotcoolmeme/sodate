@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 from refresh_soldout import _MOD_SESSION, apply_confirmed_refresh
 from scrapers.modparty import ModpartyScraper
 from utils.date_filter import KST
+from utils.supplement_config import configure_supplement
 
 REPO = 'dailyhotcoolmeme/sodate'
 STATE = Path.home() / 'Library/Application Support/Sodate/modparty'
@@ -151,37 +152,29 @@ def main():
     STATE.mkdir(parents=True, exist_ok=True)
     with (STATE/'lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        # 설치 시점에 명시적으로 지정된 첫 대조만 사용한다. 이후는 정기 갱신 전용.
-        initial = STATE/'first-check'
-        if args.apply and not args.check_run and initial.exists():
-            args.check_run = initial.read_text().strip()
         workflow = 'price-accuracy-recheck.yml' if args.check_run else WORKFLOW
         run_id = latest(workflow)
         if not run_id or (args.check_run and args.check_run != run_id):
-            if args.apply and initial.exists() and args.check_run == initial.read_text().strip():
-                initial.unlink()
             print('최근 실행 없음')
             return
         state = STATE / (workflow + '.json')
         if state.exists() and json.loads(state.read_text())['run'] == run_id:
             return
-        tokens = pending(gh('run', 'view', run_id, '--log'))
+        log = gh('run', 'view', run_id, '--log')
+        if 'MODPARTY_PENDING_V1=' not in log:
+            print('누락 목록 없는 실행, 일정 유지', run_id)
+            return
+        tokens = pending(log)
         if args.apply and latest(workflow) != run_id:
             return
-        if tokens and not os.getenv('SUPABASE_SERVICE_ROLE_KEY'):
-            key = Path.home()/'.config/sodate/supabase-service-key-moit'
-            os.environ['SUPABASE_URL'] = 'https://kmakdtcavtheaqobktlj.supabase.co'
-            os.environ['SUPABASE_SERVICE_ROLE_KEY'] = key.read_text().strip()
-        if tokens and os.environ.get('SUPABASE_URL', '').rstrip('/') != 'https://kmakdtcavtheaqobktlj.supabase.co':
-            raise ValueError('운영 프로젝트 불일치')
+        if tokens:
+            configure_supplement()
         result = dict(run=run_id, at=datetime.now(KST).isoformat(), **recover(tokens, args.apply))
         print(json.dumps(result, ensure_ascii=False))
         if args.apply:
             temp = state.with_suffix('.tmp')
             temp.write_text(json.dumps(result, ensure_ascii=False))
             temp.replace(state)
-            if initial.exists() and args.check_run == initial.read_text().strip():
-                initial.unlink()
 
 
 if __name__ == '__main__':

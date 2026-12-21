@@ -90,3 +90,23 @@ def test_refresh_preserves_session_report_without_poster_requests(capsys):
     assert _refresh_via_scraper(db, 'c', lambda: s) == 0
     assert pending(capsys.readouterr().out) == {'248:'+e.source_url[-12:]}
     assert not db.writes
+
+
+def test_macos_relaunch_processes_one_run_once(tmp_path, monkeypatch):
+    import sys
+    import mac_modparty as worker
+    monkeypatch.setattr(worker, 'STATE', tmp_path)
+    monkeypatch.setattr(sys,'argv',['mac_modparty.py','--apply'])
+    monkeypatch.setattr(worker,'latest',lambda workflow:'100')
+    monkeypatch.setattr(worker,'configure_supplement',lambda:None)
+    line='MODPARTY_PENDING_V1=248:202612261910'
+    log=MagicMock(side_effect=['older run',line])
+    monkeypatch.setattr(worker,'gh',log)
+    mock=MagicMock(return_value=dict(matched=1,changed=0))
+    monkeypatch.setattr(worker,'recover',mock)
+    worker.main()
+    mock.assert_not_called()
+    worker.main()
+    worker.main()
+    mock.assert_called_once_with({'248:202612261910'},True)
+    assert log.call_count==2
