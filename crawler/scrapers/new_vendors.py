@@ -643,15 +643,24 @@ class DaehakRotationScraper(PublicSchedulesScraper):
         doc = _soup(self._get(self.BASE + '/'))
         body = ' '.join(_text(doc).split())
         age = re.search(r'(\d{4}~\d{4}년생)이 대상입니다', body)
-        # 동반 할인 안내와 취소선 정가를 건너뛰고 일반 신청가만 읽는다.
-        tables = re.findall(r'여성 BASIC (?:(?:12월 22일 회차부터|동반 신청 시 [\d,]+원) )?[\d,]+원 ([\d,]+) 원 '
-                         r'여성 PREMIUM [\d,]+원 ([\d,]+) 원 남성 1월 회차부터 ([\d,]+)원 '
-                         r'[\d,]+원 ([\d,]+) 원', body)
-        if not age or len(set(tables)) != 1:
+        if not age:
             raise ValueError('대학로 연령·가격표 변경')
         ages = _numeric_ages(age[1], self.now.year)
         low, high = map(int, ages.split('~'))
-        basic, premium, jan, dec = map(_amount, tables[0])
+        # 12/22부터 남성도 회차 종류별로 표시. 모바일·PC 표가 모두 일치해야 사용한다.
+        by_type = re.findall(r'여성 BASIC [\d,]+원 ([\d,]+) 원 남성 BASIC [\d,]+원 ([\d,]+) 원 '
+                             r'여성 PREMIUM [\d,]+원 ([\d,]+) 원 남성 PREMIUM [\d,]+원 ([\d,]+) 원', body)
+        # 구형 가격표의 동반 할인가와 취소선 정가는 제외한다.
+        by_month = re.findall(r'여성 BASIC (?:(?:12월 22일 회차부터|동반 신청 시 [\d,]+원) )?[\d,]+원 ([\d,]+) 원 '
+                              r'여성 PREMIUM [\d,]+원 ([\d,]+) 원 남성 1월 회차부터 ([\d,]+)원 '
+                              r'[\d,]+원 ([\d,]+) 원', body)
+        tables = by_type + by_month
+        if (by_type and by_month) or len(set(tables)) != 1 or len(tables) != body.count('여성 BASIC'):
+            raise ValueError('대학로 연령·가격표 변경')
+        if by_type:
+            basic, male_basic, premium, male_premium = map(_amount, by_type[0])
+        else:
+            basic, premium, jan, dec = map(_amount, by_month[0])
         sessions = json.loads(self._get(self.BASE + '/api/public/sessions'))
         if sessions['today'] != self.now.date().isoformat():
             raise ValueError('대학로 응답 기준일 확인 필요')
@@ -668,7 +677,10 @@ class DaehakRotationScraper(PublicSchedulesScraper):
                     raise ValueError('변경 전 참가비 확인 필요')
                 female = {'basic': basic, 'premium': premium}[kind]
                 label = {'basic': '베이직', 'premium': '프리미엄'}[kind]
-                male = jan if dt.year >= 2027 else dec
+                if by_type:
+                    male = {'basic': male_basic, 'premium': male_premium}[kind]
+                else:
+                    male = jan if dt.year >= 2027 else dec
                 sm, sf = _left(s['left']['M']), _left(s['left']['F'])
                 cm, cf = _left(s['cap']['M']), _left(s['cap']['F'])
                 if not cm or not cf or sm > cm or sf > cf:

@@ -145,3 +145,23 @@ def test_watchdog_source_disagreement_is_daily_but_actual_errors_stay_urgent():
     assert check()['kind'] == watchdog.URGENT_KIND
     log.update(events_updated=11, status='failed')
     assert check()['kind'] == watchdog.URGENT_KIND
+
+
+def test_daehak_type_prices_and_inconsistent_mobile_table():
+    obj = scraper(DaehakRotationScraper)
+    obj._reset = lambda: None
+    table = ('여성 BASIC 29,000원 19,000 원 남성 BASIC 59,000원 49,000 원 '
+             '여성 PREMIUM 39,000원 29,000 원 남성 PREMIUM 64,000원 54,000 원')
+    header = '2001~2007년생이 대상입니다 '
+    body = header + table + ' ' + table
+    rows = [dict(d=day, time='19:00', branch='강남', type=kind, id=f'{i:036d}',
+                 place='강남역', left=dict(M=1, F=1), cap=dict(M=12, F=12))
+            for i, (day, kind) in enumerate([('2026-12-22', 'basic'), ('2026-12-23', 'premium'),
+                                             ('2027-01-02', 'premium'), ('2027-01-09', 'basic')])]
+    obj._get = lambda url: body if url.endswith('/') else json.dumps(dict(today='2026-12-14', sessions=rows))
+    assert [(e.price_male, e.price_female) for e in obj.scrape()] == [
+        (49000, 19000), (54000, 29000), (54000, 29000), (49000, 19000)]
+    for edit in ('', '52,000 원'):
+        body = header + table + ' ' + table.replace('54,000 원', edit)
+        with pytest.raises(ValueError, match='가격표 변경'):
+            obj.scrape()
