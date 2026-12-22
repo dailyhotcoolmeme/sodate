@@ -767,7 +767,16 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
                        '그동안 이 업체 일정은 갱신되지 않고 그대로 노출됩니다(사이트 변경·로그인 만료 의심)')
         # 표시 문구를 구체화해도 기존 중복 알림 억제 이력을 이어간다.
         fingerprint_msg = message
-        if note := _crawl_source_note(lg):
+        # 공개 상세 보완은 같은 값이면 쓰지 않는다. 전체 수집 경보와 중복 억제는 유지한다.
+        supplement = re.fullmatch(
+            r'너만길 공식 공개 상세 보완 (\d+)건, 기존 미확인 (\d+)건\. 전체 목록 미확인',
+            lg.get('error_message') or '')
+        if (lg.get('status') == 'partial' and supplement
+                and int(supplement[1]) == lg.get('events_found')):
+            message = (f'{comps.get(cid, cid)}: 공식 상세 {supplement[1]}건 확인, '
+                       f'신규·변경 {processed}건, 기존 {supplement[2]}건 미확인·보존. '
+                       f'전체 목록 미확인. {detail.replace("마지막 성공", "마지막 전체 수집 성공")}')
+        elif note := _crawl_source_note(lg):
             if lg.get('status') == 'failed':
                 message = f'{comps.get(cid, cid)}: {note}. {detail}'
             else:

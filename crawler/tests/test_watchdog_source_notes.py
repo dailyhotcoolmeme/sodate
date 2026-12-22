@@ -6,9 +6,9 @@ import pytest
 import watchdog
 
 
-def check(status, reason):
+def check(status, reason, found=1, updated=1):
     now = datetime.now(timezone.utc)
-    log = dict(company_id='vendor', events_found=1, events_new=0, events_updated=1,
+    log = dict(company_id='vendor', events_found=found, events_new=0, events_updated=updated,
                status=status, error_message=reason, executed_at=now.isoformat())
     sb = MagicMock()
     sb.table().select().gte().order().limit().execute().data = [
@@ -81,3 +81,14 @@ def test_urgent_mail_uses_korean_date_across_utc_midnight(monkeypatch):
     issue = dict(level='ERROR', action='owner', company='업체', msg='확인')
     _, body = watchdog.build_urgent_message(MagicMock(), [issue])
     assert body.splitlines()[0] == '소개팅모아 워치독 12/21 08:21 KST'
+
+
+@pytest.mark.parametrize('changed', [0, 2])
+def test_rotation_public_counts_confirmations_separately_and_preserves_alert(changed):
+    reason = '너만길 공식 공개 상세 보완 46건, 기존 미확인 24건. 전체 목록 미확인'
+    issue = check('partial', reason, 46, changed)
+    assert '공식 상세 46건 확인' in issue['msg'] and '24건 미확인·보존' in issue['msg']
+    assert f'신규·변경 {changed}건' in issue['msg'] and '전체 목록 미확인' in issue['msg']
+    assert issue['kind'] == watchdog.URGENT_KIND
+    assert watchdog._fingerprint(issue) == watchdog._fingerprint(check('partial', '', 46, changed))
+    assert '46건 확인' not in check('partial', reason, 45, changed)['msg']
