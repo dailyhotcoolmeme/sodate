@@ -131,3 +131,35 @@ def test_sinsa_requires_matching_place_and_uses_its_own_times_and_fees():
     for place in ('종로 인근', '', '신사옥 근처'):
         s, events = parse([dict(row, place=place)])
         assert not events and s.partial_reason and not s.collection_complete and not s.DELETE_STALE
+
+
+@pytest.mark.parametrize('stage', ['page', 'cohorts'])
+def test_read_timeout_retries_only_the_failed_public_get(stage):
+    from httpx import ReadTimeout
+    s = scraper()
+    page = MagicMock(text=f"SCRIPT_URL:'{API}'")
+    response = MagicMock()
+    response.json.return_value = DATA
+    replies = [page, response]
+    index = int(stage == 'cohorts')
+    replies.insert(index, ReadTimeout('timeout'))
+    with patch('scrapers.otr_lounge.httpx.get', side_effect=replies) as get, \
+         patch('scrapers.otr_lounge.datetime', wraps=datetime) as clock:
+        clock.now.return_value = datetime(2026, 12, 9, 9, tzinfo=KST)
+        assert len(s._fetch_application_events()) == 6
+    assert get.call_count == 3
+    assert get.call_args_list[index] == get.call_args_list[index+1]
+
+
+def test_repeated_timeout_preserves_existing_sessions():
+    from httpx import ReadTimeout
+    s = scraper()
+    def buttons():
+        s.application_url = APPLICATION_URL
+        return ['신청 가능 일정✨']
+    s._fetch_buttons = buttons
+    with patch('scrapers.otr_lounge.httpx.get', side_effect=ReadTimeout('timeout')) as get:
+        assert s.scrape() == []
+    assert get.call_count == 2
+    assert s.partial_reason and not s.DELETE_STALE and not s.collection_complete
+    assert not s.empty_source_confirmed

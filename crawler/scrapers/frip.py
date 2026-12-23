@@ -861,7 +861,7 @@ class FripScraper(BaseScraper):
     def _regular_options(self, slots):
         """동일 상품·시각의 별도 1인추가 옵션이 기본 회차를 덮지 않게 한다."""
         extra = [(sc, items) for sc, items in slots
-                 if items and all('_1인추가_' in (it.get('name') or '') for it in items)]
+                 if items and all('1인추가' in (it.get('name') or '').split('_') for it in items)]
         if not extra:
             return slots
         base = [(sc, items) for sc, items in slots if (sc, items) not in extra]

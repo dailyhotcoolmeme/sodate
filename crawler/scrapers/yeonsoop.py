@@ -535,7 +535,8 @@ class YeonsoopScraper(BaseScraper):
                     matches.add(url)
                 continue
             # 잔여 인원 표기는 시간 대조에만 무시한다. 좌석·모집 상태로 전환하지 않는다.
-            lines = [self._without_remaining(line) for line in lines]
+            # 대기 접수도 기존 일시만 확인한다. 마감 판정 및 신규 등록에는 쓰지 않는다.
+            lines = [self._without_remaining(line).removesuffix('🖤(대기만가능)') for line in lines]
             match = self._profile_clock(lines, clock, region)
             if match and match[1].upper() == ('PM' if date.hour >= 12 else 'AM'):
                 matches.add(url)

@@ -148,7 +148,8 @@ def test_audit_caps_heavy_vendor_requests_before_scraping_and_reports_missing_sa
     assert any('0건' in x['msg'] for x in issues)
 
 
-def test_frip_participant_gender_and_extra_slot_safety():
+@pytest.mark.parametrize('suffix', ['_1인추가_할인', '_리뷰약속(5주년할인)_1인추가'])
+def test_frip_participant_gender_and_extra_slot_safety(suffix):
     s = FripScraper.__new__(FripScraper)
     s.logger = MagicMock()
     def option(name, price, left):
@@ -156,7 +157,7 @@ def test_frip_participant_gender_and_extra_slot_safety():
 
     male = option('남성 매너 참여자😄', 23000, 2)
     female = option('여성 매너 참여자😄', 20000, 0)
-    extra = option('여성 매너 참여자😄특집_1인추가_할인', 22000, 0)
+    extra = option('여성 매너 참여자😄특집' + suffix, 22000, 0)
     assert s._parse_gender_items([male, female]) == (23000, 20000, 2, 0, 9, 9)
     assert s._parse_gender_items([option('남성_여성_참여권', 33000, 3)])[:2] == (None, 33000)
     assert s._parse_gender_items([option('참여자', 33000, 3)])[:2] == (None, None)

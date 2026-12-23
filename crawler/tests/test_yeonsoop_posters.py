@@ -620,3 +620,19 @@ def test_profile_only_slots_do_not_infer_status_or_change_same_day_session():
     assert not s.profile_closed_matches([row])
     assert s.profile_only_slots([row]) == [(date.replace(hour=16, minute=0), '언주')]
     assert row['is_closed'] is False and row['event_date'] == date.isoformat()
+
+
+def test_waitlist_profile_can_confirm_times_only():
+    date, post, _ = source()
+    s = scraper()
+    row = dict(event_date=date.isoformat(), event_type='dating', location_region='언주역',
+               is_active=True, is_closed=False, verified=False, source_url=post['url'])
+    bio = (f'소개팅\n🖤{date:%m/%d} 1:30PM 언주🖤(대기만가능)\n'
+           f'🖤{date:%m/%d} 4:00PM 언주🖤(대기만가능)')
+    s._get_profile_bio = lambda: bio
+    assert s.profile_time_matches([row]) == {post['url']}
+    assert not s.profile_closed_matches([row])
+    assert not s.profile_only_slots([row])
+    assert row['is_closed'] is False
+    s._get_profile_bio = lambda: bio.replace('1:30PM', '1:30AM')
+    assert not s.profile_time_matches([row])

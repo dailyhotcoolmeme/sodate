@@ -145,15 +145,23 @@ class OtrLoungeScraper(BaseScraper):
         self.logger.info(f'오프더레코드 {len(events)}개 이벤트 파싱')
         return events
 
+    def _application_get(self, url, **kwargs):
+        """신청 페이지·모집 목록의 읽기 시간 초과만 한 번 재시도한다."""
+        try:
+            return httpx.get(url, **kwargs)
+        except httpx.ReadTimeout:
+            self.logger.warning('공식 신청사이트 읽기 시간 초과 — 같은 요청 1회 재시도')
+            return httpx.get(url, **kwargs)
+
     def _fetch_application_events(self) -> list[EventModel]:
         """공식 링크 버튼이 가리킨 사이트의 공개 모집회차만 조회한다(신청 POST 없음)."""
-        page = httpx.get(self.application_url, timeout=20, follow_redirects=True)
+        page = self._application_get(self.application_url, timeout=20, follow_redirects=True)
         page.raise_for_status()
         match = re.search(r"\bSCRIPT_URL\s*:\s*['\"](https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec)['\"]", page.text)
         if not match:
             raise ValueError('실제 모집회차 API 설정 없음 — 예시 DEMO는 사용하지 않음')
-        response = httpx.get(match.group(1), params={'action': 'cohorts'},
-                             timeout=25, follow_redirects=True)
+        response = self._application_get(match.group(1), params={'action': 'cohorts'},
+                                         timeout=25, follow_redirects=True)
         response.raise_for_status()
         data = response.json()
         if data.get('ok') is not True or not isinstance(data.get('cohorts'), list):
