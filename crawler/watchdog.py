@@ -15,9 +15,8 @@ crawl.yml 자체가 타임아웃/실패하면 같이 못 돈다(실제로 그날
 5. 데이터 드리프트 — 건수 급락·마감률 이상·가격 결측 전멸.
 6. 상세 이미지 유형이 없는 모임 세트.
 
-결과는 두 갈래로 나눠 보낸다(2026-08-14). '일정이 지금 썩고 있다'(1·4·건수급락)는
-긴급 메일로 즉시, '천천히 채워 넣을 과제'(2·3·5의 나머지·6)는 하루 1회 요약 메일로.
-섞어 보내던 시절엔 발송량의 3분의 2가 운영 과제라 진짜 장애가 묻혔다 — 아래 URGENT_KIND 주석 참고.
+새 긴급 장애는 즉시 한 번 알리고, 계속되는 장애는 운영 과제와 함께 하루 한 통으로 요약한다.
+메일 발송과 무관하게 매번 모든 점검과 자동 복구를 실행한다.
 
 라이브 재검증(실사이트 대조)은 일부러 안 한다 — 그건 crawl.yml의 price_accuracy_check.py가
 이미 하루 2번 하고 있고, 워치독은 "더 자주 도는 대신 가볍게"가 존재 이유라 무거운 검사를
@@ -180,7 +179,7 @@ def check_heartbeats() -> list[dict]:
                     started = recent.get('created_at') or recent.get('run_started_at')
                     age = (now - datetime.fromisoformat(started.replace('Z', '+00:00'))).total_seconds() / 60 if started else None
                     if recent.get('conclusion') == 'failure' and age is not None and 0 <= age < max_gap_min:
-                        issues.append({'level': 'ERROR', 'msg':
+                        issues.append({'level': 'ERROR', 'last_success_at': finished, 'msg':
                             f'{label}: 최근 실행이 실패함 — 스케줄 중단이 아니므로 전체 자동 재실행 보류. 실패 업체 복구 필요'})
                         continue
                 except Exception:
@@ -189,52 +188,24 @@ def check_heartbeats() -> list[dict]:
             dispatched = _gh_dispatch(fname, dispatch_inputs)
             issues.append({
                 'level': 'ERROR',
+                'last_success_at': finished,
                 'msg': f'{label}: 마지막 성공 실행이 {gap_min:.0f}분 전(허용 {max_gap_min}분) — '
                        f'스케줄이 멈췄을 가능성. ' + ('지금 자동 재발화함' if dispatched else '자동 재발화 실패'),
             })
     return issues
 
 
-# ── 알림 방침(2026-07-30 오너 지적: "메일을 봐도 어떤 상태인지 전혀 모르겠다") ──
-# 이전에는 무엇이든 "🚨 문제 발견"으로 똑같이 보냈다. 워치독이 스스로 되살린 건과
-# 오너가 직접 봐야 하는 건이 구분되지 않아, 조치가 필요한지 알 수 없었다.
-# 그리고 같은 문제가 해결되기 전까지 20분마다 같은 메일이 반복됐다.
-#   → 제목에서 조치 필요 여부를 먼저 밝히고, 본문을 두 묶음으로 나눈다.
-#   → 같은 내용은 REPEAT_SILENCE_HOURS 안에는 다시 보내지 않는다.
-REPEAT_SILENCE_HOURS = 6
-# 상세 이미지 유형이 없는 세트는 '지금 당장'이 아니라 꾸준히 해나가는 일이라
-# 하루 1회로 묶는다(오너: 워치독 메일이 시끄럽다).
-MISSING_TYPE_SILENCE_HOURS = 24
 # 자가복구(재발화)는 평소엔 알리지 않는다. 다만 짧은 시간에 반복되면 자동조치가
 # 듣지 않는다는 뜻이므로 그때는 알린다.
 AUTO_ESCALATE_COUNT = 3
 AUTO_ESCALATE_HOURS = 2
 
-# ── 긴급/운영 분리(2026-08-14) ──
-# 감시는 멀쩡했는데 3일간 아무도 손을 못 댄 사고가 났다(유니브리지소셜·오프더레코드가
-# 8/11 마지막 성공 이후 8회 연속 실패, 그동안 유령 일정 19건이 앱에 "신청 가능"으로
-# 노출). check_failing_crawls는 그걸 매 실행 정확히 잡아 6시간마다 메일까지 보내고
-# 있었다 — 묻힌 게 문제였다. 실측: 최근 7일 발송 36건 중 24건(67%)이 '상세 이미지
-# 유형 없음'이었고, 그건 장애가 아니라 오너가 admin에서 채워 넣는 운영 과제다.
-# 프립·문토는 모임 제목이 매일 바뀌어 지문이 계속 새로 생기니 24시간 억제도 안 먹었다.
-#   → 'urgent'(일정이 지금 썩고 있다)와 'ops'(천천히 해나갈 과제)를 아예 다른 메일로 보낸다.
 URGENT_KIND, OPS_KIND = 'urgent', 'ops'
-# 운영 과제는 하루 한 통으로 묶는다. 개별 지문 억제 대신 요약 전체에 자물쇠를 건다 —
-# 위 이유로 개별 억제는 구조적으로 새는 반면, 요약 자물쇠는 문구가 어떻게 바뀌든 하루 1통을 보장한다.
+# 미해결 장애와 운영 과제가 바뀌어도 기존 일간 요약 발송 시각을 공유한다.
 OPS_DIGEST_FINGERPRINT = 'ops-digest-daily'
 OPS_DIGEST_SILENCE_HOURS = 24
 OPS_DIGEST_MAX_LINES = 12
-# 같은 긴급 문제가 이만큼 이어지면 '방치'로 보고 억제를 풀어 자주 알린다.
-# 워치독은 20분마다 도는데 억제를 완전히 풀면 하루 72통이 되므로 1시간으로 잡는다.
-ESCALATE_AFTER_DAYS = 3
-ESCALATED_SILENCE_HOURS = 1
-
-# ⚠️(2026-09-05) '며칠째' 계산이 first_seen_at을 지문이 안 바뀌는 한 영원히 안 지웠다.
-# check_data_drift의 건수 급락처럼 숫자를 지운 지문("최근 크롤 #건 — 평소 #건의 #%로
-# 급락")은 오늘 하루 반짝 딸꾹질과 19일 전 있었던 딸꾹질이 같은 지문으로 묶여, 그 사이
-# 수십 번 정상으로 돌아왔어도 "19일째 방치"로 표시됐다(오너 지적: 로꼬가 바로 다음
-# 회차에 정상 복귀했는데 방치 19일로 옴). 이 지문이 한동안(아래 시간) 안 보이다가
-# 다시 나타나면 옛 first_seen_at을 이어받지 않고 새 문제로 본다.
+# 실제 복구 시각을 알 수 없는 지문은 장시간 관측되지 않으면 새 문제로 본다.
 STREAK_RESET_AFTER_HOURS = 24
 
 
@@ -302,8 +273,8 @@ def record_alert(sb, fp: str, prev: dict | None, sent: bool, note: str = '') -> 
         row['note'] = note[:300]
     if sent:
         row['last_sent_at'] = now
-    elif prev and prev.get('last_sent_at') and not stale:
-        row['last_sent_at'] = prev['last_sent_at']
+    else:
+        row['last_sent_at'] = prev.get('last_sent_at') if prev else None
     if not prev or stale:
         row['first_seen_at'] = now
     try:
@@ -312,29 +283,17 @@ def record_alert(sb, fp: str, prev: dict | None, sent: bool, note: str = '') -> 
         print(f'알림 이력 기록 실패(무시): {e}')
 
 
-def _persisted_days(issue: dict, prev: dict | None, now: datetime) -> float:
-    """이 문제가 며칠째 이어지고 있는지.
-
-    ⚠️ first_seen_at(알림 이력)만 믿으면 안 된다. 지문은 company와 msg로 만드는데,
-       점검 코드에서 필드 하나만 손대도 지문이 바뀌어 first_seen_at이 0으로 리셋된다
-       (2026-08-14 실측: check_failing_crawls에 company를 추가하자 3일째 방치 중이던
-       유니브리지소셜·오프더레코드가 seen_count 123 → 1이 되며 '0일째'로 잡혔고,
-       하필 그 에스컬레이션을 만들자마자 무력화됐다).
-       → 문제 자체가 지속 기간을 아는 점검(예: '마지막 성공이 3일 전')은 그 값을
-         issue['persisted_days']로 직접 실어 보낸다. 그게 있으면 무조건 그쪽이 정본이다.
-    """
-    own = issue.get('persisted_days')
-    if own is not None:
-        return float(own)
-    # 오래(STREAK_RESET_AFTER_HOURS) 안 보이다 다시 나타난 지문은 이어지던 문제가
-    # 아니라 새 문제다 — record_alert 이 저장할 first_seen_at 과 같은 기준으로 판단한다.
-    if not prev or not prev.get('first_seen_at') or _is_stale_streak(prev, now):
-        return 0.0
+def _already_notified(issue, prev, now):
+    """같은 장애에는 다시 메일을 보내지 않는다. 수집 복구 시각은 실행 이력이 기준이다."""
+    if not prev or not prev.get('last_sent_at'):
+        return False
     try:
-        first = datetime.fromisoformat(prev['first_seen_at'].replace('Z', '+00:00'))
-    except Exception:
-        return 0.0
-    return (now - first).total_seconds() / 86400
+        sent = datetime.fromisoformat(prev['last_sent_at'].replace('Z', '+00:00'))
+        if issue.get('last_success_at'):
+            return sent >= datetime.fromisoformat(issue['last_success_at'].replace('Z', '+00:00'))
+        return not _is_stale_streak(prev, now)
+    except (ValueError, TypeError):
+        return False
 
 
 def _bullet(issue: dict) -> str:
@@ -347,11 +306,11 @@ def _bullet(issue: dict) -> str:
     return f'  · {head}{body}'
 
 
-def _company_label(items: list) -> str:
+def _company_label(items: list[dict]) -> str:
     """제목에 박을 업체명. 메일을 열기 전에 어느 업체가 썩고 있는지 알 수 있어야 한다."""
     names: list[str] = []
     for entry in items:
-        name = (entry[2].get('company') or '').strip()
+        name = (entry.get('company') or '').strip()
         if name and name not in names:
             names.append(name)
     if not names:
@@ -360,99 +319,64 @@ def _company_label(items: list) -> str:
     return head + (f' 외 {len(names) - 3}곳' if len(names) > 3 else '')
 
 
-def build_urgent_message(sb, issues):
-    """긴급(일정이 지금 썩고 있다)만 담는다. (제목, 본문) 또는 (None, None).
-
-    ⚠️ 여기서는 절대 자르지 않는다. 예전 build_message는 owner_items[:8]로 잘랐는데,
-       상세 이미지 유형 항목이 앞자리를 채우는 날엔 '크롤 3일째 실패'가 "... 외 N건 더"에
-       묻혀 아예 안 보일 수 있었다. 이제 운영 과제는 다른 메일로 빠지므로 자를 이유도 없다.
-    """
-    # 꼬리표가 없으면 긴급으로 본다 — 새 점검을 추가하고 분류를 깜빡했을 때 조용히
-    # 묻히는 것보다 시끄럽게 울리는 쪽이 안전하다. 걸러내는 책임을 호출부에 맡기지
-    # 않고 여기서 한 번 더 본다(운영 과제가 긴급 메일에 섞이면 분리한 의미가 없다).
-    errors = [i for i in issues
-              if i['level'] == 'ERROR' and i.get('kind', URGENT_KIND) == URGENT_KIND]
+def build_urgent_message(sb, issues, *, ongoing=None, pending=None):
+    """새 장애만 즉시 알린다. 이미 알린 건은 일간 요약에서 계속 추적한다."""
+    errors = {_fingerprint(i): i for i in issues
+              if i['level'] == 'ERROR' and i.get('kind', URGENT_KIND) == URGENT_KIND}
     if not errors:
         return None, None
 
     now = datetime.now(timezone.utc)
-    state = load_alert_state(sb, [_fingerprint(i) for i in errors])
-
+    keys = set(errors)
+    keys.update(i['failed_key'] for i in errors.values() if i.get('failed_key'))
+    state = load_alert_state(sb, list(keys))
     owner_items, auto_items = [], []
-    escalated_days = 0.0
-    for i in errors:
-        fp = _fingerprint(i)
-        note = _fingerprint_text(i)
+    for fp, issue in errors.items():
         prev = state.get(fp)
-        owner = _needs_owner(i)
+        note = _fingerprint_text(issue)
+        # 같은 실패 기간의 공개 상세 보완은 개선이다. 실패/부분이 교대로 찍혀도
+        # 전면 실패로 처음 악화된 때만 한 번 더 알린다.
+        if (_already_notified(issue, prev, now) or
+                _already_notified(issue, state.get(issue.get('failed_key')), now)):
+            record_alert(sb, fp, prev, sent=False, note=note)
+            if ongoing is not None:
+                ongoing.append(issue)
+            print(f'  (일간 요약으로 통합) {issue["msg"][:60]}')
+            continue
 
-        if owner:
-            # 며칠째 방치된 건은 억제를 풀어 더 자주 알린다(3일 사고 재발 방지).
-            days = _persisted_days(i, prev, now)
-            escalated = days >= ESCALATE_AFTER_DAYS
-            silence = ESCALATED_SILENCE_HOURS if escalated else i.get('silence_hours', REPEAT_SILENCE_HOURS)
-            # 같은 내용을 최근에 보냈으면 조용히 넘긴다(반복 폭탄 방지).
-            last_sent = prev and prev.get('last_sent_at')
-            if last_sent:
-                try:
-                    gap_h = (now - datetime.fromisoformat(last_sent.replace('Z', '+00:00'))).total_seconds() / 3600
-                except Exception:
-                    gap_h = 999
-                if gap_h < silence:
-                    record_alert(sb, fp, prev, sent=False, note=note)
-                    print(f'  (반복 억제) {i["msg"][:60]}')
-                    continue
-            if escalated:
-                escalated_days = max(escalated_days, days)
-            owner_items.append((fp, prev, i, note, days))
+        if _needs_owner(issue):
+            owner_items.append(issue)
         else:
-            # 자가복구: 짧은 시간에 반복될 때만 알린다.
-            cnt = (prev.get('seen_count', 0) if prev else 0) + 1
-            recent = False
+            # 자가복구가 짧은 시간에 반복될 때만 한 번 알린다.
             if prev and prev.get('first_seen_at'):
-                try:
-                    span_h = (now - datetime.fromisoformat(prev['first_seen_at'].replace('Z', '+00:00'))).total_seconds() / 3600
-                    recent = span_h <= AUTO_ESCALATE_HOURS
-                except Exception:
-                    pass
-            if cnt >= AUTO_ESCALATE_COUNT and recent:
-                auto_items.append((fp, prev, i, note, 0.0))
-            else:
+                first = datetime.fromisoformat(prev['first_seen_at'].replace('Z', '+00:00'))
+                if now - first > timedelta(hours=AUTO_ESCALATE_HOURS) or prev.get('last_sent_at'):
+                    prev = None
+            if (prev or {}).get('seen_count', 0) + 1 < AUTO_ESCALATE_COUNT:
                 record_alert(sb, fp, prev, sent=False, note=note)
-                print(f'  (자가복구, 알림 생략) {i["msg"][:60]}')
+                continue
+            auto_items.append(issue)
+        if pending is not None:
+            pending.append((fp, prev, note))
 
     if not owner_items and not auto_items:
         return None, None
-
-    now_kst = now.astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M KST')
     label = _company_label(owner_items)
-    if owner_items and escalated_days >= ESCALATE_AFTER_DAYS:
-        subject = f'🚨 {int(escalated_days)}일째 방치 — {label or f"긴급 {len(owner_items)}건"}'
-    elif owner_items:
-        subject = f'🚨 긴급 {len(owner_items)}건 — {label}' if label else f'🚨 긴급 {len(owner_items)}건'
+    if owner_items:
+        subject = f'🚨 소개팅모아 긴급 {len(owner_items)}건' + (f' — {label}' if label else '')
     else:
         subject = f'⚠️ 소개팅모아 워치독 — 자동조치가 반복됨 {len(auto_items)}건'
 
+    now_kst = now.astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M KST')
     lines = [f'소개팅모아 워치독 {now_kst}', '']
     if owner_items:
-        lines.append(f'■ 지금 손봐야 합니다 {len(owner_items)}건 — 그동안 옛 일정이 앱에 그대로 노출됩니다')
-        for _fp, _p, i, _n, days in owner_items:
-            mark = f'[{int(days)}일째] ' if days >= ESCALATE_AFTER_DAYS else ''
-            lines.append(f'  · {mark}{i["msg"]}')
-        lines.append('')
+        lines.append('■ 새로 확인된 장애')
+        lines.extend(_bullet(i) for i in owner_items)
     if auto_items:
-        lines.append(f'■ 자동조치를 했는데 또 발생 {len(auto_items)}건 — 자동복구가 듣지 않습니다')
-        for _fp, _p, i, _n, _d in auto_items[:5]:
-            lines.append(_bullet(i))
-        lines.append('')
-    lines.append(f'같은 내용은 {REPEAT_SILENCE_HOURS}시간(방치 {ESCALATE_AFTER_DAYS}일 넘으면 {ESCALATED_SILENCE_HOURS}시간) 안에는 다시 보내지 않습니다.')
-    lines.append('상세 이미지 유형 등 운영 과제는 이 메일에 넣지 않습니다 — 하루 1회 별도 요약으로 갑니다.')
-    lines.append('스스로 되살린 지연도 넣지 않습니다(이 메일이 없으면 정상입니다).')
-    lines.append('실행 이력: https://github.com/dailyhotcoolmeme/sodate/actions')
-
-    for fp, prev, _i, note, _d in owner_items + auto_items:
-        record_alert(sb, fp, prev, sent=True, note=note)
-
+        lines.append('■ 자동 복구 반복')
+        lines.extend(_bullet(i) for i in auto_items)
+    lines.extend(['', '계속되는 문제는 일간 점검에 모아 보냅니다.',
+                  '실행 이력: https://github.com/dailyhotcoolmeme/sodate/actions'])
     return subject, '\n'.join(lines)
 
 
@@ -468,21 +392,21 @@ def format_coverage(coverage):
     return lines
 
 
-def build_ops_digest(sb, issues, *, coverage=()):
-    """운영 과제(상세 이미지 유형·완성도·가격 정합성)를 하루 한 통으로 묶는다.
-
-    개별 지문 억제 대신 요약 전체에 자물쇠 하나를 건다 — 프립·문토는 모임 제목이 매일
-    바뀌어 개별 지문이 계속 새로 생기는 탓에 24시간 억제가 구조적으로 새고 있었다.
-    """
-    # 긴급이 여기 섞여 하루짜리 자물쇠에 갇히면 최악이다 — 명시적으로 배제한다.
+def build_ops_digest(sb, issues, *, coverage=(), ongoing=(), pending=None):
+    """계속되는 장애와 운영 과제를 공통 발송 이력으로 묶는다."""
     errors = [i for i in issues
               if i['level'] == 'ERROR' and i.get('kind', URGENT_KIND) != URGENT_KIND]
-    if not errors:
+    if not errors and not ongoing:
         return None, None
 
     now = datetime.now(timezone.utc)
     prev = load_alert_state(sb, [OPS_DIGEST_FINGERPRINT]).get(OPS_DIGEST_FINGERPRINT)
-    note = f'운영 과제 일간 요약({len(errors)}건)'
+    categories = []
+    if ongoing:
+        categories.append(f'미해결 {len(ongoing)}건')
+    if errors:
+        categories.append(f'운영 과제 {len(errors)}건')
+    note = ' · '.join(categories)
     last_sent = prev and prev.get('last_sent_at')
     if last_sent:
         try:
@@ -491,16 +415,19 @@ def build_ops_digest(sb, issues, *, coverage=()):
             gap_h = 999
         if gap_h < OPS_DIGEST_SILENCE_HOURS:
             record_alert(sb, OPS_DIGEST_FINGERPRINT, prev, sent=False, note=note)
-            print(f'  (일간 요약 억제) 운영 과제 {len(errors)}건')
+            print(f'  (일간 요약 억제) {note}')
             return None, None
 
     now_kst = now.astimezone(timezone(timedelta(hours=9))).strftime('%m/%d')
-    subject = f'📋 소개팅모아 일간 점검 — 운영 과제 {len(errors)}건'
-    lines = [f'소개팅모아 운영 과제 요약 {now_kst}', '',
-             '급한 장애가 아니라 시간 날 때 채워 넣을 것들입니다.',
-             '진짜 장애는 이 메일이 아니라 🚨 제목의 긴급 메일로 따로 갑니다.', '']
-    for i in errors[:OPS_DIGEST_MAX_LINES]:
-        lines.append(_bullet(i))
+    subject = f'📋 소개팅모아 일간 점검 — {note}'
+    lines = [f'소개팅모아 일간 점검 {now_kst}', '']
+    if ongoing:
+        lines.append('■ 아직 해결되지 않은 장애')
+        lines.extend(_bullet(i) for i in ongoing)
+        lines.append('')
+    if errors:
+        lines.append('■ 운영 과제')
+    lines.extend(_bullet(i) for i in errors[:OPS_DIGEST_MAX_LINES])
     if len(errors) > OPS_DIGEST_MAX_LINES:
         lines.append(f'  ... 외 {len(errors) - OPS_DIGEST_MAX_LINES}건 더')
     lines.append('')
@@ -510,17 +437,18 @@ def build_ops_digest(sb, issues, *, coverage=()):
     lines.append(f'이 요약은 {OPS_DIGEST_SILENCE_HOURS}시간에 한 번만 갑니다.')
     lines.append('실행 이력: https://github.com/dailyhotcoolmeme/sodate/actions')
 
-    record_alert(sb, OPS_DIGEST_FINGERPRINT, prev, sent=True, note=note)
+    if pending is not None:
+        pending.append((OPS_DIGEST_FINGERPRINT, prev, note))
     return subject, '\n'.join(lines)
 
 
-def send_email(text: str, subject: str = '🚨 소개팅모아 워치독 — 문제 발견') -> None:
+def send_email(text: str, subject: str = '🚨 소개팅모아 워치독 — 문제 발견') -> bool:
     """긴급 경고와 일간 운영 요약을 이메일로만 전송한다."""
     api_key = os.environ.get('RESEND_API_KEY')
     to_addr = os.environ.get('ALERT_EMAIL')
     if not api_key or not to_addr:
         print('RESEND_API_KEY/ALERT_EMAIL 미설정 — 이메일 전송 스킵(로그만 남김)')
-        return
+        return False
     r = httpx.post(
         'https://api.resend.com/emails',
         headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
@@ -532,7 +460,8 @@ def send_email(text: str, subject: str = '🚨 소개팅모아 워치독 — 문
         },
         timeout=15,
     )
-    print(f'이메일 전송 결과: {r.status_code} {r.text[:200]}')
+    print(f'이메일 전송 결과: {r.status_code}')
+    return r.is_success
 
 
 def check_empty_crawls(sb) -> list[dict]:
@@ -759,14 +688,21 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             elapsed = max(0, (now - first).total_seconds())
             persisted = elapsed / 86400
             detail = f'최근 확인된 {int(elapsed // 3600)}시간 동안 성공 기록 없음'
+        name = comps.get(cid, cid)
+
+        def failed_message(elapsed):
+            return (f'{name}: 크롤이 계속 실패 중 — {elapsed}. '
+                    '그동안 이 업체 일정은 갱신되지 않고 그대로 노출됩니다(사이트 변경·로그인 만료 의심)')
+
+        # 기존 지문은 유지한다. 마지막 성공이 조회 범위(14일)에서 빠져도 키는 바꾸지 않는다.
+        stable_detail = '마지막 성공이 0일 0시간 전'
         if lg.get('status') == 'partial':
-            message = (f'{comps.get(cid, cid)}: 일부 일정만 확인됨 — {processed}건 처리, '
-                       f'미확인 일정은 보존 중. {detail.replace("마지막 성공", "마지막 전체 수집 성공")}')
+            prefix = f'{name}: 일부 일정만 확인됨 — {processed}건 처리, 미확인 일정은 보존 중. '
+            message = prefix + detail.replace('마지막 성공', '마지막 전체 수집 성공')
+            fingerprint_msg = prefix + stable_detail.replace('마지막 성공', '마지막 전체 수집 성공')
         else:
-            message = (f'{comps.get(cid, cid)}: 크롤이 계속 실패 중 — {detail}. '
-                       '그동안 이 업체 일정은 갱신되지 않고 그대로 노출됩니다(사이트 변경·로그인 만료 의심)')
-        # 표시 문구를 구체화해도 기존 중복 알림 억제 이력을 이어간다.
-        fingerprint_msg = message
+            message = failed_message(detail)
+            fingerprint_msg = failed_message(stable_detail)
         # 공개 상세 보완은 같은 값이면 쓰지 않는다. 전체 수집 경보와 중복 억제는 유지한다.
         supplement = re.fullmatch(
             r'너만길 공식 공개 상세 보완 (\d+)건, 기존 미확인 (\d+)건\. 전체 목록 미확인',
@@ -785,7 +721,9 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             'level': 'ERROR',
             'action': 'owner',
             'company': comps.get(cid, cid),
-            # 방치 일수의 정본. 알림 이력(first_seen_at)은 지문이 바뀌면 리셋되므로 믿지 않는다.
+            'last_success_at': ok['executed_at'] if ok else None,
+            'failed_key': _fingerprint(dict(company=name, msg=failed_message(stable_detail)))
+                          if lg.get('status') == 'partial' else None,
             'persisted_days': persisted,
             'msg': message,
             'fingerprint_msg': fingerprint_msg,
@@ -929,8 +867,7 @@ def check_data_drift(sb) -> list[dict]:
 # 상세 이미지 유형이 없는 '모임 세트'를 몇 건 이상일 때 알릴지(오너 확정 2026-07-30).
 # 프립·문토는 잘게 나오는 세트가 많아 낮게 잡으면 메일이 잦아진다.
 MISSING_TYPE_MIN_EVENTS = 5
-# 한 번에 너무 많이 늘어놓지 않는다. 나머지는 건수만 알리고, 반복 억제(6시간)에
-# 걸리지 않는 다음 점검에서 이어서 나온다.
+# 일간 요약에는 큰 모임부터 표시하고 나머지는 건수로 묶는다.
 MISSING_TYPE_MAX_LINES = 5
 
 
@@ -995,20 +932,18 @@ def check_missing_image_types(sb) -> list[dict]:
         label = kw if kw else rep
         issues.append({
             'level': 'ERROR', 'company': name, 'action': 'owner',
-            'silence_hours': MISSING_TYPE_SILENCE_HOURS,
             'msg': f'상세 이미지 유형이 없는 모임 {n}건 — 공통 문구 "{label[:40]}" '
                    f'(업체 관리 → 상세 이미지 관리 → 같은 모임끼리)',
         })
     if len(found) > MISSING_TYPE_MAX_LINES:
         issues.append({
             'level': 'ERROR', 'action': 'owner',
-            'silence_hours': MISSING_TYPE_SILENCE_HOURS,
             'msg': f'상세 이미지 유형이 없는 세트가 {len(found)}개 더 있습니다'
                    f'(위 {MISSING_TYPE_MAX_LINES}개 외).',
         })
     return issues
 
-def run() -> int:
+def run() -> tuple[int, bool]:
     sb = get_supabase()
 
     print('[1/6] 하트비트(마지막 성공 실행 시각) 확인...')
@@ -1044,28 +979,28 @@ def run() -> int:
     print(f'  → 긴급 {len([i for i in urgent if i["level"] == "ERROR"])}건 / '
           f'운영 과제 {len([i for i in ops if i["level"] == "ERROR"])}건')
 
-    sent = False
-
-    def _send(subject: str, msg: str) -> None:
-        # 제목부터 로그에 남긴다 — 제목이 이 메일의 요약(업체명·방치 일수)인데 예전엔
-        # 본문만 print해서, 실제로 어떤 제목이 나갔는지 실행 로그로 확인할 수가 없었다.
+    def _send(subject, msg, pending):
+        if not msg:
+            return False
         print(f'제목: {subject}')
+        print(msg)
         try:
-            send_email(msg, subject)
+            if not send_email(msg, subject):
+                print('이메일 전송 미완료 — 다음 점검에서 재시도')
+                return False
         except Exception as e:
             print(f'이메일 전송 실패: {e}')
-        print(msg)
+            return False
+        for fp, prev, note in pending:
+            record_alert(sb, fp, prev, sent=True, note=note)
+        return True
 
-    # 긴급 먼저 — 운영 요약 쪽이 실패해도 이건 이미 나가 있어야 한다.
-    u_subject, u_msg = build_urgent_message(sb, urgent)
-    if u_msg:
-        _send(u_subject, u_msg)
-        sent = True
-
-    o_subject, o_msg = build_ops_digest(sb, ops, coverage=coverage)
-    if o_msg:
-        _send(o_subject, o_msg)
-        sent = True
+    ongoing, pending = [], []
+    subject, msg = build_urgent_message(sb, urgent, ongoing=ongoing, pending=pending)
+    sent = _send(subject, msg, pending)
+    pending = []
+    subject, msg = build_ops_digest(sb, ops, coverage=coverage, ongoing=ongoing, pending=pending)
+    sent = _send(subject, msg, pending) or sent
 
     # 발견 건수와 '보냈는지'는 다르다 — 이미 알린 문제는 억제되므로 발견됐는데도
     # 메일이 안 나갈 수 있다. 로그에 사실대로 남긴다.
@@ -1081,7 +1016,7 @@ if __name__ == '__main__':
     try:
         n, sent = run()
         if n:
-            state = '알림 발송' if sent else '이미 알린 문제라 발송 생략'
+            state = '알림 발송' if sent else '이메일 발송 없음'
             print(f'문제 {n}건 발견 — {state}(워치독 자체는 정상 동작)')
         sys.exit(0)
     except Exception as e:
