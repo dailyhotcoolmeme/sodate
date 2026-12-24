@@ -28,12 +28,23 @@ from playwright.sync_api import sync_playwright
 
 from utils.supabase_client import get_supabase
 from scrapers.new_vendors import NEW_VENDOR_BY_SLUG
+from scrapers.finance_lounge import FinanceLoungeScraper
 from utils.imweb_options import gender_soldout_by_label, gender_soldout_yeonin, gender_soldout_loco
 from refresh_soldout import _eo_norm, _yeonin_norm, VENDORS, _nonimweb_scrapers, _IDX_RE, _EVT_RE
 
 SAMPLE_PER_VENDOR = 6  # 업체별 라이브 재검증 표본 수(런타임 제한)
 MIN_COMPLETION_RATE = 0.6  # 이 미만이면 ERROR(표본 3건 이상일 때만 — 소수 노이즈 방지)
 MIN_SAMPLE_FOR_RATE_CHECK = 3
+
+
+def coverage_source(slug):
+    # 수집 등록 목록과 별개로, 기존 업체에도 공개 항목 기준을 적용한다.
+    return FinanceLoungeScraper if slug == 'finance-lounge' else NEW_VENDOR_BY_SLUG.get(slug)
+
+
+def has_session_prices(slug):
+    source = coverage_source(slug)
+    return source is None or source.PUBLIC_PRICE
 
 
 def select_all(query_builder_factory) -> list[dict]:
@@ -75,8 +86,8 @@ def check_completeness(sb, *, coverage=None) -> list[dict]:
                         .eq('company_id', c['id']).eq('is_active', True)
                         .gte('event_date', now.isoformat()))
         total = len(ev)
-        source = NEW_VENDOR_BY_SLUG.get(slug)
-        public_price = not source or source.PUBLIC_PRICE
+        source = coverage_source(slug)
+        public_price = has_session_prices(slug)
         public_age = not source or source.PUBLIC_AGE
         if coverage is not None:
             note = '나이 비공개' if not public_age else '가격 비공개' if not public_price else ''
@@ -208,7 +219,7 @@ def check_nonimweb_live(sb) -> list[dict]:
     issues = []
     now = datetime.now(timezone.utc)
     for slug, ScraperClass in _nonimweb_scrapers().items():
-        if slug in NEW_VENDOR_BY_SLUG and not NEW_VENDOR_BY_SLUG[slug].PUBLIC_PRICE:
+        if not has_session_prices(slug):
             print(f'  [{slug}] 회차별 성별 가격 미확인 — 가격 비교 제외')
             continue
         cid_row = sb.table('companies').select('id,crawl_enabled').eq('slug', slug).execute().data

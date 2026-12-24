@@ -31,9 +31,8 @@ from datetime import datetime, timezone, timedelta
 import httpx
 
 from utils.supabase_client import get_supabase
-from price_accuracy_check import check_completeness, check_field_consistency
+from price_accuracy_check import check_completeness, check_field_consistency, has_session_prices
 from utils.title_groups import suggest_groups
-from scrapers.new_vendors import NEW_VENDOR_BY_SLUG
 
 REPO = 'dailyhotcoolmeme/sodate'
 GH_API = f'https://api.github.com/repos/{REPO}/actions/workflows'
@@ -756,8 +755,7 @@ def check_data_drift(sb) -> list[dict]:
     try:
         companies = sb.table('companies').select('id,name,slug').execute().data
         comps = {c['id']: c['name'] for c in companies}
-        private_prices = {c['id'] for c in companies if c.get('slug') in NEW_VENDOR_BY_SLUG
-                          and not NEW_VENDOR_BY_SLUG[c['slug']].PUBLIC_PRICE}
+        private_prices = {c['id'] for c in companies if not has_session_prices(c.get('slug'))}
         now_iso = datetime.now(timezone.utc).isoformat()
         # ⚠️ 2026-09-10. 예전엔 4000건에서 멈췄다. 지금 앞으로 일정이 3500건이라
         #    곧 상한에 닿는데, 넘으면 «조용히 잘린 채» 드리프트를 판정하게 된다.

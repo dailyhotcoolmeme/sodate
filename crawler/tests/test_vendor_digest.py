@@ -28,7 +28,7 @@ def test_dynamic_coverage_with_hidden_fields_and_disabled_vendor():
     assert coverage == [('업체0', 5, '나이 비공개'), ('업체1', 7, '가격 비공개'), ('업체2', 3, '')]
 
 
-@pytest.mark.parametrize('slug,field', [('mora', '가격'), ('rotationmeeting', '나이')])
+@pytest.mark.parametrize('slug,field', [('mora', '가격'), ('rotationmeeting', '나이'), ('finance-lounge', '나이')])
 def test_missing_public_data_and_zero_are_still_reported(slug, field):
     sb = MagicMock()
     sb.table().select().order().execute().data = companies(slug)
@@ -38,9 +38,10 @@ def test_missing_public_data_and_zero_are_still_reported(slug, field):
         assert '미래 이벤트 0건' in check_completeness(sb)[0]['msg']
 
 
-def test_price_exemption_preserves_other_drift_checks():
+@pytest.mark.parametrize('slug', ['rotationmeeting', 'finance-lounge'])
+def test_price_exemption_preserves_other_drift_checks(slug):
     sb = MagicMock()
-    sb.table().select().execute().data = companies('rotationmeeting', 'other')
+    sb.table().select().execute().data = companies(slug, 'other')
     sb.table().select().gte().range().execute().data = [
         dict(company_id=cid, is_closed=True, price_male=None, price_female=None)
         for cid in (0, 1) for _ in range(8)]
@@ -94,3 +95,14 @@ def test_recheck_does_not_run_disabled_or_unregistered_sources():
         assert recheck.main() == 0
     active.return_value.run.assert_called_once()
     disabled.assert_not_called()
+
+
+def test_finance_regular_base_fee_is_not_a_per_session_price():
+    sb = MagicMock()
+    sb.table().select().order().execute().data = companies('finance-lounge')
+    row = dict(price_male=None, price_female=None, age_male='29~35', age_female='26~32')
+    coverage = []
+    with patch('price_accuracy_check.select_all', side_effect=[[row]*11, [dict(row, age_male=None)]*11]):
+        assert not check_completeness(sb, coverage=coverage)
+        assert '회차별 가격 미공개' in coverage[0][2]
+        assert '완성도(나이)' in check_completeness(sb)[0]['msg']

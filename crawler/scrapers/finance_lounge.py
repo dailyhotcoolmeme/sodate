@@ -105,6 +105,11 @@ def _sessions(url):
 
 
 class FinanceLoungeScraper(BaseScraper):
+    # 공식 FAQ 9번은 일반 기본가만 명시. 특별 회차 및 할인 적용 금액은 신청서에 없다.
+    PUBLIC_PRICE = False
+    PUBLIC_AGE = True
+    COVERAGE_NOTE = '회차별 가격 미공개(일반 기본가만 안내, 특별 회차 별도)'
+
     def __init__(self):
         super().__init__('finance-lounge')
 
