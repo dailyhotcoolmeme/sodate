@@ -344,3 +344,8 @@ psa.Page.wait_for_load_state = always_fail
 - 모드파티 정기 마감 갱신은 미확인 회차만 MODPARTY_PENDING_V1으로 남긴다. 사용자 맥의 kr.co.ourmine.sodate.modparty-recovery가 5분마다 main의 최신 완료 실행을 확인한다. 실행별 한 번, 공식 상품 번호와 시각이 모두 일치하는 활성 미검증 미래 일정만 공개 Chrome으로 대조한다. 앱 공개가 꺼졌거나 가격 양쪽·옵션이 불확실하면 보존한다. 저장은 refresh_soldout.apply_confirmed_refresh에서 행 ID·수정 시각·검증 여부를 다시 검사한다.
 - 설치 위치는 ~/Library/Application Support/Sodate/modparty/code/crawler, 최근 실행 결과는 상위 modparty/refresh-nonimweb.yml.json이다. 맥이 잠자기 중이면 다음 기회에 55분 이내 최신 실행만 보완한다. 맥 설치본은 검토한 코드만 고정 복사하며 GitHub 원격 코드나 로그 내용을 직접 실행하지 않는다. 재설치 시 해당 버전의 crawler/{mac_modparty.py,refresh_soldout.py,scrapers,models,utils}만 사용한다. 운영 비밀값은 plist에 쓰지 않는다.
 - 너만길 공식 사이트맵과 목록 접근 실패 시 기존 일일 점검에서 crawler/docs/rotation-public.md를 따라 공개 상세를 보완한다. 검증된 일시·장소·연령이 일치할 때만 상태를 바꾸며, 새로운 URL은 중복 덮어쓰기 없이 INSERT만 한다. 전체 모집 목록이 확인되지 않으면 부분 수집으로 남긴다.
+
+### 2026-12-24 실제 공고 대조
+
+- 프립은 제목이 시즌 홍보로 바뀐 동수 인원 표기 상품의 경우 같은 상품 상세에서 와인 소개팅 또는 와인 매칭 행사 근거를 추가 확인한다. 공지·사진 검수·여성 마감 안내 금액은 신청가에서 제외하고, 불완전한 연령별 가격 구간이나 본문 홍보 문구로 모집 나이를 만들지 않는다. 회차 옵션이 모두 가양점이면 상품 공통 지역과 구분한다.
+- 연숲 프로필 대조는 지역 뒤 공백 없는 💚20대와 쉼표로 구분한 마감 시각을 인식한다. 시간 일치만으로 마감을 쓰지 않는다. 같은 날짜 복수 회차는 자동 마감하지 않는다. 별도의 공식 전 회차 마감 공지와 현재 프로필, 날짜·지점·기존 전체 회차 수를 운영자가 직접 대조한 경우에만 보호 조건을 갖춘 apply_confirmed_refresh로 마감 상태만 보완한다.

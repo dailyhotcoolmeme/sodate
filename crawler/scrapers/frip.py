@@ -656,6 +656,7 @@ class FripScraper(BaseScraper):
         #    얼리버드·후기작성 같은 조건부 할인을 대표값으로 쓰면, 앱에서 본 가격보다
         #    실제가 비싼 상황이 생겨 사용자가 낚인다(오너 결정: 정가 기준).
         # 안내/공지용 아이템 키워드
+        female_closed = False
         skip_kws = ['공지용', '선택 X', '안내용', '정보 확인', '선택X']
 
         for item in select_items:
@@ -674,7 +675,14 @@ class FripScraper(BaseScraper):
                     pass
 
             # 공지/안내 아이템 제외
-            if any(k in name for k in skip_kws):
+            if any(k in name for k in skip_kws) or re.match(r'^\s*\[[^\]]*공지\]', name):
+                continue
+            if re.fullmatch(r'\s*💕?훈남\s*훈녀\s*특집💕?\s*사진\s*검수\s*', name):
+                continue
+            # 특집명 안의 '남녀'는 성별이 아니다. 명시적인 마감 표시는 티켓 가격에서 제외한다.
+            name = re.sub(r'^\s*\[[^\]]*특집\]\s*(?=[👩🧑💙❤남여])', '', name)
+            if re.fullmatch(r'여👩🏻?[^남]*여성마감[!‼️\s]*', name):
+                female_closed = True
                 continue
 
             # ‘남성 매너 참여자’의 ‘여자’와 ‘참여권’의 ‘여권’은 성별 표기가 아니다.
@@ -722,6 +730,8 @@ class FripScraper(BaseScraper):
                 if quota is not None and capacity_female is None:
                     capacity_female = quota
 
+        if female_closed and price_female is None:
+            seats_left_female = 0
         return price_male, price_female, seats_left_male, seats_left_female, capacity_male, capacity_female
 
     def _parse_age_info(
@@ -903,7 +913,9 @@ class FripScraper(BaseScraper):
             # 미팅(2834) 카테고리는 카테고리 자체가 소개팅 → 제목 키워드 필터 면제.
             # 소셜/파티 카테고리에는 북토킹·타로 등 비소개팅이 섞여 제목으로 걸러야 한다.
             exempt = node.get('_category') == MEETING_CATEGORY_ID
-            if not exempt and not any(kw in title for kw in TITLE_KEYWORDS):
+            # 시즌 홍보 제목에는 인원 비율만 남기도 한다. 운동·강의 등은 비율만으로 허용하지 않는다.
+            ratio_only = not exempt and not any(kw in title for kw in TITLE_KEYWORDS)
+            if ratio_only and not re.search(r'(?<!\d)([2-9]|[1-9]\d)\s*[:대]\s*\1(?!\d)', title):
                 return []
             area = node.get('areaName') or ''
 
@@ -923,6 +935,16 @@ class FripScraper(BaseScraper):
                 if rec_age and int(rec_age) > 0:
                     recommended_age = int(rec_age)
 
+            if ratio_only:
+                if not detail or str(detail.get('id')) != product_id or not description_text:
+                    self._mark_incomplete()
+                    return []
+                if not ('와인 소개팅' in description_text or (
+                        '매칭' in title and '와인' in title
+                        and '성비' in description_text and '커플 탄생' in description_text)):
+                    return []
+                if '와인' not in title and '와인 소개팅' in description_text:
+                    title = '와인 소개팅 · ' + title
             region = resolve_region(region_phrase=area or None, title=title,
                                     body=description_text or None)
             thumbnails: list[str] = []
@@ -1010,6 +1032,21 @@ class FripScraper(BaseScraper):
                             (mmin, mmax), (fmin, fmax) = g
                             male_disp, female_disp = f'{mmin}~{mmax}', f'{fmin}~{fmax}'
                             amin, amax = min(mmin, fmin), max(mmax, fmax)
+                    if ratio_only:
+                        # 여러 연령별 요금 중 일부만 읽은 범위나 홍보 본문 '2030'은 지원 조건이 아니다.
+                        amin = amax = male_disp = female_disp = None
+                        def tier_age(gender, other):
+                            tiers = [it for it in v_items if gender in (it.get('name') or '')
+                                     and '공지' not in it['name'] and '사진 검수' not in it['name']]
+                            if not tiers or not all(_birth_range(it['name']) and other not in it['name']
+                                                    for it in tiers):
+                                return None
+                            lo, hi, _ = self._parse_age_from_items(tiers)
+                            return f'{lo}~{hi}' if lo and hi else None
+                        male_disp = tier_age('남', '여')
+                        female_disp = tier_age('여', '남')
+                    if not v and v_items and all('가양점' in (it.get('name') or '') for it in v_items):
+                        v = '가양'
                     if v:
                         sched_region = resolve_region(region_phrase=v, title=title, body=None)
                     else:
@@ -1028,7 +1065,8 @@ class FripScraper(BaseScraper):
                         su += f'-{v}'  # 같은 일정 다지점 → source_url 유니크
                     events.append(EventModel(
                         title=title_clean, description=desc_clean,
-                        event_date=event_date, location_region=sched_region, location_detail=area or None,
+                        event_date=event_date, location_region=sched_region,
+                        location_detail='가양점' if v == '가양' else (area or None),
                         price_male=pm, price_female=pf, gender_ratio=None,
                         source_url=su, thumbnail_urls=thumbnails, theme=theme,
                         seats_left_male=sm, seats_left_female=sf,

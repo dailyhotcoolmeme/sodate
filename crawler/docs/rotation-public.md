@@ -21,6 +21,8 @@ function extract(raw) {
   const idx = data.indexOf('### 참여하기')
   if (idx < 0) return null
   const fields = data.filter(l => /^\[(미혼|돌싱)\]|^# |^\d+대\d+ .*로테이션 소개팅$|^\d{1,2}\.\d{1,2}\([일월화수목금토]\)\s*\d+:\d\d |^20\d\d-\d\d-\d\d /.test(l))
-  return [lines[0], ...fields, ...data.slice(idx,idx+2)]
+  // 같은 공고의 연령 배지가 라인업 뒤에 반복될 수 있다. 다른 연령·다른 회차는 보류한다.
+  if (fields.length < 5 || fields.slice(5).some(l => l !== fields[0])) return null
+  return [lines[0], ...fields.slice(0,5), ...data.slice(idx,idx+2)]
 }
 ```

@@ -449,7 +449,7 @@ class YeonsoopScraper(BaseScraper):
         if any(re.search(r'마감|취소|변경|연기', line) for line in lines):
             return None
         pattern = re.compile(
-            rf'\d{{1,2}}/\d{{1,2}}\s+{re.escape(clock)}\s*(AM|PM)\s+([가-힣]{{2,8}})(?:💚\s+(20대))?', re.I)
+            rf'\d{{1,2}}/\d{{1,2}}\s+{re.escape(clock)}\s*(AM|PM)\s+([가-힣]{{2,8}})(?:💚\s*(20대))?', re.I)
         matches = [m for line in lines if (m := pattern.fullmatch(line))]
         if len(matches) != 1 or matches[0][2].removesuffix('역') != region:
             return None
@@ -484,7 +484,7 @@ class YeonsoopScraper(BaseScraper):
         now = datetime.now(KST)
         missing = set()
         for line in bio.splitlines():
-            m = re.fullmatch(r'(\d{1,2})/(\d{1,2})\s+([1-9]|1[012]):([0-5]\d)(AM|PM)\s+([가-힣]{2,8})',
+            m = re.fullmatch(r'(\d{1,2})/(\d{1,2})\s+([1-9]|1[012]):([0-5]\d)(AM|PM)\s+([가-힣]{2,8})(?:💚\s*20대)?',
                              self._without_remaining(line.strip(' 💚')))
             if not m:
                 continue
@@ -527,7 +527,7 @@ class YeonsoopScraper(BaseScraper):
                     continue
                 notice = re.fullmatch(
                     r'\d{1,2}/\d{1,2}\s+((?:(?:[1-9]|1[012]):[0-5]\d(?:AM|PM)\s+)+)'
-                    r'([가-힣]{2,8})🖤\s*\(마감\)', lines[0])
+                    r'([가-힣]{2,8})🖤\s*\(마감\)', re.sub(r'(?<=[AP]M),\s*(?=\d)', ' ', lines[0]))
                 if not notice or notice[2].removesuffix('역') != region:
                     continue
                 times = notice[1].split()

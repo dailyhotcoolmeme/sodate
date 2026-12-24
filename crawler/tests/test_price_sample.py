@@ -219,3 +219,49 @@ def test_modparty_absolute_booking_banner_and_relative_card_share_one_official_d
     assert list(data) == ['421']
     assert data['421']['url'] == 'https://www.modparty.co.kr/shop_view/?idx=421'
     assert '12/25' in data['421']['text']
+
+
+@pytest.mark.parametrize('title,body,allowed', [
+    ('🩷45:45🩷금)크리스마스', '강남 와인 소개팅 모임', True),
+    ('48명💛3대3❤️매칭+2차무료❤️잠실와인', '성비는 최대한 1:1로, 64커플 탄생', True),
+    ('48명💛3대3❤️매칭+2차무료❤️잠실와인', '와인 클래스', False),
+    ('1:1 맞춤 기초 운동 클래스', '소개팅 모임', False),
+    ('45:45 축구', '풋살 경기', False),
+])
+def test_frip_ratio_promotion_needs_dating_evidence(title, body, allowed):
+    s = FripScraper.__new__(FripScraper)
+    s.logger = MagicMock()
+    s._fetch_detail = MagicMock(return_value={'id':'1','contents':[{'content':body}]})
+    s._fetch_schedules_multi = MagicMock(return_value=[])
+    s._product_to_events({'id':'1','title':title,'_category':2352}, MagicMock())
+    assert s._fetch_schedules_multi.called == allowed
+
+
+def test_frip_announcement_and_audition_are_not_ticket_prices():
+    s = FripScraper.__new__(FripScraper)
+    def option(name, value):
+        return dict(name=name, item=dict(price=dict(sale=value)), remains=2)
+    opts = [option('[공지] 인기남녀특집', 99999), option('💕훈남 훈녀 특집💕 사진 검수', 99999),
+            option('[인기남녀특집]👩🏻여_후기⭕️', 69000), option('[인기남녀특집]🧑🏻남_후기⭕️', 79000)]
+    assert s._parse_gender_items(opts)[:2] == (79000,69000)
+    assert s._parse_gender_items([option('여👩🏻크리스마스 여성마감‼️',49999)])[:4] == (None,None,None,0)
+
+
+def test_frip_venue_and_tier_bounds_are_not_inferred_from_marketing():
+    s = FripScraper.__new__(FripScraper)
+    s.logger = MagicMock()
+    t = datetime.now(timezone.utc) + timedelta(days=2)
+    s._fetch_schedules_multi = MagicMock(return_value=[dict(id='slot', startedAt=t.timestamp()*1000)])
+    s._fetch_detail = MagicMock(return_value={'id':'1','contents':[{'content':'2030 와인 소개팅'}]})
+    def item(name):
+        return dict(name=name, item=dict(price=dict(sale='49000')))
+    s._fetch_select_items = MagicMock(return_value=[item('남 05~97년'),item('남 96~92년생'),item('여 선착순')])
+    node = dict(id='1', title='45:45 크리스마스', areaName='강남', _category=2352)
+    event, = s._product_to_events(node, MagicMock())
+    assert event.age_male is event.age_female is event.age_range_min is event.age_range_max is None
+    assert '와인 소개팅' in event.title
+    s._fetch_select_items.return_value = [item('가양점 남성'),item('가양점 여성')]
+    node.update(title='가양.수원.용산 소개팅', areaName='용산구')
+    event, = s._product_to_events(node, MagicMock())
+    assert event.location_region == '가양'
+    assert not event.source_url.endswith('-가양')
