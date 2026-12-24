@@ -93,9 +93,9 @@ export default function MenuStats() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    supabase.rpc('admin_menu_stats', { p_menu: menu, p_days: days }).then(({ data }) => {
+    supabase.rpc('admin_menu_stats', { p_menu: menu, p_days: days }).then(({ data, error }) => {
       if (cancelled) return
-      setStats((data ?? { behavior: {}, content: {} }) as Stats)
+      setStats(error || !data ? null : data as Stats)
       setLoading(false)
     })
     return () => { cancelled = true }
@@ -105,8 +105,6 @@ export default function MenuStats() {
   const c = stats?.content ?? {}
   const isBoard = menu === 'board'
   const isHonsul = menu === 'honsul'
-  // 계측을 심은 날부터만 쌓인다 — 숫자가 0이면 고장이 아니라 아직 안 쌓인 것이다.
-  const noBehavior = !b.menu_views && !b.item_views && !b.searches
   const periodLabel = days === 0 ? '오늘' : `최근 ${days}일`
 
   return (
@@ -143,6 +141,8 @@ export default function MenuStats() {
 
       {loading ? (
         <p className="text-sm text-gray-400 py-10 text-center">불러오는 중...</p>
+      ) : !stats ? (
+        <p role="alert" className="py-6 text-sm">메뉴 통계를 불러오지 못했습니다. 다시 시도해 주세요.</p>
       ) : (
         <div className="space-y-6">
           {/* 콘텐츠 현황 — 지금 바로 나오는 값 */}
@@ -182,15 +182,11 @@ export default function MenuStats() {
           <div>
             <div className="flex items-baseline justify-between mb-2">
               <p className="text-xs font-semibold text-gray-600">사용자 행동</p>
-              {noBehavior && (
-                <span className="text-xs text-gray-400">
-                  2026-09-03에 계측을 심었습니다. 그 전 기록은 없습니다
-                </span>
-              )}
+              <span className="text-xs text-gray-500">선택한 메뉴 기준</span>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-              <Num label="방문 기기" value={b.menu_view_devices} />
-              <Num label="방문 횟수" value={b.menu_views} />
+              <Num label="메뉴 방문 기기" value={b.menu_view_devices} />
+              <Num label="메뉴 진입 횟수" value={b.menu_views} />
               <Num label="검색" value={b.searches} sub={`0건 ${(b.zero_searches ?? 0).toLocaleString()}회`} />
               <Num label="상세 열람" value={b.item_views} />
             </div>
@@ -203,8 +199,8 @@ export default function MenuStats() {
                   <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line type="monotone" dataKey="devices" name="방문 기기" stroke="#8b5cf6" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="views" name="방문 횟수" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="devices" name="메뉴 방문 기기" stroke="#8b5cf6" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="views" name="메뉴 진입 횟수" stroke="#3b82f6" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}

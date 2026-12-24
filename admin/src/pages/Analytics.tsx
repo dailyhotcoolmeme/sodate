@@ -1,3 +1,4 @@
+import { kstRange } from '../lib/kstRange'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import VisitorStats, { type Bucket } from '../components/VisitorStats'
@@ -36,6 +37,9 @@ const COLORS = ['#ec4899', '#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'
 // 여기 없는 값이 들어오면(새 이벤트를 앱에만 추가한 경우) 원래 키를 그대로 보여준다.
 const EVENT_LABELS: Record<string, string> = {
   app_open: '앱 실행',
+  menu_view: '메뉴 진입',
+  item_view: '메뉴 상세 열람',
+  outlink_click: '외부 링크 클릭',
   screen_view: '화면 이동',
   event_impression: '일정 노출',
   event_view: '일정 상세 조회',
@@ -85,7 +89,10 @@ export default function Analytics() {
   const [tab, setTab] = useState<'overview' | 'company' | 'behavior'>('overview')
 
   useEffect(() => {
-    load()
+    if (!from || !to) { setData(null); setLoading(false); return }
+    let active = true
+    load(() => active)
+    return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, to])
 
@@ -97,14 +104,12 @@ export default function Analytics() {
    *    1000건만 보고 모든 숫자를 계산하고 있었다(2026-08-12 실측·확인).
    *    행을 끌어오지 말고 DB가 세서 내려주게 바꿨다 — 몇 건이 쌓여도 정확하다.
    */
-  async function load() {
+  async function load(active: () => boolean) {
     setLoading(true)
     // 기간을 시작·끝으로 넘긴다 — 예전 admin_analytics(p_days) 는 늘 '오늘까지'라
     // 날짜를 직접 고를 수가 없었다. 같은 본문의 admin_analytics_range 로 바꿨다.
-    const { data: agg, error } = await supabase.rpc('admin_analytics_range', {
-      p_from: `${from}T00:00:00+09:00`,
-      p_to: `${to}T23:59:59.999+09:00`,
-    })
+    const { data: agg, error } = await supabase.rpc('admin_analytics_range', kstRange(from, to))
+    if (!active()) return
     if (error || !agg) { setData(null); setLoading(false); return }
 
     const counts: Record<string, number> = agg.counts ?? {}

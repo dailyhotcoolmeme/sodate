@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics'
 import { Text, TextInput } from '@/components/AppTypography'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -120,6 +121,9 @@ export default function BoardPostScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors])
 
   const { post, postBlocked, comments, myVote, isMine, myCommentIds, loading, error, refetch } = useBoardPost(id)
+  useEffect(() => {
+    if (post && !postBlocked) track('item_view', { menu: 'board', properties: { id: post.id } })
+  }, [post?.id, postBlocked])
 
   // 당김 표시는 다른 앱처럼 잠깐 붙잡아 둔다(거리는 iOS 기본값 그대로)
 

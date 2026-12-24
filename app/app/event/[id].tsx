@@ -343,7 +343,11 @@ export default function EventDetailScreen() {
 
   useEffect(() => {
     if (event) {
-      track('event_view', { eventId: event.id, companyId: event.company_id })
+      track('event_view', {
+        eventId: event.id, companyId: event.company_id,
+        menu: event.event_type === 'socialing' ? 'socialing' : 'dating',
+        properties: { title: event.title },
+      })
       // MY '최근 본 기록' 기록(2026-08-21, kind 세분화 2026-08-24) — 로컬 저장, 무해.
       addRecentView({
         kind: event.event_type === 'socialing' ? 'socialing' : 'dating',
@@ -384,7 +388,10 @@ export default function EventDetailScreen() {
     <TouchableOpacity
       style={[styles.ctaBtn, event.is_closed && styles.ctaBtnClosed]}
       onPress={() => {
-        track('event_apply_click', { eventId: event.id, companyId: event.company_id })
+        track('event_apply_click', {
+          eventId: event.id, companyId: event.company_id,
+          menu: isSocialing ? 'socialing' : 'dating', properties: { kind: 'apply' },
+        })
         openOutlink(event.source_url)
       }}
     >

@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics'
 import { Text } from '@/components/AppTypography'
 import { AppAlert as Alert } from '@/lib/appAlert'
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
@@ -96,6 +97,7 @@ export default function PlaceDetailScreen() {
   // MY '최근 본 기록' 기록(2026-08-24) — 로컬 저장, 무해. 이전엔 이 화면만 누락돼 있었다.
   useEffect(() => {
     if (place) {
+      track('item_view', { menu: 'honsul', properties: { id: place.id, title: place.name } })
       addRecentView({
         kind: 'place', id: place.id, title: place.name,
         sub: place.region ?? undefined,
@@ -113,6 +115,11 @@ export default function PlaceDetailScreen() {
 
   const { open, hoursLabel } = openStatus(place.hours)
   const isFav = favoriteIds.has(place.id)
+  const openPlaceLink = (kind: 'naver' | 'instagram' | 'phone', url: string) => {
+    track('outlink_click', { menu: 'honsul', properties: { kind, place_id: place.id } })
+    if (kind === 'phone') return Linking.openURL(url)
+    return openOutlink(url)
+  }
   const media = place.instagram_media ?? []
 
   return (
@@ -218,7 +225,7 @@ export default function PlaceDetailScreen() {
               style={styles.ratingRow}
               activeOpacity={place.naver_url ? 0.7 : 1}
               disabled={!place.naver_url}
-              onPress={() => place.naver_url && openOutlink(place.naver_url)}
+              onPress={() => place.naver_url && openPlaceLink('naver', place.naver_url)}
             >
               <Ionicons name="star" size={14} color="#FFB800" />
               <Text style={styles.ratingScore}>{place.naver_rating.toFixed(2)}</Text>
@@ -240,11 +247,11 @@ export default function PlaceDetailScreen() {
                 <Ionicons name="logo-instagram" size={16} color={colors.textPrimary} />
                 <Text style={styles.igTitle}>이 가게 인스타</Text>
               </View>
-              {place.instagram && <TouchableOpacity onPress={() => openOutlink(place.instagram!)}><Text style={styles.igAll}>전체 보기 ›</Text></TouchableOpacity>}
+              {place.instagram && <TouchableOpacity onPress={() => openPlaceLink('instagram', place.instagram!)}><Text style={styles.igAll}>전체 보기 ›</Text></TouchableOpacity>}
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.igScroll}>
               {media.map((m) => (
-                <TouchableOpacity key={m.code} activeOpacity={0.85} onPress={() => openOutlink(m.url)}>
+                <TouchableOpacity key={m.code} activeOpacity={0.85} onPress={() => openPlaceLink('instagram', m.url)}>
                   <View style={styles.igItem}>
                     {m.thumb ? <Image source={{ uri: m.thumb }} style={styles.igImg} /> : <View style={[styles.igImg, styles.igEmpty]} />}
                     {m.is_reel && <View style={styles.igReel}><Ionicons name="play" size={12} color="#fff" /></View>}
@@ -265,7 +272,7 @@ export default function PlaceDetailScreen() {
           )}
           {place.address_road && <View style={styles.infoRow}><Text style={styles.infoK}>주소</Text><Text style={styles.infoV}>{place.address_road}</Text></View>}
           {place.tel && (
-            <TouchableOpacity style={styles.infoRow} onPress={() => Linking.openURL(`tel:${place.tel}`)} activeOpacity={0.7}>
+            <TouchableOpacity style={styles.infoRow} onPress={() => openPlaceLink('phone', `tel:${place.tel}`)} activeOpacity={0.7}>
               <Text style={styles.infoK}>전화</Text>
               <View style={styles.telRow}><Text style={styles.infoV}>{place.tel}</Text><Ionicons name="call" size={14} color={colors.primary} /></View>
             </TouchableOpacity>

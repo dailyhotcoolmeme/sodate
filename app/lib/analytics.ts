@@ -6,17 +6,23 @@
  * - session_id: 앱 실행당 1회 생성 (메모리)
  */
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Platform } from 'react-native'
+import Constants from 'expo-constants'
+import { AppState, Platform } from 'react-native'
 import { supabase } from './supabase'
 
 const SESSION_ID = generateId()
-let deviceIdCache: string | null = null
+let pendingId: Promise<string> | undefined
+const APP_VERSION = Constants.expoConfig?.version ?? 'unknown'
+export type AnalyticsMenu = 'dating' | 'socialing' | 'honsul' | 'board'
 
 // 배치 큐
 const queue: AnalyticsPayload[] = []
 let flushTimer: ReturnType<typeof setTimeout> | null = null
 
 export type AnalyticsEventType =
+  | 'menu_view'
+  | 'item_view'
+  | 'outlink_click'
   | 'app_open'
   | 'screen_view'
   | 'event_impression'
@@ -55,6 +61,8 @@ interface AnalyticsPayload {
   company_id?: string
   device_id: string
   session_id: string
+  menu?: AnalyticsMenu
+  app_version: string
   platform: string
   properties?: Record<string, any>
 }
@@ -66,17 +74,21 @@ function generateId(): string {
   })
 }
 
-async function getDeviceId(): Promise<string> {
-  if (deviceIdCache) return deviceIdCache
+// 첫 실행 시 여러 기록이 동시에 발생해도 같은 기기 ID를 사용한다.
+function getDeviceId(): Promise<string> {
+  return pendingId ??= loadDeviceId()
+}
+
+async function loadDeviceId(): Promise<string> {
   try {
     let id = await AsyncStorage.getItem('@sodate_device_id')
     if (!id) {
       id = generateId()
       await AsyncStorage.setItem('@sodate_device_id', id)
     }
-    deviceIdCache = id
     return id
   } catch {
+    pendingId = undefined
     return 'unknown'
   }
 }
@@ -99,9 +111,15 @@ function scheduleFlush() {
   }, 3000) // 3초 대기 후 배치 전송
 }
 
+// 신청 링크로 외부 앱이 열리면 지연 전송 타이머가 멈출 수 있다.
+AppState.addEventListener('change', state => {
+  if (state === 'background') void flush()
+})
+
 export async function track(
   eventType: AnalyticsEventType,
   options?: {
+    menu?: AnalyticsMenu
     eventId?: string
     companyId?: string
     properties?: Record<string, any>
@@ -109,17 +127,25 @@ export async function track(
 ) {
   try {
     const deviceId = await getDeviceId()
-    queue.push({
+    const row: AnalyticsPayload = {
       event_type: eventType,
       event_id: options?.eventId,
       company_id: options?.companyId,
       device_id: deviceId,
       session_id: SESSION_ID,
       platform: Platform.OS,
+      menu: options?.menu,
+      app_version: APP_VERSION,
       properties: options?.properties ?? {},
-    })
-    // 10개 이상 쌓이면 즉시 전송
-    if (queue.length >= 10) {
+    }
+    queue.push(row)
+    // 전체 분석과 메뉴별 상세에 같은 동작을 한 번씩 기록한다.
+    if (row.menu === 'dating' || row.menu === 'socialing') {
+      if (eventType === 'event_view') queue.push({ ...row, event_type: 'item_view' })
+      if (eventType === 'event_apply_click') queue.push({ ...row, event_type: 'outlink_click' })
+    }
+    // 외부 이동 시에는 10건이 안 되어도 즉시 전송
+    if (queue.length >= 10 || eventType === 'event_apply_click' || eventType === 'outlink_click') {
       flush()
     } else {
       scheduleFlush()

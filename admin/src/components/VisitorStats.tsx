@@ -1,3 +1,4 @@
+import { kstRange } from '../lib/kstRange'
 // 방문자 분석 (2026-09-06 오너 요청: 방문자수·신규·체류시간, 일별/주별/월별, 기간 지정)
 //
 // ⚠️ '한 번 방문'을 앱의 session_id 로 세지 않는다. 그 값은 앱이 메모리에 올라와 있는 동안
@@ -61,9 +62,8 @@ export default function VisitorStats({
     setErr('')
     setRows(null)
     setTotal(undefined)
-    // 끝날은 그날 하루를 통째로 포함해야 하므로 그날 23:59:59.999 까지 본다.
-    const args = { p_from: `${from}T00:00:00+09:00`, p_to: `${to}T23:59:59.999+09:00`, p_gap_min: 30 }
-
+    if (!from || !to) return
+    const args = { ...kstRange(from, to), p_gap_min: 30 }
     supabase.rpc('admin_visitor_stats', { ...args, p_bucket: bucket }).then(({ data, error }) => {
       if (!alive) return
       if (error) {
@@ -76,8 +76,9 @@ export default function VisitorStats({
 
     // ⚠️ 방문자 수는 칸끼리 더하면 안 된다 — 같은 사람이 여러 날 오면 중복된다.
     //    그래서 «구간 전체»는 함수의 'all' 모드로 한 줄만 따로 받는다.
-    supabase.rpc('admin_visitor_stats', { ...args, p_bucket: 'all' }).then(({ data }) => {
+    supabase.rpc('admin_visitor_stats', { ...args, p_bucket: 'all' }).then(({ data, error }) => {
       if (!alive) return
+      if (error) { setErr(error.message); return }
       setTotal(((data as Row[]) ?? [])[0] ?? null)
     })
 

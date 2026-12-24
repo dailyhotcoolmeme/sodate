@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics'
 import HorizontalFilterScrollView from '@/components/HorizontalFilterScrollView'
 import { Text } from '@/components/AppTypography'
 import { AppAlert as Alert } from '@/lib/appAlert'
@@ -43,6 +44,7 @@ type HonsulRow =
   | { type: 'ad'; key: string; adIndex: number }
 
 export default function HonsulScreen() {
+  useEffect(() => { track('menu_view', { menu: 'honsul' }) }, [])
   const colors = useColors()
   const insets = useSafeAreaInsets()
   const styles = useMemo(() => makeStyles(colors), [colors])

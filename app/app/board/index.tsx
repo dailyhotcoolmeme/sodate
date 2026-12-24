@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics'
 import { Text, TextInput } from '@/components/AppTypography'
 import AppPopup from '@/components/AppPopup'
 import ThreadReplySheet from '@/components/ThreadReplySheet'
@@ -40,6 +41,7 @@ import { useRefreshIndicator } from '@/hooks/useRefreshIndicator'
  */
 
 export default function BoardListScreen() {
+  useEffect(() => { track('menu_view', { menu: 'board' }) }, [])
   const router = useRouter()
   const { compose } = useLocalSearchParams<{ compose?: string }>()
   const focusComposer = compose === 'participation'

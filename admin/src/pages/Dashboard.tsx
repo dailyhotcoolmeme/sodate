@@ -18,12 +18,6 @@ function kstMidnightUTC(date = new Date()): Date {
   return new Date(kstMidnight - KST_OFFSET_MS)
 }
 
-// UTC ISO 문자열(created_at)을 한국 달력일(YYYY-MM-DD)로. 같은 트릭: +9h 해서 UTC로 자르면
-// 그게 곧 한국 날짜다.
-function kstDateStr(iso: string): string {
-  return new Date(new Date(iso).getTime() + KST_OFFSET_MS).toISOString().split('T')[0]
-}
-
 /** 설치 기기 집계(admin_device_stats RPC). 로그인이 없는 앱이라 '회원수'가 없어서,
  *  앱 실행 때 남는 기기 고유값을 센다 — 재설치·기기 2대는 중복이라 회원수보다 큰 숫자다. */
 interface DeviceStats {
@@ -33,6 +27,7 @@ interface DeviceStats {
   today: number
   yesterday: number
   platforms: Record<string, number>
+  daily_trend: Stats['dailyTrend']
   monthly: { month: string; new: number }[]
 }
 
@@ -71,7 +66,6 @@ export default function Dashboard() {
   useEffect(() => {
     async function load() {
       const today = kstMidnightUTC().toISOString()
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 864e5).toISOString()
 
       const [
         { count: totalEvents },
@@ -79,7 +73,6 @@ export default function Dashboard() {
         { count: totalFavorites },
         { count: totalApplyClicks },
         crawlResult,
-        analyticsResult,
         deviceResult,
       ] = await Promise.all([
         supabase.from('events').select('*', { count: 'exact', head: true }).eq('is_active', true),
@@ -93,31 +86,15 @@ export default function Dashboard() {
           .select('companies(name), status, events_new, executed_at')
           .order('executed_at', { ascending: false })
           .limit(8),
-        supabase.from('analytics_events')
-          .select('event_type, created_at, device_id')
-          .gte('created_at', thirtyDaysAgo)
-          .in('event_type', ['app_open', 'event_view', 'event_apply_click', 'event_favorite_add']),
         supabase.rpc('admin_device_stats'),
       ])
 
-      // ⚠️ 기기 수를 예전엔 위 analyticsResult 를 브라우저에서 Set 으로 세었는데, PostgREST 가
-      //    기본 1,000행에서 끊어서 **실제보다 적게 나오고 있었다**(30일치가 4천 행 가까이 된다).
-      //    집계는 DB 함수에서 끝낸다 — 행 수와 무관하게 정확하다.
-      const devices = (deviceResult.data ?? {
-        total: 0, d30: 0, d7: 0, today: 0, yesterday: 0, platforms: {}, monthly: [],
-      }) as DeviceStats
-
-      // 일별 트렌드 집계
-      const trendMap: Record<string, Record<string, number>> = {}
-      for (const e of analyticsResult.data ?? []) {
-        const date = kstDateStr(e.created_at)
-        if (!trendMap[date]) trendMap[date] = { app_open: 0, event_view: 0, event_apply_click: 0, event_favorite_add: 0 }
-        trendMap[date][e.event_type] = (trendMap[date][e.event_type] ?? 0) + 1
+      if (deviceResult.error || !deviceResult.data) {
+        setLoading(false)
+        return
       }
-      const dailyTrend = Object.entries(trendMap)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .slice(-14)
-        .map(([date, counts]) => ({ date: date.slice(5), ...counts } as any))
+      // 기기 수와 일별 트렌드를 DB에서 계산해 원본 1,000행 제한을 피한다.
+      const devices = deviceResult.data as DeviceStats
 
       setStats({
         totalEvents: totalEvents ?? 0,
@@ -131,7 +108,7 @@ export default function Dashboard() {
           events_new: r.events_new,
           executed_at: new Date(r.executed_at).toLocaleString('ko-KR'),
         })),
-        dailyTrend,
+        dailyTrend: devices.daily_trend,
       })
       setLoading(false)
     }
@@ -139,7 +116,7 @@ export default function Dashboard() {
   }, [])
 
   if (loading) return <div className="p-4 md:p-8 text-gray-400">불러오는 중...</div>
-  if (!stats) return null
+  if (!stats) return <p role="alert" className="p-4">방문 통계를 불러오지 못했습니다. 새로고침해 주세요.</p>
 
   return (
     <div className="p-4 md:p-8 space-y-6">
@@ -148,7 +125,7 @@ export default function Dashboard() {
       {/* 핵심 지표 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="전체 이벤트" value={stats.totalEvents} sub={`오늘 +${stats.todayEvents}`} icon={CalendarDays} color="bg-blue-500" />
-        <StatCard label="설치 기기" value={stats.devices.total} sub={`30일 ${stats.devices.d30.toLocaleString()}`} icon={Smartphone} color="bg-purple-500" />
+        <StatCard label="누적 방문 기기" value={stats.devices.total} sub={`30일 ${stats.devices.d30.toLocaleString()}`} icon={Smartphone} color="bg-purple-500" />
         <StatCard label="신청 클릭" value={stats.totalApplyClicks} sub="누적" icon={MousePointerClick} color="bg-pink-500" />
         <StatCard label="찜 추가" value={stats.totalFavorites} sub="누적" icon={Heart} color="bg-red-500" />
       </div>
@@ -157,9 +134,9 @@ export default function Dashboard() {
           재설치·기기 2대는 중복이라 회원수보다 큰 숫자다. 화면에도 그렇게 적어 둔다. */}
       <div className="bg-white rounded-xl border border-gray-200 p-5">
         <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-sm font-semibold text-gray-700">설치 기기</h2>
+          <h2 className="text-sm font-semibold text-gray-700">전체 방문 기기</h2>
           <span className="text-xs text-gray-400">
-            앱을 지웠다 다시 깔거나 기기를 두 대 쓰면 중복으로 세어집니다 · 한국시간 기준
+            분석의 방문자와 동일한 기준 · 기간별 기기 중복 제외 · 한국 시간
           </span>
         </div>
 
