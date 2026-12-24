@@ -133,10 +133,10 @@ export default function Dashboard() {
       {/* 설치 기기 — 로그인이 없는 앱이라 '회원수'가 없다. 기기 고유값으로 세는 것이고
           재설치·기기 2대는 중복이라 회원수보다 큰 숫자다. 화면에도 그렇게 적어 둔다. */}
       <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-sm font-semibold text-gray-700">전체 방문 기기</h2>
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between mb-4">
+          <h2 className="shrink-0 text-sm font-semibold text-gray-700">전체 방문 기기</h2>
           <span className="text-xs text-gray-400">
-            분석의 방문자와 동일한 기준 · 기간별 기기 중복 제외 · 한국 시간
+            분석과 동일 · 기간별 기기 중복 제외 · 한국 시간 기준
           </span>
         </div>
 
