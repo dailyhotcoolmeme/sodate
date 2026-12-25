@@ -17,7 +17,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r crawler/requirements.txt
-      - run: playwright install --with-deps chromium
+      # 프립 단독 표본은 HTTP로 공식 GraphQL만 조회한다. 브라우저 설치 지연과 분리한다.
+      - if: inputs.vendor != 'frip'
+        run: playwright install --with-deps chromium
       - name: Read-only nonimweb price comparison through scheduled QA function
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
