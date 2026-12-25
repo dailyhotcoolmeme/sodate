@@ -408,9 +408,10 @@ class FripScraper(BaseScraper):
             if not d.get('errors') and isinstance(items, list) and items:
                 return items
             self._mark_incomplete()
+            self.logger.warning(f'프립 상품 {product_id} 회차 {schedule_id} 옵션 미확인')
         except Exception as e:
             self._mark_incomplete()
-            self.logger.debug(f'selectItems 조회 실패 {product_id}: {e}')
+            self.logger.warning(f'프립 상품 {product_id} 회차 {schedule_id} 옵션 조회 실패: {type(e).__name__}')
         return []
 
     def _fetch_detail(self, product_id: str, client: httpx.Client) -> Optional[dict]:
@@ -468,6 +469,7 @@ class FripScraper(BaseScraper):
                 days = ((payload.get('data') or {}).get('product') or {}).get('schedulesByYearMonth')
                 if payload.get('errors') or not isinstance(days, list):
                     self._mark_incomplete()
+                    self.logger.warning(f'프립 상품 {product_id} {ym} 일정 목록 미확인')
                     continue
                 for day in days:
                     for s in (day.get('schedules') or []):
@@ -475,6 +477,7 @@ class FripScraper(BaseScraper):
                         st = term.get('startedAt')
                         if not st or not s.get('id'):
                             self._mark_incomplete()
+                            self.logger.warning(f'프립 상품 {product_id} {ym} 회차 시각 또는 ID 누락')
                             continue
                         counts = s.get('counts') or {}
                         out.append({
@@ -484,7 +487,7 @@ class FripScraper(BaseScraper):
                         })
             except Exception as e:
                 self._mark_incomplete()
-                self.logger.debug(f'월별 일정 조회 실패 {product_id} {ym}: {e}')
+                self.logger.warning(f'월별 일정 조회 실패 {product_id} {ym}: {type(e).__name__}')
         # 중복 제거(같은 id) + 시간순
         uniq = {s['id']: s for s in out if s['id']}
         return sorted(uniq.values(), key=lambda s: s['startedAt'])
@@ -885,6 +888,7 @@ class FripScraper(BaseScraper):
                         and venues(items) == venues(base[0][1]) for sc, items in extra)):
             return base
         self._mark_incomplete()
+        self.logger.warning(f"프립 회차 추가 옵션 구분 불가: {[sc.get('id') for sc, _ in slots]}")
         return []
 
     def sample_prices(self, source_urls: list[str]) -> list[EventModel]:
@@ -938,6 +942,7 @@ class FripScraper(BaseScraper):
             if ratio_only:
                 if not detail or str(detail.get('id')) != product_id or not description_text:
                     self._mark_incomplete()
+                    self.logger.warning(f'프립 상품 {product_id} 소개팅 상세 설명 미확인')
                     return []
                 if not ('와인 소개팅' in description_text or (
                         '매칭' in title and '와인' in title

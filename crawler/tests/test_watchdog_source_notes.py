@@ -18,6 +18,7 @@ def check(status, reason, found=1, updated=1):
 
 
 @pytest.mark.parametrize('status,reason,expected', [
+    ('failed', 'Apify HTTP 402 Payment Required — 사용량/결제 한도 확인 필요', 'Apify HTTP 402'),
     ('failed', "Client error '403 Forbidden' for url 'https://rotationmeeting.com/schedule'\nsecret",
      '일정 목록 요청 거부(HTTP 403)'),
     ('partial', 'Loco 원본 시각 미확인: idx=1(01-01/01-02), idx=3(01-01/01-02)', '01/01, 01/02'),

@@ -98,7 +98,7 @@ def _in_group(slug: str, group: str) -> bool:
 
 
 def run_all(group: str = 'all') -> int:
-    """스크래퍼 순차 실행. 전체 실패(성공 0개)일 때만 exit code 1 반환"""
+    """부분 수집은 별도 경고한다. 정상 처리한 업체가 하나도 없으면 실패한다."""
     results = []
     disabled = get_disabled_slugs()
     if group != 'all':
@@ -130,8 +130,16 @@ def run_all(group: str = 'all') -> int:
     success = sum(1 for r in results if r['status'] == 'success')
     failed = sum(1 for r in results if r['status'] == 'failed')
 
-    logger.info(f"=== 전체 크롤링 완료 — 성공: {success}, 실패: {failed} ===")
+    partial = [r for r in results if r['status'] == 'partial']
+    logger.info(f"=== 전체 크롤링 완료 — 성공: {success}, 부분 수집: {len(partial)}, 실패: {failed} ===")
     for r in results:
+        if r['status'] == 'partial':
+            logger.warning(
+                f"::warning::{r['company']} 부분 수집 — 신규 {r.get('new', 0)}건 / "
+                f"재확인 {r.get('updated', 0)}건 / 저장 실패 {r.get('failed', 0)}건. "
+                "미확인 일정 보존"
+            )
+            continue
         status_icon = '✓' if r['status'] == 'success' else '✗'
         logger.info(
             f"  {status_icon} {r['company']}: "
@@ -146,8 +154,14 @@ def run_all(group: str = 'all') -> int:
         return 0
 
     if success == 0:
-        # 단 한 곳도 성공 못했을 때만 전체 실패 처리 (Secrets 미설정, 네트워크 불가 등)
-        logger.error(f"전체 크롤링 실패 — 성공 0건. Secrets 및 네트워크 상태를 확인하세요.")
+        # 프립처럼 단일 업체인 그룹도 처리 실적이 있는 부분 수집을 전면 장애로
+        # 알리지 않는다. crawl_logs는 그대로 partial이며 워치독이 계속 감시한다.
+        if len(partial) == len(results) and all(
+            (r.get('new', 0) + r.get('updated', 0)) > 0 and not r.get('failed')
+            for r in partial
+        ):
+            return 0
+        logger.error("크롤 그룹 실패 — 전체 성공 업체 없이 수집 실패·미처리 또는 저장 오류 발생")
         return 1
 
     if failed > 0:

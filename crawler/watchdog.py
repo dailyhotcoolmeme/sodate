@@ -608,6 +608,8 @@ def _crawl_source_note(log: dict) -> str:
     """메일에는 알려진 오류에서 추출한 값만 표시한다. 원문 URL·예외는 전송하지 않는다."""
     error = log.get('error_message') or ''
     if log.get('status') == 'failed':
+        if error.startswith('Apify HTTP 402 Payment Required'):
+            return '게시물 수집 요청 거부(Apify HTTP 402) — 사용량·결제 한도 확인 필요'
         match = re.match(r"Client error '403 Forbidden' for url 'https://rotationmeeting\.com/(schedule|sitemap\.xml)'", error)
         if match:
             page = '일정 목록' if match[1] == 'schedule' else '사이트맵'
