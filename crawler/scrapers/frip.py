@@ -13,6 +13,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 import httpx
+from pydantic import Field
 
 from .base_scraper import BaseScraper
 from models.event import EventModel
@@ -248,6 +249,33 @@ query GetSchedules($productId: ID!, $yearMonth: String) {
   }
 }
 '''
+
+
+class _AgeUnconfirmed(EventModel):
+    """회차 연령 미공개 시 저장할 필드에서 제외해 기존 표시와 필터를 보존한다."""
+    age_male: Optional[str] = Field(None, exclude=True)
+    age_female: Optional[str] = Field(None, exclude=True)
+    age_group_label: Optional[str] = Field(None, exclude=True)
+    age_range_min: Optional[int] = Field(None, exclude=True)
+    age_range_max: Optional[int] = Field(None, exclude=True)
+
+
+def _solooff_age_text(body: str, kst: datetime) -> str:
+    """수원 솔로오프는 한 상품에 회차별 연령표와 개별 참석자 명단이 함께 있다."""
+    matches = set()
+    for m in re.finditer(
+        r'(?<!\d)(\d{1,2})월\s*(\d{1,2})일\s*\(\s*([월화수목금토일])\s*\)\s*'
+        r'(\d{1,2})시\s*(?:(\d{1,2})분\s*)?(\d{2})\s*[-~]\s*(\d{2})년생\s*참석\s*가능', body
+    ):
+        if (int(m[1]), int(m[2]), int(m[4]), int(m[5] or 0)) != (kst.month, kst.day, kst.hour, kst.minute):
+            continue
+        if m[3] != '월화수목금토일'[kst.weekday()]:
+            return ''
+        matches.add((m[6], m[7]))
+    if len(matches) != 1:
+        return ''
+    start, end = matches.pop()
+    return f'{start}-{end}년생'
 
 
 class FripScraper(BaseScraper):
@@ -1012,8 +1040,10 @@ class FripScraper(BaseScraper):
                     pm, pf, sm, sf, cm, cf = self._parse_gender_items(v_items)
                     if pm is None and pf is None:
                         continue  # 이 지점에 판매 옵션 없음
-                    amin, amax, disp = self._parse_age_smart(v_items, title, description_text,
-                                                             recommended_age)
+                    scoped = product_id == '190954'
+                    age_text = _solooff_age_text(description_text, kst) if scoped else description_text
+                    amin, amax, disp = self._parse_age_smart(
+                        v_items, '' if scoped else title, age_text, recommended_age)
                     # 기본 표시(남/여 동일): disp('2030' 등) 또는 'min~max'
                     male_disp = female_disp = disp or (f'{amin}~{amax}' if (amin and amax) else None)
                     # ⚠️ 옵션 자체가 성별로 나뉘고 한쪽에만 나이가 있으면 그대로 반영한다.
@@ -1032,7 +1062,7 @@ class FripScraper(BaseScraper):
                             amin, amax = min(lows), max(highs)
                     # 옵션에 나이 없고 본문에 성별 구분(남:/여:)이 있으면 남/여 각각 + 필터는 union
                     elif amin and not self._parse_age_from_items(v_items)[0]:
-                        g = self._gender_age_from_text(description_text)
+                        g = self._gender_age_from_text(age_text)
                         if g:
                             (mmin, mmax), (fmin, fmax) = g
                             male_disp, female_disp = f'{mmin}~{mmax}', f'{fmin}~{fmax}'
@@ -1068,7 +1098,8 @@ class FripScraper(BaseScraper):
                     su = f'{FRIP_BASE}/products/{product_id}#evt={anchor}'
                     if multi and v:
                         su += f'-{v}'  # 같은 일정 다지점 → source_url 유니크
-                    events.append(EventModel(
+                    model = _AgeUnconfirmed if scoped and not (male_disp or female_disp) else EventModel
+                    events.append(model(
                         title=title_clean, description=desc_clean,
                         event_date=event_date, location_region=sched_region,
                         location_detail='가양점' if v == '가양' else (area or None),
