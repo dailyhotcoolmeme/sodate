@@ -946,8 +946,9 @@ class FripScraper(BaseScraper):
             # 소셜/파티 카테고리에는 북토킹·타로 등 비소개팅이 섞여 제목으로 걸러야 한다.
             exempt = node.get('_category') == MEETING_CATEGORY_ID
             # 시즌 홍보 제목에는 인원 비율만 남기도 한다. 운동·강의 등은 비율만으로 허용하지 않는다.
-            ratio_only = not exempt and not any(kw in title for kw in TITLE_KEYWORDS)
-            if ratio_only and not re.search(r'(?<!\d)([2-9]|[1-9]\d)\s*[:대]\s*\1(?!\d)', title):
+            needs_evidence = not exempt and not any(kw in title for kw in TITLE_KEYWORDS)
+            singlerun = '싱글런' in title
+            if needs_evidence and not singlerun and not re.search(r'(?<!\d)([2-9]|[1-9]\d)\s*[:대]\s*\1(?!\d)', title):
                 return []
             area = node.get('areaName') or ''
 
@@ -967,16 +968,20 @@ class FripScraper(BaseScraper):
                 if rec_age and int(rec_age) > 0:
                     recommended_age = int(rec_age)
 
-            if ratio_only:
+            if needs_evidence:
                 if not detail or str(detail.get('id')) != product_id or not description_text:
                     self._mark_incomplete()
                     self.logger.warning(f'프립 상품 {product_id} 소개팅 상세 설명 미확인')
                     return []
-                if not ('와인 소개팅' in description_text or (
+                # 소셜 카테고리의 싱글런은 일반 운동과 구분할 수 있는 본문 근거가 필요하다.
+                if singlerun:
+                    if not ('러닝 소개팅' in description_text and '호감 매칭' in description_text):
+                        return []
+                elif not ('와인 소개팅' in description_text or (
                         '매칭' in title and '와인' in title
                         and '성비' in description_text and '커플 탄생' in description_text)):
                     return []
-                if '와인' not in title and '와인 소개팅' in description_text:
+                if not singlerun and '와인' not in title and '와인 소개팅' in description_text:
                     title = '와인 소개팅 · ' + title
             region = resolve_region(region_phrase=area or None, title=title,
                                     body=description_text or None)
@@ -1067,7 +1072,16 @@ class FripScraper(BaseScraper):
                             (mmin, mmax), (fmin, fmax) = g
                             male_disp, female_disp = f'{mmin}~{mmax}', f'{fmin}~{fmax}'
                             amin, amax = min(mmin, fmin), max(mmax, fmax)
-                    if ratio_only:
+                    if product_id == '193596':
+                        # 싱글런의 '3040' 홍보 문구보다 명시적 참가 연령을 우선한다.
+                        amin = amax = male_disp = female_disp = None
+                        limits = set(re.findall(r'(?:참가 연령\s*[:：]\s*|본 프로그램은\s*)(\d{2})\s*~\s*(\d{2})세', description_text))
+                        if detail and str(detail.get('id')) == product_id and len(limits) == 1:
+                            low, high = map(int, limits.pop())
+                            if 18 <= low <= high <= 99:
+                                amin, amax = low, high
+                                male_disp = female_disp = f'{low}~{high}'
+                    elif needs_evidence:
                         # 여러 연령별 요금 중 일부만 읽은 범위나 홍보 본문 '2030'은 지원 조건이 아니다.
                         amin = amax = male_disp = female_disp = None
                         def tier_age(gender, other):
@@ -1098,7 +1112,7 @@ class FripScraper(BaseScraper):
                     su = f'{FRIP_BASE}/products/{product_id}#evt={anchor}'
                     if multi and v:
                         su += f'-{v}'  # 같은 일정 다지점 → source_url 유니크
-                    model = _AgeUnconfirmed if scoped and not (male_disp or female_disp) else EventModel
+                    model = _AgeUnconfirmed if (scoped or product_id == '193596') and not (male_disp or female_disp) else EventModel
                     events.append(model(
                         title=title_clean, description=desc_clean,
                         event_date=event_date, location_region=sched_region,

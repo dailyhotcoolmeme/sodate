@@ -227,8 +227,13 @@ def test_modparty_absolute_booking_banner_and_relative_card_share_one_official_d
     ('48명💛3대3❤️매칭+2차무료❤️잠실와인', '와인 클래스', False),
     ('1:1 맞춤 기초 운동 클래스', '소개팅 모임', False),
     ('45:45 축구', '풋살 경기', False),
+    ('[잠실] 러닝으로 만나는 싱글런!', '러닝 소개팅 ✓ 비공개 호감 매칭', True),
+    ('싱글런', '소개팅 대신 혼자 달리는 모임', False),
+    ('싱글런', '러닝 소개팅', False),
+    ('싱글런', '호감 매칭', False),
+    ('일반 운동', '러닝 소개팅 호감 매칭', False),
 ])
-def test_frip_ratio_promotion_needs_dating_evidence(title, body, allowed):
+def test_frip_promotion_needs_dating_evidence(title, body, allowed):
     s = FripScraper.__new__(FripScraper)
     s.logger = MagicMock()
     s._fetch_detail = MagicMock(return_value={'id':'1','contents':[{'content':body}]})
@@ -265,3 +270,27 @@ def test_frip_venue_and_tier_bounds_are_not_inferred_from_marketing():
     event, = s._product_to_events(node, MagicMock())
     assert event.location_region == '가양'
     assert not event.source_url.endswith('-가양')
+
+
+@pytest.mark.parametrize('terms,expected', [
+    ('참가 연령: 30~45세 본 프로그램은 30~45세 싱글을 대상으로 합니다', '30~45'),
+    ('참가 연령: 30~45세 본 프로그램은 30~40세 싱글을 대상으로 합니다', None),
+    ('', None),
+])
+def test_frip_singlerun_age_uses_explicit_terms(terms, expected):
+    s = FripScraper.__new__(FripScraper)
+    s.logger = MagicMock()
+    t = datetime.now(timezone.utc) + timedelta(days=2)
+    s._fetch_schedules_multi = MagicMock(return_value=[dict(id='slot', startedAt=t.timestamp()*1000)])
+    body = '러닝 소개팅 3040 소셜 데이팅 비공개 호감 매칭 ' + terms
+    s._fetch_detail = MagicMock(return_value={'id':'193596','contents':[{'content':body}]})
+    s._fetch_select_items = MagicMock(return_value=[
+        dict(name=name, item=dict(price=dict(sale='0.00'))) for name in ('남성 1인', '여자 1인')])
+    node = dict(id='193596', title='러닝으로 만나는 싱글런!', areaName='잠실', _category=2352)
+    event, = s._product_to_events(node, MagicMock())
+    assert event.price_male == event.price_female == 0
+    assert event.age_male == event.age_female == expected
+    if expected:
+        assert (event.age_range_min, event.age_range_max) == (30, 45)
+    else:
+        assert 'age_male' not in event.model_dump()
