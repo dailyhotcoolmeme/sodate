@@ -106,3 +106,31 @@ def test_finance_regular_base_fee_is_not_a_per_session_price():
         assert not check_completeness(sb, coverage=coverage)
         assert '회차별 가격 미공개' in coverage[0][2]
         assert '완성도(나이)' in check_completeness(sb)[0]['msg']
+
+
+@pytest.mark.parametrize('slug', ['munto', 'trevari', 'donghaeng'])
+def test_socialing_unlisted_age_is_not_a_failure_but_prices_still_count(slug):
+    sb = MagicMock()
+    sb.table().select().order().execute().data = companies(slug)
+    row = dict(event_type='socialing', title='독서 모임', price_male=10000,
+               price_female=10000, age_male=None, age_female=None)
+    with patch('price_accuracy_check.select_all', return_value=[row] * 10):
+        assert not check_completeness(sb)
+        row.update(price_male=None, price_female=None)
+        assert '가격' in check_completeness(sb)[0]['msg']
+
+
+@pytest.mark.parametrize('slug', ['munto', 'donghaeng'])
+def test_required_age_is_checked_separately_even_if_most_events_need_none(slug):
+    sb = MagicMock()
+    sb.table().select().order().execute().data = companies(slug)
+    row = dict(event_type='socialing', title='독서 모임', price_male=20000,
+               price_female=20000, age_male=None, age_female=None)
+    target = dict(row, event_type='dating') if slug == 'munto' else dict(row, title='독서 모임 (25-35세)')
+    coverage = []
+    with patch('price_accuracy_check.select_all', return_value=[row] * 98 + [target] * 4):
+        issues = check_completeness(sb, coverage=coverage)
+        assert coverage[0][1] == 102
+        assert '나이' in issues[0]['msg'] and '0/4' in issues[0]['msg']
+        target.update(age_male='25~35', age_female='25~35')
+        assert not check_completeness(sb)

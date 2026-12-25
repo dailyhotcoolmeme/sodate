@@ -81,8 +81,11 @@ def check_completeness(sb, *, coverage=None) -> list[dict]:
         if not c.get('crawl_enabled', True):
             continue
         slug = c['slug']
+        columns = 'price_male,price_female,age_male,age_female,event_type'
+        if slug == 'donghaeng':
+            columns += ',title'
         ev = select_all(lambda: sb.table('events')
-                        .select('price_male,price_female,age_male,age_female')
+                        .select(columns)
                         .eq('company_id', c['id']).eq('is_active', True)
                         .gte('event_date', now.isoformat()))
         total = len(ev)
@@ -99,17 +102,31 @@ def check_completeness(sb, *, coverage=None) -> list[dict]:
         # 신규 공식 업체는 공개한 항목의 남녀 양쪽을 점검한다. 종전 업체는 단일 성별 모임도 있다.
         age_genders = getattr(source, 'PUBLIC_AGE_GENDERS', ('male', 'female'))
         required = all if source else any
-        done = sum(
-            1 for e in ev
-            if (not public_price or required(not blank(e[f'price_{g}']) for g in ('male', 'female')))
-            and (not public_age or required(not blank(e[f'age_{g}']) for g in age_genders))
-        )
-        fields = '+'.join(label for label, visible in [('가격', public_price), ('나이', public_age)] if visible)
-        rate = done / total
-        if total >= MIN_SAMPLE_FOR_RATE_CHECK and rate < MIN_COMPLETION_RATE:
-            issues.append({'level': 'ERROR', 'company': slug,
-                            'msg': f'완성도({fields}) {done}/{total}건({rate:.0%}) — {MIN_COMPLETION_RATE:.0%} 미만. '
-                                   f'WRITES_PRICE 플래그·age_male 필드·정규식 표기 확인 필요'})
+        def check(rows, price, age):
+            n = len(rows)
+            if n < MIN_SAMPLE_FOR_RATE_CHECK:
+                return
+            done = sum(
+                1 for e in rows
+                if (not price or required(not blank(e[f'price_{g}']) for g in ('male', 'female')))
+                and (not age or required(not blank(e[f'age_{g}']) for g in age_genders))
+            )
+            if done / n < MIN_COMPLETION_RATE:
+                fields = '+'.join(label for label, visible in [('가격', price), ('나이', age)] if visible)
+                issues.append({'level': 'ERROR', 'company': slug,
+                               'msg': f'완성도({fields}) {done}/{n}건({done/n:.0%}) — '
+                                      f'{MIN_COMPLETION_RATE:.0%} 미만. 원본과 수집 결과 대조 필요'})
+
+        if slug in ('munto', 'trevari', 'donghaeng'):
+            # 소셜링도 가격은 전수 검사한다. 나이 조건이 있는 회차를 별도 분모로
+            # 검사해야 문토 소개팅의 누락이 더 많은 취미 모임에 묻히지 않는다.
+            check(ev, True, False)
+            age_rows = [e for e in ev if e.get('event_type') != 'socialing'
+                        or (slug == 'donghaeng' and re.search(
+                            r'\d{2}\s*[-~]\s*\d{2}\s*세', e.get('title') or ''))]
+            check(age_rows, False, True)
+        else:
+            check(ev, public_price, public_age)
     return issues
 
 
