@@ -40,9 +40,32 @@ def _eo_norm(res: dict) -> dict:
     return out
 
 
-def _yeonin_norm(res: dict) -> dict:
-    """yeonin (mo,d,hh,mm) → {(mo,d,hh): gd}"""
-    return {(mo, d, hh): gd for (mo, d, hh, mm), gd in res.items()}
+def matching_option(slug, norm, dk):
+    if slug == 'yeonin':
+        return norm.get((dk.month, dk.day, dk.hour, dk.minute))
+    return norm.get((dk.month, dk.day, dk.hour)) or norm.get((dk.month, dk.day))
+
+
+def yeonin_refresh(row, gd, dk):
+    """양쪽 신청 옵션이 같은 회차로 확인된 경우만 마감과 가격 표시를 동기화한다."""
+    if row['verified'] is not False or not row['is_active'] or row['event_type'] != 'dating':
+        return {}
+    if not row['source_url'].endswith(dk.strftime('#evt=%Y%m%d%H%M')):
+        return {}
+    fields, detail = {}, {}
+    for gender in ('male', 'female'):
+        ticket = gd.get(gender)
+        if not ticket or ticket[0] is None or type(ticket[1]) is not bool:
+            return {}
+        price, closed = ticket
+        fields['price_' + gender] = price
+        fields['seats_left_' + gender] = 0 if closed else None
+        detail[gender] = {'regular': price}
+        if closed:
+            detail[gender]['regular_soldout'] = True
+    fields['is_closed'] = gd['male'][1] and gd['female'][1]
+    fields['price_detail'] = detail
+    return changed_fields(row, fields)
 
 
 # 업체별: 상품 URL 템플릿 + (mo,d,hour)→성별매진 추출
@@ -53,7 +76,7 @@ VENDORS = {
     },
     'yeonin': {
         'url': 'https://yeonin.co.kr/shop_view?idx={idx}',
-        'extract': lambda pg, idx: _yeonin_norm(gender_soldout_yeonin(pg, idx)),
+        'extract': gender_soldout_yeonin,
     },
     'lovecommunity-loco': {
         'url': 'https://lovecommunity.imweb.me/party/?idx={idx}',
@@ -483,7 +506,7 @@ def refresh(slugs=None, days=None, part='all'):
             if not cfg or not cid:
                 continue
             q = sb.table('events').select(
-                'id,source_url,event_date,price_male,price_female,seats_left_male,'
+                'id,company_id,updated_at,event_type,is_active,verified,source_url,event_date,price_male,price_female,seats_left_male,'
                 'seats_left_female,is_closed,price_detail'
             ).eq('company_id', cid).eq('is_active', True).eq('verified', False).gte('event_date', now.isoformat())
             if horizon:
@@ -505,6 +528,9 @@ def refresh(slugs=None, days=None, part='all'):
                     norm = cfg['extract'](pg, idx)
                 except Exception as e:
                     print(f'[{slug}] idx={idx} 위젯 실패: {str(e)[:60]}')
+                    continue
+                if not norm and slug == 'yeonin':
+                    print(f'[yeonin] idx={idx} 회차 미확인 — 기존 상태 보존')
                     continue
                 if not norm:
                     # 옵션이 비어있는 두 경우: ①상품 자체가 완전 품절/비활성(정상) ②CI환경
@@ -529,9 +555,21 @@ def refresh(slugs=None, days=None, part='all'):
                     continue
                 for e in evs:
                     d = datetime.fromisoformat(e['event_date'].replace('Z', '+00:00'))
-                    dk = d + timedelta(hours=9)  # KST
+                    dk = d.astimezone(timezone(timedelta(hours=9)))
                     # (월,일,시) 우선, 없으면 (월,일) — 로꼬 등 시간없는 위젯 대응
-                    gd = norm.get((dk.month, dk.day, dk.hour)) or norm.get((dk.month, dk.day))
+                    gd = matching_option(slug, norm, dk)
+                    if gd and slug == 'yeonin':
+                        patch = yeonin_refresh(e, gd, dk)
+                        if patch and e.get('updated_at'):
+                            q = sb.table('events').update(patch)
+                            for key in ('id', 'company_id', 'source_url', 'event_date', 'event_type',
+                                        'updated_at', 'is_active', 'verified'):
+                                q = q.eq(key, e[key])
+                            saved = q.execute().data
+                            if len(saved) != 1 or saved[0]['id'] != e['id'] or changed_fields(saved[0], patch):
+                                raise RuntimeError(f'연인어때 idx={idx} 동시 변경 또는 저장 미확인')
+                            updated += 1
+                        continue
                     if not gd:
                         continue
                     upd = {}

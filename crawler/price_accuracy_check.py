@@ -30,7 +30,7 @@ from utils.supabase_client import get_supabase
 from scrapers.new_vendors import NEW_VENDOR_BY_SLUG
 from scrapers.finance_lounge import FinanceLoungeScraper
 from utils.imweb_options import gender_soldout_by_label, gender_soldout_yeonin, gender_soldout_loco
-from refresh_soldout import _eo_norm, _yeonin_norm, VENDORS, _nonimweb_scrapers, _IDX_RE, _EVT_RE
+from refresh_soldout import _eo_norm, matching_option, VENDORS, _nonimweb_scrapers, _IDX_RE, _EVT_RE
 
 SAMPLE_PER_VENDOR = 6  # 업체별 라이브 재검증 표본 수(런타임 제한)
 MIN_COMPLETION_RATE = 0.6  # 이 미만이면 ERROR(표본 3건 이상일 때만 — 소수 노이즈 방지)
@@ -199,8 +199,8 @@ def check_imweb_live(sb, pg) -> list[dict]:
                 continue
             r = rows[0]
             d = datetime.fromisoformat(r['event_date'].replace('Z', '+00:00'))
-            dk = d + timedelta(hours=9)
-            gd = norm.get((dk.month, dk.day, dk.hour)) or norm.get((dk.month, dk.day))
+            dk = d.astimezone(timezone(timedelta(hours=9)))
+            gd = matching_option(slug, norm, dk)
             checked += 1
             if not gd:
                 continue

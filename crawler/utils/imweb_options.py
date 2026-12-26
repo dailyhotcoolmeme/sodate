@@ -110,6 +110,11 @@ def _aggregate_base(tickets: list) -> Optional[tuple]:
 _YEONIN_DATE_RE = re.compile(r'(\d{1,2})/(\d{1,2})\([월화수목금토일]\)\s*(오전|오후|저녁|낮|밤)?\s*(\d{1,2})시(?:\s*(\d{1,2})분)?')
 
 
+def yeonin_closed(text: str) -> bool:
+    # 선택 가능한 옵션에도 '마감 임박' 배지가 붙는다. 별도 품절 표시는 유지한다.
+    return '품절' in text or '마감' in re.sub(r'마감\s*임박', '', text)
+
+
 def gender_soldout_yeonin(page, idx: str, body_prefix: str = '') -> dict:
     """연인어때식(지역→성별→날짜) 캐스케이드. 날짜 옵션에 가격+품절이 붙는다.
     라벨 예: '7/11(토) 오후 5시 30분(남: 89-96 / 여: 제한 ❌) ₩19,000 (품절)'
@@ -147,7 +152,13 @@ def gender_soldout_yeonin(page, idx: str, body_prefix: str = '') -> dict:
                         hh += 12
                     key = (mo, d, hh, mm)
                     out.setdefault(key, {'male': None, 'female': None})
-                    out[key][gk] = (_price(t), '품절' in t or '마감' in t)
+                    closed = yeonin_closed(t)
+                    # 품절 문구도 선택 동작도 없는 옵션은 판매 중으로 추정하지 않는다.
+                    selectable = 'changeCartSelectRequireOption(' in (a.get('onclick') or '')
+                    candidate = (_price(t), closed) if closed or selectable else None
+                    if out[key][gk] is not None and out[key][gk] != candidate:
+                        return {}  # 동일 성별·시각의 상충된 옵션은 재확인 전까지 보존
+                    out[key][gk] = candidate
         return out
     except Exception:
         return out

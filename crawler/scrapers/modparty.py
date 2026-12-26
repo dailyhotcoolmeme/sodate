@@ -13,6 +13,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwrig
 from bs4 import BeautifulSoup
 
 from .base_scraper import BaseScraper
+from utils.list_navigation import open_listing
 from models.event import EventModel
 from utils.security import sanitize_text, extract_description_from_soup
 from utils.date_filter import is_within_one_month
@@ -153,7 +154,7 @@ class ModpartyScraper(BaseScraper):
                     }
                 for list_url in (() if product_ids is not None else (self.SINGLE_URL, self.SHOP_LIST_URL)):
                     try:
-                        response = page.goto(list_url, timeout=20000, wait_until='domcontentloaded')
+                        response = open_listing(page, list_url, timeout=20000, logger=self.logger)
                         if not response or not 200 <= response.status < 300:
                             self._incomplete('상품 목록 응답 미확인')
                             continue

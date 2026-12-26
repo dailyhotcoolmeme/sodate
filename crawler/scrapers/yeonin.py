@@ -6,11 +6,13 @@ import json
 import httpx
 from html import unescape
 from bs4 import BeautifulSoup
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from playwright.sync_api import sync_playwright
 
 from .base_scraper import BaseScraper
+from utils.list_navigation import open_listing
+from utils.imweb_options import yeonin_closed
 from models.event import EventModel
 from utils.security import sanitize_text, sanitize_url
 from utils.date_filter import is_within_one_month
@@ -105,6 +107,7 @@ class YeoninScraper(BaseScraper):
                 },
                 content=f'type=prod&prod_idx={idx}{extra}&__=1',
                 timeout=20, verify=False, follow_redirects=True)
+            r.raise_for_status()
             body = r.text
             try:
                 body = json.loads(body).get('option_html', body)
@@ -112,8 +115,7 @@ class YeoninScraper(BaseScraper):
                 pass
             return unescape(body)
         except Exception as e:
-            self.logger.warning(f'옵션 조회 실패 (idx={idx}): {e}')
-            return ''
+            raise RuntimeError(f'옵션 조회 실패 (idx={idx})') from e
 
     def _fetch_thumbnail(self, idx: str) -> Optional[str]:
         """상품 상세페이지(shop_view)의 og:image — 지역 상품(idx)의 대표 사진.
@@ -170,7 +172,7 @@ class YeoninScraper(BaseScraper):
             age = (_year2age(am.group(2)), _year2age(am.group(1))) if am else None
             out[dt] = {
                 'price': int(pr.group(1).replace(',', '')),
-                'soldout': '품절' in item,
+                'soldout': yeonin_closed(BeautifulSoup(item, 'html.parser').get_text(' ', strip=True)),
                 'age': age,
             }
         return out
@@ -202,7 +204,7 @@ class YeoninScraper(BaseScraper):
                 page = context.new_page()
 
                 # 최신 월 일정 게시글 → 거기 걸린 지역 상품 링크 수집
-                page.goto(self.SCHEDULE_URL, timeout=30000, wait_until='domcontentloaded')
+                open_listing(page, self.SCHEDULE_URL, timeout=30000, logger=self.logger)
                 page.wait_for_timeout(2500)
                 links = page.eval_on_selector_all(
                     'a[href*="idx="]', 'els=>els.map(e=>({h:e.href,t:e.innerText.trim()}))')
@@ -213,7 +215,7 @@ class YeoninScraper(BaseScraper):
                     return []
 
                 url = summary['h'] if 'bmode' in summary['h'] else summary['h'] + '&bmode=view'
-                page.goto(url, timeout=30000, wait_until='domcontentloaded')
+                open_listing(page, url, timeout=30000, logger=self.logger)
                 page.wait_for_timeout(3000)
                 # ⚠️ 상품 링크의 '이름'은 한 군데서만 오지 않는다.
                 #    ~2026-08: 글자 링크였다  → <a>[강남 논현] 12:12 직장인 로테이션 소개팅</a>
@@ -267,6 +269,12 @@ class YeoninScraper(BaseScraper):
                 base = self._load_option(idx)
                 regions = self._OPT_RE.findall(base)
                 if not regions:
+                    # 종료된 지점에는 옵션이 없을 수 있다. 공개 중인 일정이 있으면 보존한다.
+                    prefix = f'{self.BASE_URL}/shop_view?idx={idx}#evt='
+                    active = self._select_all('source_url', company_id=self.get_company_id(),
+                                              is_active=True, gte=('event_date', datetime.now(timezone.utc).isoformat()))
+                    if any((r.get('source_url') or '').startswith(prefix) for r in active):
+                        raise ValueError('기존 회차의 지역 옵션 미확인')
                     self.logger.warning(f'[{region}] 1단계(지역) 옵션 없음 — 스킵')
                     continue
                 r0 = regions[0]
@@ -278,10 +286,14 @@ class YeoninScraper(BaseScraper):
                 female = self._parse_slots(self._load_option(
                     idx, self._sel_param([(r0[0], r0[1]), gmap['여성']]))) if '여성' in gmap else {}
 
+                if not male or not female or male.keys() != female.keys():
+                    self.partial_reason = f'연인어때 남녀 옵션 일부 미확인(idx={idx}) — 기존 일정 보존'
+                    self.collection_complete = False
+
                 # 지역 상품(idx) 하나당 한 번만 조회 — 그 밑 모든 회차가 같은 사진을 쓴다.
                 thumb = self._fetch_thumbnail(idx)
 
-                for dt in sorted(set(male) | set(female)):
+                for dt in sorted(male.keys() & female.keys()):
                     m, f = male.get(dt), female.get(dt)
                     age = (m or f).get('age')
                     detail = {}
@@ -315,6 +327,9 @@ class YeoninScraper(BaseScraper):
                     ))
                 time.sleep(0.4)
             except Exception as e:
+                # 한 지점만 실패해도 기존 회차를 스테일로 판단해서는 안 된다.
+                self.partial_reason = f'연인어때 상품 옵션 조회 실패(idx={idx}) — 기존 일정 보존'
+                self.collection_complete = False
                 self.logger.warning(f'[{region}] 상품 파싱 실패(idx={idx}): {e}')
 
         filtered = [ev for ev in events if is_within_one_month(ev.event_date)]

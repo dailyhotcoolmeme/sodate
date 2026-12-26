@@ -21,6 +21,7 @@ from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
 
 from .base_scraper import BaseScraper
+from utils.list_navigation import open_listing
 from models.event import EventModel
 from utils.security import sanitize_text
 from utils.date_filter import KST, is_within_one_month
@@ -92,7 +93,7 @@ class LovecommunityLoco(BaseScraper):
                 # ⚠️(2026-09-05) 여기서 networkidle 을 못 기다리면 예외가 바깥 try 로 튀어
                 #    크롤이 통째로 죽고 0건이 된다(에모셔널오렌지에서 실제로 그랬다).
                 #    networkidle 은 «네트워크가 조용해졌나»일 뿐 화면이 비었다는 뜻이 아니다.
-                page.goto(self.SHOP_LIST_URL, timeout=20000)
+                open_listing(page, self.SHOP_LIST_URL, timeout=20000, logger=self.logger)
                 try:
                     page.wait_for_load_state('networkidle', timeout=10000)
                 except Exception:
