@@ -73,3 +73,24 @@ def test_new_uses_only_approved_brand_and_tags_without_inventing_fee(monkeypatch
     assert saved['thumbnail_urls']==[LOGO] and saved['hashtags']==['#신원검증']
     assert saved.get('price_male') is None and saved.get('price_female') is None
     assert saved['age_male']=='29~39'
+
+
+def test_size_only_change_retains_same_venue_and_guards():
+    s,r,d=prepare()
+    page=PAGE.copy()
+    page[3]=page[3].replace('8대8','6대6')
+    d['pages']=[page]
+    rows={r['source_url']:r}
+    assert s.reconcile(rows,d)['changes']==[r['source_url']]
+    assert not s.supabase.table.called
+    query=s.supabase.table.return_value.update.return_value
+    query.eq.return_value=query
+    query.execute.return_value.data=[dict(r,location_detail=page[3])]
+    assert s.reconcile(rows,d,True)['updated']==1
+    s.supabase.table.return_value.update.assert_called_once_with({'location_detail':page[3]})
+    query.eq.assert_any_call('verified',False)
+    query.eq.assert_any_call('updated_at','v1')
+    for change in [dict(verified=True),dict(location_detail='8대8 울산 다른지점 로테이션 소개팅'),
+                   dict(location_detail='8대6 울산 삼산 달동 로테이션 소개팅'),dict(age_male='25~39')]:
+        assert s.reconcile({r['source_url']:dict(r,**change)},d,True)['matched']==0
+    assert s.supabase.table.return_value.update.call_count==1

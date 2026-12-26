@@ -46,7 +46,7 @@ def matching_option(slug, norm, dk):
     return norm.get((dk.month, dk.day, dk.hour)) or norm.get((dk.month, dk.day))
 
 
-def yeonin_refresh(row, gd, dk):
+def yeonin_fields(row, gd, dk):
     """양쪽 신청 옵션이 같은 회차로 확인된 경우만 마감과 가격 표시를 동기화한다."""
     if row['verified'] is not False or not row['is_active'] or row['event_type'] != 'dating':
         return {}
@@ -65,7 +65,11 @@ def yeonin_refresh(row, gd, dk):
             detail[gender]['regular_soldout'] = True
     fields['is_closed'] = gd['male'][1] and gd['female'][1]
     fields['price_detail'] = detail
-    return changed_fields(row, fields)
+    return fields
+
+
+def yeonin_refresh(row, gd, dk):
+    return changed_fields(row, yeonin_fields(row, gd, dk))
 
 
 # 업체별: 상품 URL 템플릿 + (mo,d,hour)→성별매진 추출
@@ -112,6 +116,7 @@ def _nonimweb_scrapers():
 _EVT_RE = re.compile(r'#evt=(\d{12})')
 
 
+YEONIN_SESSION = re.compile(r'https://yeonin\.co\.kr/shop_view\?idx=([0-9]+)#evt=([0-9]{12})')
 _MOD_SESSION = re.compile(r'https://www\.modparty\.co\.kr/shop_view/\?idx=([0-9]+)#evt=([0-9]{12})')
 
 
@@ -124,8 +129,19 @@ def apply_confirmed_refresh(sb, row, fields):
     if not fields.keys() <= allowed:
         raise ValueError('보완 갱신 범위 초과')
     patch = changed_fields(row, {k: v for k, v in fields.items() if v is not None})
+    return save_confirmed_patch(sb, row, patch)
+
+
+def save_confirmed_patch(sb, row, patch):
     if not patch:
         return 0
+    if row['verified'] is not False or not row['is_active'] or not row.get('updated_at'):
+        raise ValueError('보호 대상 또는 변경 시각 미확인')
+    if not patch.keys() <= {'price_male','price_female','price_detail','is_closed',
+                            'seats_left_male','seats_left_female','location_detail'}:
+        raise ValueError('보완 갱신 범위 초과')
+    if 'location_detail' in patch and not re.fullmatch(r'https://rotationmeeting\.com/schedule/[0-9]+',row['source_url']):
+        raise ValueError('너만길 공식 일정 외 장소 수정 금지')
     query = sb.table('events').update(patch)
     for key in ('id', 'company_id', 'source_url', 'event_date', 'event_type',
                 'updated_at', 'is_active', 'verified'):
@@ -136,14 +152,14 @@ def apply_confirmed_refresh(sb, row, fields):
     return 1
 
 
-def _report_modparty_pending(rows, matched):
+def _report_modparty_pending(rows, matched, *, pattern=_MOD_SESSION, marker='MODPARTY_PENDING_V1='):
     """맥에는 공개 상품·회차 번호만 전달한다. 다른 행의 URL은 내보내지 않는다."""
     pending = set()
     for row in rows:
-        m = _MOD_SESSION.fullmatch(row.get('source_url') or '')
+        m = pattern.fullmatch(row.get('source_url') or '')
         if m and row['id'] not in matched:
             pending.add(':'.join(m.groups()))
-    print('MODPARTY_PENDING_V1=' + (','.join(sorted(pending)) or '-'))
+    print(marker + (','.join(sorted(pending)) or '-'))
 
 
 def _refresh_via_scraper(sb, cid, ScraperClass) -> int:
@@ -521,6 +537,7 @@ def refresh(slugs=None, days=None, part='all'):
                     by_idx.setdefault(m.group(1), []).append(e)
 
             updated = 0
+            confirmed = set()
             for idx, evs in by_idx.items():
                 try:
                     pg.goto(cfg['url'].format(idx=idx), timeout=20000, wait_until='domcontentloaded')
@@ -558,17 +575,11 @@ def refresh(slugs=None, days=None, part='all'):
                     dk = d.astimezone(timezone(timedelta(hours=9)))
                     # (월,일,시) 우선, 없으면 (월,일) — 로꼬 등 시간없는 위젯 대응
                     gd = matching_option(slug, norm, dk)
-                    if gd and slug == 'yeonin':
-                        patch = yeonin_refresh(e, gd, dk)
-                        if patch and e.get('updated_at'):
-                            q = sb.table('events').update(patch)
-                            for key in ('id', 'company_id', 'source_url', 'event_date', 'event_type',
-                                        'updated_at', 'is_active', 'verified'):
-                                q = q.eq(key, e[key])
-                            saved = q.execute().data
-                            if len(saved) != 1 or saved[0]['id'] != e['id'] or changed_fields(saved[0], patch):
-                                raise RuntimeError(f'연인어때 idx={idx} 동시 변경 또는 저장 미확인')
-                            updated += 1
+                    if slug == 'yeonin':
+                        fields = yeonin_fields(e, gd, dk) if gd and YEONIN_SESSION.fullmatch(e['source_url']) else {}
+                        if fields and e.get('updated_at'):
+                            updated += save_confirmed_patch(sb, e, changed_fields(e, fields))
+                            confirmed.add(e['id'])
                         continue
                     if not gd:
                         continue
@@ -609,6 +620,9 @@ def refresh(slugs=None, days=None, part='all'):
                             # 이 이벤트 하나 실패로 나머지 idx·업체 전체가 못 도는 것 방지
                             # (2026-07-25 프립 음수좌석 크래시와 동일 패턴 — 여기가 더 앞단이라 더 치명적).
                             print(f'[{slug}] idx={idx} 갱신 실패(스킵): {str(ex)[:100]}')
+            if slug == 'yeonin':
+                print(f'[yeonin] 대상 {len(ev)}건, 확인 {len(confirmed)}건')
+                _report_modparty_pending(ev, confirmed, pattern=YEONIN_SESSION, marker='YEONIN_PENDING_V1=')
             print(f'[{slug}] 갱신 {updated}건 (상품 {len(by_idx)}개)')
         browser.close()
 

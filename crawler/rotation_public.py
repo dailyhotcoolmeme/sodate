@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from models.event import EventModel
-from refresh_soldout import apply_confirmed_refresh
+from refresh_soldout import save_confirmed_patch
 from scrapers.new_vendors import RotationMeetingScraper, _birth_ages
 from utils.date_filter import KST
 from utils.supplement_config import configure_supplement
@@ -48,11 +48,22 @@ def parse_page(lines, now):
         is_closed=status in ('마감','취소'))
 
 
+def same_venue(before, after):
+    if before == after:
+        return True
+    # 지점이 그대로이고 양쪽의 명시적 동수 인원만 달라진 경우.
+    pattern = re.compile(r'([1-9][0-9]?)대\1 (.+ 로테이션 소개팅)')
+    old = pattern.fullmatch(before or '')
+    new = pattern.fullmatch(after or '')
+    return bool(old and new and old[2] == new[2])
+
+
 def matches(row,event):
     return (row['is_active'] and row['verified'] is False and row['event_type']=='dating'
             and datetime.fromisoformat(row['event_date'])==event.event_date
+            and same_venue(row['location_detail'], event.location_detail)
             and all(row[k]==getattr(event,k) for k in
-                    ('source_url','title','location_region','location_detail','age_male','age_female')))
+                    ('source_url','title','location_region','age_male','age_female')))
 
 
 class PublicSupplement(RotationMeetingScraper):
@@ -94,12 +105,14 @@ class PublicSupplement(RotationMeetingScraper):
                     fresh.append(event)
             elif matches(row,event):
                 matched.add(url)
-                if row['is_closed'] != event.is_closed:
-                    patches.append((row,event))
+                patch = {k: getattr(event, k) for k in ('is_closed', 'location_detail')
+                         if row[k] != getattr(event, k)}
+                if patch:
+                    patches.append((row, patch))
         changes = added = 0
         if apply:
-            for row,event in patches:
-                changes += apply_confirmed_refresh(self.supabase,row,{'is_closed':event.is_closed})
+            for row,patch in patches:
+                changes += save_confirmed_patch(self.supabase, row, patch)
             if fresh:
                 tags = self._load_type_hashtags(self.company_id)
                 if not all(self._type_hashtags_for(e.title,tags) for e in fresh):
@@ -110,7 +123,7 @@ class PublicSupplement(RotationMeetingScraper):
                 if result['failed'] or added!=len(fresh):
                     raise RuntimeError('신규 저장 미확인')
         return dict(total=len(current),matched=len(matched),unresolved=sorted(current-matched),
-                    new_urls=[e.source_url for e in fresh],changes=[e.source_url for _,e in patches],
+                    new_urls=[e.source_url for e in fresh],changes=[row['source_url'] for row,_ in patches],
                     rejected=rejected,conflicts=sorted(conflicts),inserted=added,updated=changes)
 
 

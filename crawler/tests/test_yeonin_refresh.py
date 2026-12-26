@@ -76,3 +76,12 @@ def test_option_error_keeps_existing_branch_and_other_sessions(monkeypatch):
     assert scraper.scrape() == []
     assert scraper.collection_complete is False
     assert scraper.partial_reason
+
+
+def test_only_unconfirmed_public_sessions_are_listed(capsys):
+    from refresh_soldout import _report_modparty_pending, YEONIN_SESSION
+    prefix = 'https://yeonin.co.kr/shop_view?idx=52#evt='
+    rows = [dict(id=1,source_url=prefix+'202612261500'),dict(id=2,source_url=prefix+'202612261800'),
+            dict(id=3,source_url='https://example.com/'+prefix)]
+    _report_modparty_pending(rows,{1},pattern=YEONIN_SESSION,marker='YEONIN_PENDING_V1=')
+    assert capsys.readouterr().out.strip()=='YEONIN_PENDING_V1=52:202612261800'
