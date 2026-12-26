@@ -1,7 +1,7 @@
 """러브커뮤니티/Loco (lovecommunity.imweb.me) 스크래퍼 — imweb 기반, Playwright
 
 상품 상세 페이지(/party/?idx=N)의 본문 텍스트에서 직접 파티 현황을 파싱합니다.
-버튼 클릭 시 외부 사이트로 리디렉션되므로, 상세 페이지 텍스트 파싱만 사용합니다.
+수원점의 누락 시각은 같은 지점의 공식 예약 달력에서 해당 날짜를 선택해 확인합니다.
 
 참가자 현황 형식 예시:
   🍷 01월 30일(금) 19:30~22:00 수원 ❤️
@@ -27,6 +27,7 @@ from utils.security import sanitize_text
 from utils.date_filter import KST, is_within_one_month
 from utils.region import resolve_region
 from utils.imweb_options import gender_soldout_loco
+from utils.loco_booking import suwon_times
 from utils.loco_poster import read_roster_schedules
 
 
@@ -172,6 +173,8 @@ class LovecommunityLoco(BaseScraper):
                         missing_dates = [
                             date for date in future_widget_dates if date not in parsed_dates
                         ]
+                        if not widget and str(idx) in ('1', '3'):
+                            skipped.append(str(idx))
                         if missing_dates:
                             missing_schedule_details.append((str(idx), missing_dates))
 
@@ -251,7 +254,10 @@ class LovecommunityLoco(BaseScraper):
         self.logger.info('로꼬 상품 지점 대조: idx=%s region=%s', idx, region)
         if region:
             now = datetime.now(KST).replace(tzinfo=None)
-            schedules = read_roster_schedules(soup, now, self.logger, expected_dates=widget)
+            observed = set()
+            schedules = read_roster_schedules(
+                soup, now, self.logger, expected_dates=widget, observed=observed
+            )
             for venue, dt in sorted(schedules):
                 if venue != region or (dt.month, dt.day) not in widget:
                     continue
@@ -259,7 +265,27 @@ class LovecommunityLoco(BaseScraper):
                 line.string = f'{dt.month}월 {dt.day}일 {dt:%H:%M}'
                 soup.append(line)
                 self.logger.info('로꼬 명단 시각 대조 일치: %s %s', venue, dt.isoformat())
-        return widget, self._parse_product_page(soup, idx, widget)
+        events = self._parse_product_page(soup, idx, widget)
+        if region == '수원' and str(idx) == '1' and widget and title['content'].strip() == '수원 와인 파티':
+            # 명단·달력에서 시각이 충돌해 제외된 날짜도 다른 경로로 덮지 않는다.
+            skip = {(dt.month, dt.day) for place, dt in observed if place == region}
+            skip.update((e.event_date.month, e.event_date.day) for e in events)
+            slots = suwon_times(page.context, now, widget, skip, self.logger)
+            if slots:
+                confirmed = {dt for place, dt in slots if place == region
+                             and (dt.month, dt.day) in widget and (dt.month, dt.day) not in skip}
+                for event in self._parse_product_page(soup, idx, widget, only_times=confirmed):
+                    if event.event_date not in confirmed or event.location_region != region:
+                        continue
+                    opts = widget[event.event_date.month, event.event_date.day]
+                    if not all(opts.get(k) and opts[k][0] for k in ('male', 'female')):
+                        continue
+                    event.seats_left_male = 0 if opts['male'][1] else None
+                    event.seats_left_female = 0 if opts['female'][1] else None
+                    event.is_closed = bool(opts['male'][1] and opts['female'][1])
+                    events.append(event)
+                    self.logger.info('로꼬 수원 예약 달력 대조 일치: %s', event.event_date)
+        return widget, events
 
     def _read_product_with_empty_retry(
         self, page, idx: str, product_url: str
@@ -315,7 +341,7 @@ class LovecommunityLoco(BaseScraper):
 
         return idxs
 
-    def _parse_product_page(self, soup: BeautifulSoup, idx: str, widget: Optional[dict] = None) -> list[EventModel]:
+    def _parse_product_page(self, soup: BeautifulSoup, idx: str, widget: Optional[dict] = None, *, only_times=None) -> list[EventModel]:
         """
         상세 페이지 파싱.
         본문 텍스트에서 날짜별 파티 현황(참가자 목록)을 추출합니다.
@@ -444,6 +470,8 @@ class LovecommunityLoco(BaseScraper):
             r'[❤️🙆‍♂️🙆‍♀️\s]*$'
         )
 
+        if only_times is not None:
+            text = '\n'.join(f'{dt.month}월 {dt.day}일 {dt:%H:%M}' for dt in sorted(only_times))
         lines = text.split('\n')
         seen_dates: set[str] = set()
 

@@ -46,7 +46,7 @@ def agreed_schedule(texts, now):
 
 
 
-def read_roster_schedules(soup, now, logger, expected_dates=()):
+def read_roster_schedules(soup, now, logger, expected_dates=(), *, observed=None):
     if not shutil.which('tesseract'):
         logger.warning('로꼬 명단 OCR 미설치 — 시각 추정 없이 본문만 사용')
         return set()
@@ -133,5 +133,7 @@ def read_roster_schedules(soup, now, logger, expected_dates=()):
         except Exception as error:
             logger.warning('로꼬 명단 OCR 실패: %s', type(error).__name__)
     # 명단과 달력의 같은 지점·날짜 시각이 충돌해도 한쪽을 임의 선택하지 않는다.
+    if observed is not None:
+        observed.update(result)
     return {pair for pair in result if len({dt for venue, dt in result
             if venue == pair[0] and dt.date() == pair[1].date()}) == 1}
