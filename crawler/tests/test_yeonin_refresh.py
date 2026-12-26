@@ -85,3 +85,39 @@ def test_only_unconfirmed_public_sessions_are_listed(capsys):
             dict(id=3,source_url='https://example.com/'+prefix)]
     _report_modparty_pending(rows,{1},pattern=YEONIN_SESSION,marker='YEONIN_PENDING_V1=')
     assert capsys.readouterr().out.strip()=='YEONIN_PENDING_V1=52:202612261800'
+
+
+def test_mac_only_checks_unconfirmed_right_vendor_and_date(monkeypatch):
+    from mac_modparty import targets, pending, reconcile_yeonin
+    from refresh_soldout import YEONIN_SESSION
+    from utils.date_filter import KST
+    from datetime import timedelta
+    dt=(datetime.now(KST)+timedelta(days=2)).replace(second=0,microsecond=0)
+    suffix=dt.strftime('%Y%m%d%H%M')
+    prefix='https://yeonin.co.kr/shop_view?idx=52'
+    url=prefix+'#evt='+suffix
+    row=dict(id='ok',event_type='dating',company_id='yeonin',updated_at='before',verified=False,
+             is_active=True,event_date=dt.isoformat(),source_url=url,price_male=48000,
+             price_female=28000,is_closed=False,seats_left_male=None,seats_left_female=None,
+             price_detail=dict(male=dict(regular=48000),female=dict(regular=28000)))
+    tokens=pending('YEONIN_PENDING_V1=52:'+suffix, 'YEONIN_PENDING_V1=')
+    for change in [dict(verified=True),dict(is_active=False),dict(event_date=(dt+timedelta(minutes=1)).isoformat()),
+                   dict(source_url=url.replace('yeonin','other'))]:
+        assert targets([dict(row, **change)],tokens,YEONIN_SESSION)=={}
+    selected=targets([row],tokens,YEONIN_SESSION)
+    sb=MagicMock()
+    key=(dt.month,dt.day,dt.hour,dt.minute)
+    gd=dict(male=(48000,False),female=(28000,False))
+    for widgets in [{},{prefix:{key:dict(male=gd['male'])}},{prefix+'1':{key:gd}}]:
+        assert reconcile_yeonin(sb,selected,widgets,True)['unresolved']==[url]
+    assert reconcile_yeonin(sb,selected,{prefix:{key:gd}},True)['matched']==1
+    assert not sb.table.called
+    gd['male']=(48000,True)
+    query=sb.table.return_value.update.return_value
+    query.eq.return_value=query
+    query.execute.return_value.data=[dict(row,seats_left_male=0,price_detail=dict(
+        male=dict(regular=48000,regular_soldout=True),female=dict(regular=28000)))]
+    assert reconcile_yeonin(sb,selected,{prefix:{key:gd}},True)['changed']==1
+    assert set(sb.table.return_value.update.call_args.args[0])=={'price_detail','seats_left_male'}
+    query.eq.assert_any_call('verified',False)
+    query.eq.assert_any_call('updated_at','before')
