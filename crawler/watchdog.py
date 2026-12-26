@@ -608,6 +608,8 @@ def _crawl_source_note(log: dict) -> str:
     """메일에는 알려진 오류에서 추출한 값만 표시한다. 원문 URL·예외는 전송하지 않는다."""
     error = log.get('error_message') or ''
     if log.get('status') == 'failed':
+        if error.startswith(('수집 0건 — 원본 페이지 시간 초과', 'Page.goto: Timeout ')):
+            return '최근 수집 중 원본 페이지 응답 시간 초과'
         if error.startswith('Apify HTTP 402 Payment Required'):
             return '게시물 수집 요청 거부(Apify HTTP 402) — 사용량·결제 한도 확인 필요'
         match = re.match(r"Client error '403 Forbidden' for url 'https://rotationmeeting\.com/(schedule|sitemap\.xml)'", error)
@@ -691,7 +693,7 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             detail = f'최근 확인된 {int(elapsed // 3600)}시간 동안 성공 기록 없음'
         name = comps.get(cid, cid)
 
-        def failed_message(elapsed):
+        def legacy_failure_key_text(elapsed):
             return (f'{name}: 크롤이 계속 실패 중 — {elapsed}. '
                     '그동안 이 업체 일정은 갱신되지 않고 그대로 노출됩니다(사이트 변경·로그인 만료 의심)')
 
@@ -702,8 +704,9 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             message = prefix + detail.replace('마지막 성공', '마지막 전체 수집 성공')
             fingerprint_msg = prefix + stable_detail.replace('마지막 성공', '마지막 전체 수집 성공')
         else:
-            message = failed_message(detail)
-            fingerprint_msg = failed_message(stable_detail)
+            # 최근 실패 전에도 부분 수집과 마감 갱신은 가능하다. 전체 미갱신 기간으로 단정하지 않는다.
+            message = f'{name}: 최근 수집 실패 — {detail.replace("마지막 성공", "마지막 전체 수집 성공")}'
+            fingerprint_msg = legacy_failure_key_text(stable_detail)
         # 공개 상세 보완은 같은 값이면 쓰지 않는다. 전체 수집 경보와 중복 억제는 유지한다.
         supplement = re.fullmatch(
             r'너만길 공식 공개 상세 보완 (\d+)건, 기존 미확인 (\d+)건\. 전체 목록 미확인',
@@ -715,7 +718,7 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
                        f'전체 목록 미확인. {detail.replace("마지막 성공", "마지막 전체 수집 성공")}')
         elif note := _crawl_source_note(lg):
             if lg.get('status') == 'failed':
-                message = f'{comps.get(cid, cid)}: {note}. {detail}'
+                message = f'{name}: {note}. {detail.replace("마지막 성공", "마지막 전체 수집 성공")}'
             else:
                 message = f'{message}. {note}'
         issues.append({
@@ -723,7 +726,7 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
             'action': 'owner',
             'company': comps.get(cid, cid),
             'last_success_at': ok['executed_at'] if ok else None,
-            'failed_key': _fingerprint(dict(company=name, msg=failed_message(stable_detail)))
+            'failed_key': _fingerprint(dict(company=name, msg=legacy_failure_key_text(stable_detail)))
                           if lg.get('status') == 'partial' else None,
             'persisted_days': persisted,
             'msg': message,

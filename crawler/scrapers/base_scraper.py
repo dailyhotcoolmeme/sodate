@@ -580,7 +580,11 @@ class BaseScraper(ABC):
             error_msg = None
             if not events and self._has_upcoming_events():
                 status = 'failed'
-                error_msg = '수집 0건 — 기존 일정이 있는데 아무것도 못 가져옴(사이트 지연·파싱 깨짐 의심)'
+                reason = getattr(self, 'partial_reason', '') or ''
+                if reason.startswith(('Loco 원본 조회 중단: TimeoutError', '모드파티 로그인 페이지 시간 초과')):
+                    error_msg = '수집 0건 — 원본 페이지 시간 초과, 기존 일정 보존'
+                else:
+                    error_msg = '수집 0건 — 기존 일정이 있는데 아무것도 못 가져옴(사이트 지연·파싱 깨짐 의심)'
                 self.logger.error(f"[{self.company_slug}] {error_msg}")
             elif not events and getattr(self, 'empty_source_confirmed', False):
                 # 원본 조회 성공 + 알려진 비일정 버튼만 존재 + DB 미래 일정 없음.

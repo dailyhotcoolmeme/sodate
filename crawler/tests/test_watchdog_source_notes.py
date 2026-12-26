@@ -18,6 +18,8 @@ def check(status, reason, found=1, updated=1):
 
 
 @pytest.mark.parametrize('status,reason,expected', [
+    ('failed', '수집 0건 — 원본 페이지 시간 초과, 기존 일정 보존', '응답 시간 초과'),
+    ('failed', 'Page.goto: Timeout 30000ms exceeded. secret', '응답 시간 초과'),
     ('failed', 'Apify HTTP 402 Payment Required — 사용량/결제 한도 확인 필요', 'Apify HTTP 402'),
     ('failed', "Client error '403 Forbidden' for url 'https://rotationmeeting.com/schedule'\nsecret",
      '일정 목록 요청 거부(HTTP 403)'),
@@ -30,7 +32,11 @@ def test_source_note_keeps_urgent_status_and_original_repeat_key(status, reason,
     assert issue['kind'] == watchdog.URGENT_KIND and issue['action'] == 'owner'
     assert expected in issue['msg'] and 'secret' not in issue['msg'] and '로그인 만료' not in issue['msg']
     original = check(status, 'other secret')
-    original.pop('fingerprint_msg', None)
+    if status == 'failed':
+        original = dict(company='업체', msg='업체: 크롤이 계속 실패 중 — 마지막 성공이 4일 0시간 전. '
+                        '그동안 이 업체 일정은 갱신되지 않고 그대로 노출됩니다(사이트 변경·로그인 만료 의심)')
+    else:
+        original.pop('fingerprint_msg', None)
     assert watchdog._fingerprint(issue) == watchdog._fingerprint(original)
     assert 'secret' not in original['msg']
 
@@ -93,3 +99,9 @@ def test_rotation_public_counts_confirmations_separately_and_preserves_alert(cha
     assert issue['kind'] == watchdog.URGENT_KIND
     assert watchdog._fingerprint(issue) == watchdog._fingerprint(check('partial', '', 46, changed))
     assert '46건 확인' not in check('partial', reason, 45, changed)['msg']
+
+
+def test_failed_crawl_does_not_claim_no_partial_updates():
+    message = check('failed', 'secret', found=0, updated=0)['msg']
+    assert '최근 수집 실패' in message and '마지막 전체 수집 성공' in message
+    assert '갱신되지 않고' not in message and 'secret' not in message
