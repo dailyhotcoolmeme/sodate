@@ -32,7 +32,7 @@ from scrapers.otr_lounge import OtrLoungeScraper
 from scrapers.unibridge_social import UnibridgeSocialScraper
 from scrapers.trevari import TrevariScraper
 from scrapers.donghaeng import DonghaengScraper
-from scrapers.yeonsoop import YeonsoopScraper
+from scrapers.yeonsoop_form import YeonsoopFormScraper
 from scrapers.new_vendors import NEW_VENDOR_BY_SLUG
 from utils.logger import get_logger
 
@@ -58,7 +58,7 @@ SCRAPERS = [
     DonghaengScraper,
     # 연숲(2026-09-01, 제휴 문의로 합류) — 웹사이트가 없어 인스타 캡션을 파싱한다.
     # 소개팅·소셜링을 둘 다 열어서 게시물마다 event_type 을 갈라 넣는다.
-    YeonsoopScraper,
+    YeonsoopFormScraper,
     *NEW_VENDOR_BY_SLUG.values(),
 ]
 

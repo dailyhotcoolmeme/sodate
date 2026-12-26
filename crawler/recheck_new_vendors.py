@@ -14,9 +14,13 @@ def main(vendors=''):
     companies = get_supabase().table('companies').select('slug,crawl_enabled').execute().data
     enabled = {c['slug'] for c in companies if c['crawl_enabled']}
     selected = {x.strip() for x in vendors.split(',') if x.strip()}
-    if vendors and (not selected or not selected <= enabled.intersection(NEW_VENDOR_BY_SLUG)):
+    available = NEW_VENDOR_BY_SLUG
+    if 'yeonsoop' in selected:
+        from scrapers.yeonsoop_form import YeonsoopFormScraper
+        available = {**available, 'yeonsoop': YeonsoopFormScraper}
+    if vendors and (not selected or not selected <= enabled.intersection(available)):
         raise ValueError('등록 및 활성화된 공식 수집 업체만 지정할 수 있습니다')
-    for slug, scraper_class in NEW_VENDOR_BY_SLUG.items():
+    for slug, scraper_class in available.items():
         if selected and slug not in selected:
             continue
         if slug not in enabled:
