@@ -22,6 +22,14 @@ class Query:
         self.filters[field] = value
         return self
 
+    def order(self, key):
+        assert key == 'id'
+        return self
+
+    def range(self, start, end):
+        self.bounds = slice(start, end + 1)
+        return self
+
     def update(self, patch, **kwargs):
         self.patch = patch
         return self
@@ -36,7 +44,7 @@ class Query:
                 row.update(self.patch)
             return SimpleNamespace(data=[])
         assert self.filters.get('verified') is False
-        return SimpleNamespace(data=[{k: r.get(k) for k in self.fields} for r in rows])
+        return SimpleNamespace(data=[{k: r.get(k) for k in self.fields} for r in rows[getattr(self, 'bounds', slice(None))]])
 
 
 class DB:
@@ -122,3 +130,54 @@ def test_all_event_query_chains_have_verified_guard():
                 assert "eq('verified', False)" in chain
     assert len(writes) == 7
     assert len(reads) == 4
+
+
+def test_munto_refresh_reads_beyond_first_page_without_closing_absent(monkeypatch):
+    from scrapers.munto import MuntoScraper
+    rows = [row(i) for i in range(1002)]
+    db = DB(rows)
+    monkeypatch.setattr(MuntoScraper, '__init__', lambda self: None)
+    events = [SimpleNamespace(source_url=r['source_url']) for r in rows[1:]]
+    events[-1].is_closed = True
+    monkeypatch.setattr(MuntoScraper, 'scrape', lambda self: events)
+    assert _refresh_via_scraper(db, 'company', MuntoScraper) == 1
+    assert db.writes == [('1001', {'is_closed': True})]
+    assert not rows[0]['is_closed']
+
+
+def test_slow_platforms_do_not_block_other_vendors(monkeypatch):
+    from threading import Barrier
+    platforms = dict(frip=1, munto=2, modparty=3, disabled=4, skipped=5)
+    barrier = Barrier(3, timeout=3)
+    calls = []
+
+    def record(client, cid, sc):
+        calls.append((client, cid, sc))
+        barrier.wait()
+        return 0
+
+    monkeypatch.setattr(refresh_soldout, '_nonimweb_scrapers', lambda: platforms.copy())
+    monkeypatch.setattr(refresh_soldout, 'get_supabase', object)
+    monkeypatch.setattr(refresh_soldout, '_refresh_via_scraper', record)
+    refresh_soldout._refresh_nonimweb(object(), dict(frip=1, munto=2, modparty=3, skipped=5),
+                                      ['frip', 'munto', 'modparty', 'disabled'])
+    assert sorted((cid, sc) for _, cid, sc in calls) == [(1, 1), (2, 2), (3, 3)]
+    assert len({client for client, _, _ in calls}) == 3
+
+
+def test_short_window_preserves_lightweight_paths_and_propagates_errors(monkeypatch):
+    import pytest
+    calls = []
+    monkeypatch.setattr(refresh_soldout, '_nonimweb_scrapers', lambda: {'frip': 1, 'munto': 2})
+    monkeypatch.setattr(refresh_soldout, 'get_supabase', object)
+
+    def frip(client, cid, days):
+        calls.append(('frip', cid, days))
+        raise RuntimeError('frip unavailable')
+
+    monkeypatch.setattr(refresh_soldout, '_refresh_frip_soon', frip)
+    monkeypatch.setattr(refresh_soldout, '_refresh_munto_soon',
+                        lambda client, cid, days: calls.append(('munto', cid, days)))
+    with pytest.raises(RuntimeError, match='frip unavailable'):
+        refresh_soldout._refresh_nonimweb(object(), {'frip': 1, 'munto': 2}, days=2)
+    assert sorted(calls) == [('frip', 1, 2), ('munto', 2, 2)]

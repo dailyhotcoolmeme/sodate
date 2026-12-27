@@ -534,6 +534,8 @@ def _munto_resolve_ages(name: str, introduce: str, cur_year: int) -> tuple:
 
 
 class MuntoScraper(BaseScraper):
+    # 목록에서 누락돼도 상세가 열릴 수 있다. 마감 판정은 상세 확인 경로에 맡긴다.
+    PRESERVE_UNMATCHED_REFRESH = True
     # munto API에서 단일가격(남녀 동일)·정원-인원 좌석을 뽑음 → DB 기록
     WRITES_PRICE = True
     WRITES_SEATS = True

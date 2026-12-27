@@ -9,6 +9,7 @@
 """
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 import httpx
 import time
 from datetime import datetime, timezone, timedelta
@@ -168,9 +169,17 @@ def _refresh_via_scraper(sb, cid, ScraperClass) -> int:
     # DB 이벤트 인덱스: 전체 URL(정확·우선) / #evt 시각(폴백, 상품ID 없어 여러 상품이
     # 같은 날짜시간에 세션을 두면 충돌 — 충돌나면 모호하므로 evt단독매칭에서 제외해
     # 엉뚱한 상품 행에 업데이트가 새는 것을 막는다(프립처럼 상품이 많으면 흔함).
-    dbevs = sb.table('events').select(
-        'id,source_url,seats_left_male,seats_left_female,is_closed,price_male,price_female,price_detail'
-    ).eq('company_id', cid).eq('is_active', True).eq('verified', False).execute().data
+    # 문토는 1,000행을 넘는다. 정렬을 고정하고 변경 작업 전에 전부 읽는다.
+    dbevs = []
+    while True:
+        start = len(dbevs)
+        page = (sb.table('events').select(
+            'id,source_url,seats_left_male,seats_left_female,is_closed,price_male,price_female,price_detail'
+        ).eq('company_id', cid).eq('is_active', True).eq('verified', False)
+            .order('id').range(start, start + 999).execute().data)
+        dbevs.extend(page)
+        if len(page) < 1000:
+            break
     # 바뀐 필드만 쓰려고 현재값을 같이 읽는다(쿼리 수는 그대로). docs/disk-io-fix-design.md
     cur_by_id = {e['id']: e for e in dbevs}
     by_evt, by_url = {}, {}
@@ -247,6 +256,7 @@ def _refresh_via_scraper(sb, cid, ScraperClass) -> int:
     unmatched = [e for e in dbevs if e['id'] not in matched_ids and not e.get('is_closed')]
     if unmatched:
         if (getattr(scraper, 'collection_complete', True)
+                and not getattr(scraper, 'PRESERVE_UNMATCHED_REFRESH', False)
                 and dbevs and len(matched_ids) >= len(dbevs) * 0.5):
             for e in unmatched:
                 try:
@@ -475,20 +485,29 @@ def _refresh_nonimweb(sb, comps, slugs=None, days=None) -> None:
     imweb 경량 갱신과 분리한 이유). 다만 프립은 상품별 조회가 가능해 days 가 오면
     임박분만 도는 경량 경로를 쓴다 — 여기가 전체 시간의 대부분이었다.
     """
-    for slug, Sc in _nonimweb_scrapers().items():
-        if slugs and slug not in slugs:
-            continue
-        cid = comps.get(slug)
-        if not cid:
-            continue
+    # 문토(약 20분)와 프립(약 9분)을 순서대로 기다리면 다른 업체가
+    # 시작하기 전에 작업이 종료된다. 업체 내부 요청 간격은 유지한다.
+    targets = {slug: sc for slug, sc in _nonimweb_scrapers().items()
+               if comps.get(slug) and (not slugs or slug in slugs)}
+
+    def run_one(client, slug, sc):
+        cid = comps[slug]
+        print(f'[{slug}] 마감 갱신 시작', flush=True)
         if days and slug == 'frip':
-            _refresh_frip_soon(sb, cid, days)
-            continue
+            return _refresh_frip_soon(client, cid, days)
         if days and slug == 'munto':
-            _refresh_munto_soon(sb, cid, days)
-            continue
-        n = _refresh_via_scraper(sb, cid, Sc)
-        print(f'[{slug}] 갱신 {n}건 (스크래퍼 재사용)')
+            return _refresh_munto_soon(client, cid, days)
+        n = _refresh_via_scraper(client, cid, sc)
+        print(f'[{slug}] 갱신 {n}건 (스크래퍼 재사용)', flush=True)
+
+    # 독립 클라이언트를 사용하고 브라우저 기반 수집은 기존 스레드에 둔다.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tasks = [pool.submit(run_one, get_supabase(), slug, targets.pop(slug))
+                 for slug in ('frip', 'munto') if slug in targets]
+        for slug, sc in targets.items():
+            run_one(sb, slug, sc)
+        for task in tasks:
+            task.result()
 
 
 def refresh(slugs=None, days=None, part='all'):

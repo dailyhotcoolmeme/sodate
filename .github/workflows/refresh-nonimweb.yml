@@ -35,7 +35,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    # 문토 전체 회차 조회는 약 20분 소요. 다른 업체와 병렬로 실행한다.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
