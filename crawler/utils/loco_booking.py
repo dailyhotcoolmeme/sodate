@@ -22,6 +22,31 @@ def slot(day, text):
     return datetime(day.year, day.month, day.day, hh % 12 + (12 if periods[0] == '오후' else 0), mm)
 
 
+def show_month(tab, now, target):
+    """초기 달력은 예약 가능한 첫 달로 자동 이동할 수 있다. 그때 한 달 더 넘기지 않는다."""
+    current = f'{now.year}. {now.month}'
+    wanted = f'{target.year}. {target.month}'
+
+    def months():
+        return [line.strip() for line in tab.locator('body').inner_text().splitlines()
+                if re.fullmatch(r'20[0-9]{2}\. (?:[1-9]|1[0-2])', line.strip())]
+
+    if months() == [wanted]:
+        return True
+    if target <= now.date() or current == wanted or months() != [current]:
+        return False
+    # 첫 렌더 시점에는 이번 달이 잠시 나타났다 사라진다.
+    tab.wait_for_timeout(1300)
+    visible = months()
+    if visible == [wanted]:
+        return True
+    if visible != [current]:
+        return False
+    tab.get_by_role('button', name='다음달').first.click(timeout=3000)
+    tab.wait_for_timeout(1200)
+    return months() == [wanted]
+
+
 def suwon_times(context, now, widget, skip, logger):
     candidates = []
     for n in range(32):
@@ -46,14 +71,10 @@ def suwon_times(context, now, widget, skip, logger):
         tab.get_by_role('button', name='다음달').first.wait_for(timeout=6500)
         if tab.title() != '네이버 예약 :: 로꼬 와인 소개팅' or '로테이션 소개팅 로꼬 스튜디오' not in tab.locator('body').inner_text():
             return set()
+        tab.wait_for_timeout(1200)
         for day in candidates:
-            month = f'{day.year}. {day.month}'
-            if month not in tab.locator('body').inner_text().splitlines():
-                if f'{now.year}. {now.month}' not in tab.locator('body').inner_text().splitlines():
-                    continue
-                tab.get_by_role('button', name='다음달').first.click(timeout=3000)
-                tab.get_by_text(month, exact=True).first.wait_for(timeout=4000)
-                tab.wait_for_timeout(1000)  # 이전 달의 날짜 셀이 화면에서 사라질 때까지 대기
+            if not show_month(tab, now, day):
+                continue
             button = tab.get_by_text(str(day.day), exact=True)
             if button.count() != 1 or not button.is_visible():
                 continue

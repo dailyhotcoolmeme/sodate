@@ -58,3 +58,19 @@ def test_cross_check_only_suwon_and_keep_gender_status(region, idx):
     else:
         check.assert_not_called()
         assert not events
+
+
+def test_booking_auto_moves_to_first_available_month_without_double_advance():
+    from utils.loco_booking import show_month
+
+    for observations, clicks, expected in [
+        (['2027. 1'], 0, True),
+        (['2026. 12', '2026. 12', '2027. 1'], 0, True),
+        (['2026. 12'] * 3 + ['2027. 1'], 1, True),
+        (['2026. 12'] * 3 + ['2027. 2'], 1, False),
+        (['2026. 12\n2027. 1'] * 2, 0, False),
+    ]:
+        tab = MagicMock()
+        tab.locator.return_value.inner_text.side_effect = observations
+        assert show_month(tab, NOW, FRIDAY.date()) is expected
+        assert tab.get_by_role.return_value.first.click.call_count == clicks
