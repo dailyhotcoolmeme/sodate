@@ -47,11 +47,13 @@ def pending(log, marker='MODPARTY_PENDING_V1='):
 
 def latest(workflow):
     runs = json.loads(gh('run', 'list', '--branch', 'main', '--workflow', workflow,
-                         '--status', 'completed', '--limit', '1',
+                         '--status', 'completed', '--limit', '5' if workflow == WORKFLOW else '1',
                          '--json', 'databaseId,createdAt,conclusion,event,headBranch'))
-    if not runs:
+    # gh는 생성 순으로 돌려준다. 전체 갱신 중 대기하다 취소된 짧은 작업이
+    # 나중에 끝난 실제 갱신을 가리지 않도록 취소된 항목만 건너뛴다.
+    run = next((r for r in runs if r['conclusion'] != 'cancelled'), None)
+    if run is None:
         return None
-    run = runs[0]
     if run['event'] not in ('schedule', 'workflow_dispatch'):
         return None
     if run['conclusion'] not in ('success', 'failure'):

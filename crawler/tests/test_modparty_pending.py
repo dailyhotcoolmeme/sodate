@@ -110,3 +110,20 @@ def test_macos_relaunch_processes_one_run_once(tmp_path, monkeypatch):
     worker.main()
     mock.assert_called_once_with({'248:202612261910'},True)
     assert log.call_count==2
+
+
+def test_cancelled_queue_entry_does_not_hide_full_refresh(monkeypatch):
+    import json
+    from datetime import datetime, timezone, timedelta
+    import mac_modparty as worker
+    now = datetime.now(timezone.utc)
+    prior = dict(databaseId=101, event='workflow_dispatch', headBranch='main',
+                 createdAt=(now - timedelta(minutes=35)).isoformat(), conclusion='success')
+    cancelled = dict(prior, databaseId=102, conclusion='cancelled')
+    runs = [cancelled, prior]
+    monkeypatch.setattr(worker, 'gh', lambda *args: json.dumps(runs))
+    assert worker.latest(worker.WORKFLOW) == '101'
+    prior['createdAt'] = (now - timedelta(minutes=56)).isoformat()
+    assert worker.latest(worker.WORKFLOW) is None
+    runs.pop()
+    assert worker.latest(worker.WORKFLOW) is None
