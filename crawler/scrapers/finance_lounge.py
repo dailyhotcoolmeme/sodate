@@ -76,7 +76,7 @@ def _session_date(row):
 
 
 def _ages(description, year):
-    groups = re.findall(r'([남여])자\((\d{2})-(\d{2})(?:년생)?\)', description)
+    groups = re.findall(r'([남여])자\((\d{2})[-~](\d{2})(?:년생)?\)', description)
     if sorted(g for g, _, _ in groups) != ['남', '여']:
         raise ValueError('성별 출생연도 미확인')
     ages = {g: (year - _year_for(int(b)), year - _year_for(int(a))) for g, a, b in groups}

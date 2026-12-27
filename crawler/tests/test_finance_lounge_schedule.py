@@ -106,3 +106,19 @@ def test_cache_and_duplicate_ids_rejected():
                 sessions=rows, source=source, checkedAt='2020-01-01T00:00:00Z')
             with pytest.raises(ValueError):
                 _sessions(CALENDAR)
+
+
+def test_premium_session_with_tilde_ranges_requires_both_sources_and_genders():
+    row = dict(_fixture(), id=75, dateKey='2027-01-02', schedule='1.2.(토) 14:00',
+               location='삼성역 인근', title='Finance Lounge 1.2 특별회차(프리미엄)',
+               description='✔️ 남자(92~99년생)\n✔️ 여자(94~01년생)')
+    events, pending = _collect([row], [row])
+    event, = events
+    assert not pending and event.event_date == datetime(2027, 1, 2, 14)
+    assert (event.age_male, event.age_female) == ('27~34', '25~32')
+    assert event.price_male is event.price_female is None
+    for invalid in ['남자(92~99년생)', '남자(99~92년생) 여자(94~01년생)',
+                    '남자(92~99년생) 여자(94~01년생) 여자(95~00년생)']:
+        bad = dict(row, description=invalid)
+        assert not _collect([bad], [bad])[0]
+        assert not _collect([row], [bad])[0]

@@ -160,8 +160,9 @@ class OtrLoungeScraper(BaseScraper):
         match = re.search(r"\bSCRIPT_URL\s*:\s*['\"](https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec)['\"]", page.text)
         if not match:
             raise ValueError('실제 모집회차 API 설정 없음 — 예시 DEMO는 사용하지 않음')
+        # 공식 모집 목록은 25초를 두 번 연속 초과했다. 연결 제한은 유지하고 본문만 더 기다린다.
         response = self._application_get(match.group(1), params={'action': 'cohorts'},
-                                         timeout=25, follow_redirects=True)
+                                         timeout=httpx.Timeout(25, read=55), follow_redirects=True)
         response.raise_for_status()
         data = response.json()
         if data.get('ok') is not True or not isinstance(data.get('cohorts'), list):

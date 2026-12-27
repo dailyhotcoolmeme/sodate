@@ -148,6 +148,8 @@ def test_read_timeout_retries_only_the_failed_public_get(stage):
         clock.now.return_value = datetime(2026, 12, 9, 9, tzinfo=KST)
         assert len(s._fetch_application_events()) == 6
     assert get.call_count == 3
+    timeout = get.call_args_list[-1].kwargs["timeout"]
+    assert timeout.connect == 25 and timeout.read == 55
     assert get.call_args_list[index] == get.call_args_list[index+1]
 
 
