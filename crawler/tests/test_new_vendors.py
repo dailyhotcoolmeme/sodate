@@ -279,3 +279,19 @@ def test_rotationmeeting_no_false_closure_or_reopening_from_ambiguous_status():
     for state in ('', '남성 마감', '대기 확인 필요'):
         with pytest.raises(ValueError, match='참여 상태'):
             obj.parse_detail(html.replace('모집중', state), url)
+
+
+def test_woollim_requires_complete_past_application_list_for_empty_source():
+    obj = scraper(WoollimScraper)
+    obj._reset = lambda: None
+    old = '<a href="/party/77/">2026년 12월 11일 (금) 20:00</a>'
+    listing = '<section id="apply"><h2>파티 신청</h2>' + old + '{}</section>'
+    obj._get = lambda _: listing.format('')
+    assert not obj.scrape() and obj.empty_source_confirmed
+    obj._get = lambda _: listing.format('<a href="/party/78/">미정</a>')
+    assert not obj.scrape() and not obj.empty_source_confirmed and obj.partial_reason
+    obj.partial_reason = None
+    obj._get = lambda _: listing.format('<a href="/future/">추가 신청</a>')
+    assert not obj.scrape() and not obj.empty_source_confirmed
+    obj._get = lambda _: listing.format('<a href="/party/78/">2027년 1월 31일 15:00</a>')
+    assert not obj.scrape() and not obj.empty_source_confirmed

@@ -117,20 +117,34 @@ class WoollimScraper(PublicSchedulesScraper):
 
     def scrape(self):
         self._reset()
+        self.empty_source_confirmed = False
         soup = _soup(self._get(self.BASE))
         # 목록에 명시된 실제 연월일로 지난 상품을 제외한다(내년으로 넘기지 않는다).
         urls = set()
-        for link in soup.select('a[href]'):
+        links = soup.select('a[href*="/party/"]')
+        listed = []
+        for link in links:
             if not re.fullmatch(r'/party/\d+/', link['href']):
+                self._partial('어울림 신청 링크 형식 미확인')
                 continue
             date = re.search(r'(\d{4})년\s*(\d+)월\s*(\d+)일.*?(\d{2}):(\d{2})', _text(link))
             if not date:
                 self._partial('어울림 목록의 일시 형식 미확인')
                 continue
-            if self._upcoming(datetime(*map(int, date.groups()), tzinfo=KST)):
+            start = datetime(*map(int, date.groups()), tzinfo=KST)
+            listed.append(start)
+            if self._upcoming(start):
                 urls.add(urljoin(self.BASE, link['href']))
-        if not soup.select('a[href*="/party/"]'):
+        if not links:
             raise ValueError('어울림 공식 목록 없음')
+        # 실제 신청 목록 전체가 과거 회차일 때만 모집 공백으로 구분한다.
+        # 미래 일정이 DB에 남아 있으면 BaseScraper가 여전히 실패로 처리한다.
+        heading = soup.select_one('#apply h2')
+        self.empty_source_confirmed = bool(
+            heading and _text(heading) == '파티 신청' and not self.partial_reason
+            and len(listed) == len(links) == len(soup.select('#apply a[href]'))
+            and not soup.select_one('a[rel="next"]') and max(listed) < self.now
+        )
         events = []
         for url, html in self._details(sorted(urls)):
             try:
