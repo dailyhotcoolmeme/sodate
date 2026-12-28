@@ -474,7 +474,6 @@ class ModpartyScraper(BaseScraper):
         if not time_text:
             return None
         wd = self._WD[dt.weekday()]
-        fallback = None
         for seg in re.split(r'/', time_text):
             m = self._TIME_SEG.search(seg)
             if not m:
@@ -482,14 +481,13 @@ class ModpartyScraper(BaseScraper):
             hh, mm = int(m.group(2)), int(m.group(3))
             if not (0 <= hh <= 23 and 0 <= mm <= 59):
                 continue
-            if fallback is None:
-                fallback = (hh, mm)
             days = m.group(1)
             if days is None:          # 요일 표기 없음 → 전체 적용
                 return (hh, mm)
             if wd in days:            # 이 날짜 요일 매칭
                 return (hh, mm)
-        return fallback
+        # 특정 요일만 공지된 경우 다른 요일의 시간을 빌려 쓰지 않는다.
+        return None
 
     def _future_booking_prods(self) -> set[str]:
         """booking_counts 에서 한 달 내 일정이 하나라도 있는 상품 idx 집합"""

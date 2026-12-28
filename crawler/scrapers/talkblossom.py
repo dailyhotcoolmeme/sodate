@@ -1,5 +1,6 @@
 """토크블라썸 (talkblossom.co.kr) 스크래퍼 — Cafe24 기반"""
 import re
+from collections import Counter
 import json
 import time
 from datetime import datetime
@@ -13,7 +14,7 @@ from playwright.sync_api import sync_playwright
 from .base_scraper import BaseScraper
 from models.event import EventModel
 from utils.security import sanitize_text, sanitize_url, build_description
-from utils.date_filter import is_within_one_month
+from utils.date_filter import KST, is_within_one_month
 from utils.region import resolve_region
 
 
@@ -21,6 +22,21 @@ def _dedup_key(ev) -> str:
     """날짜+시간+나이+가격 조합 — 가격까지 같아야 진짜 중복(2026-07-25, 프립 사고 예방)."""
     return (f"{ev.event_date.strftime('%Y%m%d%H%M')}|{ev.age_group_label}"
             f"|{ev.price_male}|{ev.price_female}")
+
+
+def _option_date(label: str, clock: str, now: datetime) -> Optional[datetime]:
+    """후기 연도와 무관하게 한국 달력상 월·일·요일이 일치하는 옵션만 사용한다."""
+    m = re.fullmatch(r'(?:\[[^\]]+\]\s*)?(?:(\d{4})년\s*)?(\d{1,2})월\s*(\d{1,2})일\s*([월화수목금토일])', label)
+    t = re.fullmatch(r'(\d{1,2}):(\d{2})', clock)
+    if not m or not t:
+        return None
+    month = int(m[2])
+    year = int(m[1]) if m[1] else now.year + int(now.month == 12 and month == 1)
+    try:
+        date = datetime(year, month, int(m[3]), int(t[1]), int(t[2]), tzinfo=KST)
+    except ValueError:
+        return None
+    return date if date >= now and '월화수목금토일'[date.weekday()] == m[4] else None
 
 
 class TalkblossomScraper(BaseScraper):
@@ -34,24 +50,22 @@ class TalkblossomScraper(BaseScraper):
     # 상품페이지에서 가격을 직접 뽑음 → DB 기록.
     # (2026-07-25 발견: 플래그 없어 base_scraper가 매번 벗겨내 admin '해야할것'행)
     WRITES_PRICE = True
-    # 매 크롤마다 전체 일정을 전수 확인(크롤↔DB 100% 일치 검증, 2026-07-28) →
-    # 업체가 시간·회차를 바꿨을 때 옛 회차가 유령으로 남지 않게 정리한다.
-    DELETE_STALE = True
+    # 옵션 일부가 빠지거나 가격이 불명확해도 기존 회차를 삭제·마감하지 않는다.
+    DELETE_STALE = False
+    PRESERVE_UNMATCHED_REFRESH = True
+    PRESERVE_MISSING_PRICES = True
+    cleanup_skip_reason = 'Cafe24 옵션 누락만으로 기존 일정을 정리하지 않음'
     SCHEDULE_URL = (
         'https://talkblossom.co.kr/category/'
         '%EB%A1%9C%ED%85%8C%EC%9D%B4%EC%85%98-%EC%86%8C%EA%B0%9C%ED%8C%85/42/'
     )
 
     REGION_KEYWORDS = ['강남', '홍대', '수원', '대전', '대구', '부산', '인천', '신촌', '잠실', '건대', '성수']
-    # Cafe24 날짜 패턴: 2025.03.15 / 2025-03-15 / 3월 15일
-    DATE_PATTERN_FULL = re.compile(r'(\d{4})[.\-](\d{1,2})[.\-](\d{1,2})')
-    DATE_PATTERN_SHORT = re.compile(r'(\d{1,2})[월](\d{1,2})[일]')
-    PRICE_PATTERN = re.compile(r'([\d,]+)원')
-
     def __init__(self):
         super().__init__('talkblossom')
 
     def scrape(self) -> list[EventModel]:
+        self.partial_reason = None
         events = []
         post_links = self._collect_post_links_static()
 
@@ -235,10 +249,10 @@ class TalkblossomScraper(BaseScraper):
 
             # 리뷰필수 할인 옵션(stock_price < 0) 제외 — 기본 옵션만 사용
             try:
-                sp = float(val.get('stock_price', '0') or '0')
-            except ValueError:
-                sp = 0.0
-            if sp < 0:
+                sp = float(val.get('stock_price'))
+            except (TypeError, ValueError):
+                continue
+            if sp < 0 or '리뷰필수' in schedule_raw:
                 continue
 
             # 예약대기석은 남은 자리가 아니다 — 잔여석으로 세면 마감인데 자리가 있는 것처럼 보인다.
@@ -284,7 +298,7 @@ class TalkblossomScraper(BaseScraper):
                 yr_m = re.match(r'(\d{2})-(\d{2})', age_str)
                 if yr_m:
                     y1, y2 = int(yr_m.group(1)), int(yr_m.group(2))
-                    current_year = datetime.now().year
+                    current_year = datetime.now(KST).year
                     full_y1 = (2000 + y1) if y1 <= 25 else (1900 + y1)
                     full_y2 = (2000 + y2) if y2 <= 25 else (1900 + y2)
                     age1 = current_year - full_y1
@@ -300,6 +314,16 @@ class TalkblossomScraper(BaseScraper):
             # 성별별 잔여석 (같은 일정에 여러 옵션이 있으면 최대값). None(모름)은 무시한다.
             gk = ('seats_left_male' if gender in ('남자', '남성')
                   else 'seats_left_female' if gender in ('여자', '여성') else None)
+            # 상품 기본가나 쿠폰 대신 이 성별·회차의 최종 옵션 판매가만 사용한다.
+            if gk:
+                price = val.get('option_price')
+                field = gk.replace('seats_left_', 'price_')
+                entry = schedule_map[sched_key]
+                if (type(price) is not int or price <= 0 or val.get('is_selling') != 'T'
+                        or val.get('is_display') != 'T' or entry.get(field, price) != price):
+                    entry[field] = None
+                else:
+                    entry[field] = price
             if gk and stock_number is not None:
                 cur = schedule_map[sched_key].get(gk)
                 schedule_map[sched_key][gk] = stock_number if cur is None else max(cur, stock_number)
@@ -460,7 +484,7 @@ class TalkblossomScraper(BaseScraper):
             yr_m = re.match(r'(\d{2})-(\d{2})', age_str)
             if yr_m:
                 y1, y2 = int(yr_m.group(1)), int(yr_m.group(2))
-                current_year = datetime.now().year
+                current_year = datetime.now(KST).year
                 # 두 자리 년도 → 4자리 변환 (25 이하면 2000년대, 26 이상이면 1900년대)
                 full_y1 = (2000 + y1) if y1 <= 25 else (1900 + y1)
                 full_y2 = (2000 + y2) if y2 <= 25 else (1900 + y2)
@@ -485,51 +509,28 @@ class TalkblossomScraper(BaseScraper):
         option_list: Optional[list] = None,
     ) -> list[EventModel]:
         events = []
-        lines = [l.strip() for l in content.split('\n') if l.strip()]
-
         # 본문 설명 추출 (해시태그 자동생성용 특색 키워드 확보)
         description = build_description(content, 6000)
 
-        # 연도 파싱: 2024~2027 범위의 4자리 숫자만 허용 (가격/전화번호 오인식 방지)
-        year_match = re.search(r'(202[4-9]|203\d)년?', post_title + content)
-        current_year = int(year_match.group(1)) if year_match else datetime.now().year
-
-        # option_list에서 이벤트 생성 (옵션이 있을 경우 우선)
+        now = datetime.now(KST)
         if option_list:
-            seen_dates: set[str] = set()
-            for opt in option_list:
+            dated = [(_option_date(o.get('date_str', ''), o.get('time_str', ''), now), o)
+                     for o in option_list]
+            counts = Counter(dt for dt, _ in dated)
+            for event_date, opt in dated:
                 date_str = opt.get('date_str', '')
-                time_str = opt.get('time_str', '')
                 age_group_label = opt.get('age_group_label')
                 age_range_min_opt = opt.get('age_range_min')
                 age_range_max_opt = opt.get('age_range_max')
                 theme_name = opt.get('theme', '일반')
 
-                # 날짜 파싱 (옵션에서)
-                event_date = None
-                full_text = f"{date_str} {time_str}"
-                # 예: "3월 28일 토 18:30"
-                m = re.search(r'(\d{1,2})월\s*(\d{1,2})일', full_text)
-                t = re.search(r'(\d{1,2}):(\d{2})', full_text)
-                if m:
-                    try:
-                        mo, d = int(m.group(1)), int(m.group(2))
-                        hour = int(t.group(1)) if t else 14
-                        minute = int(t.group(2)) if t else 0
-                        event_date = datetime(current_year, mo, d, hour, minute)
-                        # 이미 지난 날짜는 건너뜀 (다음 해로 밀지 않음)
-                        if event_date < datetime.now():
-                            event_date = None
-                    except ValueError:
-                        pass
-
-                if not event_date:
+                if not event_date or not is_within_one_month(event_date):
                     continue
 
                 date_key = event_date.strftime('%Y%m%d%H%M')
-                if date_key in seen_dates:
+                if counts[event_date] != 1:
+                    self.partial_reason = '동일 시각 복수 조건 — 가격·연령 확인 필요'
                     continue
-                seen_dates.add(date_key)
 
                 # 지역 (제목/스케줄엔 지역이 없음 → 본문 원문에서 장소/역명 스캔)
                 region = resolve_region(
@@ -537,17 +538,11 @@ class TalkblossomScraper(BaseScraper):
                     body=content,
                 )
 
-                # 가격: 본문 전체에서 추출
-                prices_raw = self.PRICE_PATTERN.findall(content)
-                price_male = None
-                price_female = None
-                for raw in prices_raw:
-                    val = int(raw.replace(',', ''))
-                    if val >= 10000:
-                        if price_male is None:
-                            price_male = val
-                        elif price_female is None:
-                            price_female = val
+                price_male = opt.get('price_male')
+                price_female = opt.get('price_female')
+                if price_male is None or price_female is None:
+                    self.partial_reason = '성별 옵션 가격 미확인 — 기존 일정 보존'
+                    continue
 
                 theme_list = [theme_name] if theme_name and theme_name != '일반' else ['일반']
                 if '와인' in (theme_name or ''):
@@ -597,104 +592,9 @@ class TalkblossomScraper(BaseScraper):
                         ),
                         participant_stats=participant_stats,
                     ))
-                except Exception:
+                except ValueError:
+                    self.partial_reason = '회차 필드 검증 실패'
                     continue
 
-            if events:
-                return events
-
-        # fallback: 텍스트 파싱 방식
-        for i, line in enumerate(lines):
-            event_date = self._extract_date(line, current_year)
-            if not event_date:
-                continue
-
-            if event_date < datetime.now():
-                continue
-
-            try:
-                context_lines = lines[max(0, i - 1):i + 3]
-                title_text = ' '.join(context_lines)[:100]
-                title = sanitize_text(f'[토크블라썸] {title_text}', 80)
-
-                price_text = ' '.join(lines[max(0, i - 3):i + 6])
-                prices_raw = self.PRICE_PATTERN.findall(price_text)
-                price_male = None
-                price_female = None
-                for raw in prices_raw:
-                    val = int(raw.replace(',', ''))
-                    if val >= 10000:
-                        if price_male is None:
-                            price_male = val
-                        elif price_female is None:
-                            price_female = val
-
-                # 지역 (본문 원문에서 장소/역명 스캔)
-                region = resolve_region(
-                    title=f'{title_text} {post_title}',
-                    body=content,
-                )
-
-                # 나이대 라벨: "99-86년생(25-38세)" 패턴. 괄호 안 만나이가 있으면
-                # age_male/female(admin·앱 표시용)도 같이 채움.
-                age_group_label = None
-                age_range_min_fb = None
-                age_range_max_fb = None
-                age_m = re.search(r'(\d{2}-\d{2}년생(?:\((\d{2})-(\d{2})세\))?)', title_text + content[:500])
-                if age_m:
-                    age_group_label = age_m.group(1)
-                    if age_m.group(2) and age_m.group(3):
-                        a, b = int(age_m.group(2)), int(age_m.group(3))
-                        age_range_min_fb, age_range_max_fb = min(a, b), max(a, b)
-                age_disp_fb = (
-                    f'{age_range_min_fb}~{age_range_max_fb}'
-                    if age_range_min_fb is not None and age_range_max_fb is not None else None
-                )
-
-                unique_url = f"{source_url}#evt={event_date.strftime('%Y%m%d%H%M')}"
-                events.append(EventModel(
-                    title=title,
-                    description=description,
-                    event_date=event_date,
-                    location_region=region,
-                    location_detail=None,
-                    price_male=price_male,
-                    price_female=price_female,
-                    gender_ratio=None,
-                    source_url=unique_url,
-                    thumbnail_urls=[self.DEFAULT_THUMBNAIL],
-                    theme=['일반'],
-                    seats_left_male=None,
-                    seats_left_female=None,
-                    age_group_label=age_group_label,
-                    age_range_min=age_range_min_fb,
-                    age_range_max=age_range_max_fb,
-                    age_male=age_disp_fb,
-                    age_female=age_disp_fb,
-                ))
-            except (ValueError, IndexError):
-                continue
-
+        # 후기 날짜와 쿠폰 금액을 일정으로 읽지 않는다. 시각·성별 판매가가 필수다.
         return events
-
-    def _extract_date(self, line: str, current_year: int) -> Optional[datetime]:
-        """줄에서 날짜 추출. 연도 포함 패턴 우선, 없으면 월일 패턴"""
-        m = self.DATE_PATTERN_FULL.search(line)
-        if m:
-            try:
-                y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
-                if 1 <= mo <= 12 and 1 <= d <= 31:
-                    return datetime(y, mo, d, 14, 0)
-            except ValueError:
-                pass
-
-        m = self.DATE_PATTERN_SHORT.search(line)
-        if m:
-            try:
-                mo, d = int(m.group(1)), int(m.group(2))
-                if 1 <= mo <= 12 and 1 <= d <= 31:
-                    return datetime(current_year, mo, d, 14, 0)
-            except ValueError:
-                pass
-
-        return None

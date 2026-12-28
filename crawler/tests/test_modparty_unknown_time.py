@@ -107,3 +107,13 @@ def test_modparty_sample_uses_matching_heading_and_product_without_site_slogan()
         data = {}
         s._enrich_from_detail(data, BeautifulSoup(page, 'html.parser'))
         assert (data['title'] == name) is valid
+
+
+def test_weekday_specific_time_never_carries_over_to_another_day():
+    scraper = ModpartyScraper()
+    hours = '(금) 19:30~21:30 / (토) 19:10~21:10'
+    for day in (1, 8):
+        friday = datetime(2027, 1, day)
+        assert scraper._time_for_date(hours, friday) == (19, 30)
+        assert scraper._time_for_date(hours, friday + timedelta(days=1)) == (19, 10)
+        assert scraper._time_for_date('(토) 19:10~21:10', friday) is None
