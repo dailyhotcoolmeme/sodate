@@ -57,3 +57,17 @@ def test_verified_and_other_sources_preserved(monkeypatch):
     assert not s.supabase.table.called
     row['source_url']='https://www.instagram.com/p/other/'
     assert s.parse_schedule(rows,items,[row])==[]
+
+
+@pytest.mark.parametrize('key, label, disabled, partial', [
+    ('201227', '12.27(일) 12:30PM', True, False),
+    ('201227', '12.27(월) 12:30PM', True, True),
+    ('201227', '12.27(일) 12:30PM', False, True),
+    ('601227', '12.27(월) 12:30PM', True, True),
+])
+def test_only_skip_matching_past_completed_sessions(monkeypatch, key, label, disabled, partial):
+    s, rows, items = fixture(monkeypatch)
+    rows.append((key, label, disabled))
+    items.append(dict(key=key, parts=[label, '행사 완료', '28명 참가'], disabled=disabled))
+    assert len(s.parse_schedule(rows, items, [])) == 1
+    assert bool(s.partial_reason) == partial

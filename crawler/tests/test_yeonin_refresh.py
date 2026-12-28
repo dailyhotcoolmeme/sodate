@@ -52,6 +52,7 @@ def test_only_retry_listing_navigation_timeout_once():
     page.goto.side_effect = [PlaywrightTimeout('timeout'), 'ok']
     assert open_listing(page, 'url', timeout=20000, logger=MagicMock()) == 'ok'
     assert page.goto.call_count == 2
+    assert [call.kwargs["timeout"] for call in page.goto.call_args_list] == [20000, 45000]
     page.goto.side_effect = PlaywrightTimeout('timeout')
     with pytest.raises(PlaywrightTimeout):
         open_listing(page, 'url', timeout=20000, logger=MagicMock())

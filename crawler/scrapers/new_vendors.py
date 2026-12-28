@@ -518,7 +518,7 @@ class DearMeloScraper(PublicSchedulesScraper):
         for url, raw in self._details(urls):
             try:
                 event = self.parse_detail(json.loads(raw), *urls[url])
-                if self._upcoming(event.event_date):
+                if event is not None:
                     events.append(event)
             except (KeyError, TypeError, ValueError, AttributeError) as error:
                 self._partial(f'디어멜로 공개 정보 확인 필요 ({error})')
@@ -535,6 +535,9 @@ class DearMeloScraper(PublicSchedulesScraper):
         name = item['name'].strip()
         if name not in listing or date.strftime('%H:%M') not in listing or f'{date.month}월 {date.day}일' not in listing:
             raise ValueError('목록과 신청서 일시 또는 제목 불일치')
+        # 범위 밖 사전 공고도 목록과 신청서 일시는 대조하되 미공개 상세는 요구하지 않는다.
+        if not self._upcoming(date):
+            return None
         city = re.match(r'(부산|창원|진주)', name)
         if not city or not item['location'].strip():
             raise ValueError('지점 확인 필요')

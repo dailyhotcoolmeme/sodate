@@ -27,7 +27,8 @@ def parse_page(lines, now):
     if header != prefix + url + ')' or not DETAIL.fullmatch(url):
         raise ValueError('공식 상세 제목 불일치')
     m = re.fullmatch(r'(\d{1,2})\.(\d{1,2})\(([월화수목금토일])\)\s*(\d{1,2}):(\d{2}) (.+)', clock)
-    tag = re.fullmatch(r'\[(미혼|돌싱)\] \[([0-9]{2,4}~[0-9]{2,4}년생)\] DATE', badges)
+    tag = re.fullmatch(r'\[(미혼|돌싱)\] \[([0-9]{2,4}~[0-9]{2,4}년생)\] '
+                       r'(?:DATE|HOBBY|COLOR)(?: 현장 스케치 촬영(?: 없음)?)?', badges)
     if not m or not tag or not title.startswith('# ') or not title[2:].strip():
         raise ValueError('시각·연령·제목 미확인')
     full, region = lineup.split(' ', 1)

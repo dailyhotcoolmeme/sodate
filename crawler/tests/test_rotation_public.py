@@ -94,3 +94,13 @@ def test_size_only_change_retains_same_venue_and_guards():
                    dict(location_detail='8대6 울산 삼산 달동 로테이션 소개팅'),dict(age_male='25~39')]:
         assert s.reconcile({r['source_url']:dict(r,**change)},d,True)['matched']==0
     assert s.supabase.table.return_value.update.call_count==1
+
+
+@pytest.mark.parametrize('suffix', ['DATE 현장 스케치 촬영 없음', 'HOBBY 현장 스케치 촬영', 'COLOR 현장 스케치 촬영'])
+def test_official_program_and_camera_notice(suffix):
+    page = PAGE.copy()
+    page[1] = page[1].replace('DATE', suffix)
+    assert parse_page(page, NOW) == parse_page(PAGE, NOW)
+    page[1] += ' 취소'
+    with pytest.raises(ValueError):
+        parse_page(page, NOW)

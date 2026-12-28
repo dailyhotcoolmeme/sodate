@@ -9,4 +9,4 @@ def open_listing(page, url, *, timeout, logger):
     except PlaywrightTimeout:
         logger.warning('목록 로딩 시간 초과 — 한 번만 다시 확인')
         page.wait_for_timeout(2000)
-        return page.goto(url, wait_until='domcontentloaded', timeout=timeout)
+        return page.goto(url, wait_until='domcontentloaded', timeout=max(timeout, 45000))

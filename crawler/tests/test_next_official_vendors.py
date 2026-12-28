@@ -165,3 +165,16 @@ def test_daehak_type_prices_and_inconsistent_mobile_table():
         body = header + table + ' ' + table.replace('54,000 원', edit)
         with pytest.raises(ValueError, match='가격표 변경'):
             obj.scrape()
+
+
+def test_dearmelo_future_announcement_requires_matching_dates_before_skipping():
+    obj = scraper(DearMeloScraper)
+    item = dict(share_slug='amomeet', accepting=True, starts_at='2027-01-31T06:00:00+00:00',
+                name='울산 1기', location='')
+    payload = dict(success=True, data=item)
+    assert obj.parse_detail(payload, 'link', '울산 1기 1월 31일 15:00') is None
+    with pytest.raises(ValueError, match='불일치'):
+        obj.parse_detail(payload, 'link', '울산 1기 1월 31일 16:00')
+    item['starts_at'] = '2026-12-26T06:00:00+00:00'
+    with pytest.raises(ValueError, match='지점'):
+        obj.parse_detail(payload, 'link', '울산 1기 12월 26일 15:00')

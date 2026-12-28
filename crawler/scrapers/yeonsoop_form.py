@@ -14,16 +14,17 @@ FORM = ('https://script.google.com/macros/s/'
         'AKfycbzcvwMROFVMekPiA7HfiLFgoeNd12M0Mx_J1ImgEXFgHz9N6C2WrOgjKl9IWok_O902XA/exec')
 
 
-def session(key, text):
+def session(key, text, *, completed=False):
     if not re.fullmatch(r'\d{6}(?:-[1-9]\d*)?', key):
         raise ValueError('회차 번호 누락')
-    m = re.fullmatch(r'(\d{1,2})\.(\d{1,2})\(([월화수목금토일])\) (\d{1,2}:[0-5]\d[AP]M) / ([가-힣]{2,8}역) 인근', text)
+    place = '' if completed else r' / ([가-힣]{2,8}역) 인근'
+    m = re.fullmatch(r'(\d{1,2})\.(\d{1,2})\(([월화수목금토일])\) (\d{1,2}:[0-5]\d[AP]M)' + place, text)
     if not m:
         raise ValueError('일시·지점 미확인')
     dt = datetime.strptime(key[:6]+' '+m[4], '%y%m%d %I:%M%p').replace(tzinfo=KST)
     if (dt.month,dt.day,'월화수목금토일'[dt.weekday()]) != (int(m[1]),int(m[2]),m[3]):
         raise ValueError('신청서 날짜 불일치')
-    return dt,m[5]
+    return dt, None if completed else m[5]
 
 
 def read_fee(body, label, sex, age):
@@ -127,6 +128,12 @@ class YeonsoopFormScraper(YeonsoopScraper):
         for item in details:
             key,parts = item['key'],item['parts']
             try:
+                # 완료된 회차는 지점이 사라진다. 날짜·시각과 요일이 맞는 과거 건만 제외.
+                if item['disabled'] and parts[1:2] == ['행사 완료'] and ' / ' not in parts[0]:
+                    dt, _ = session(key, parts[0], completed=True)
+                    if dt < datetime.now(KST):
+                        continue
+                    raise ValueError('미래 회차에 완료 표시')
                 dt,place=session(key, parts[0])
                 if not is_within_one_month(dt):
                     continue
