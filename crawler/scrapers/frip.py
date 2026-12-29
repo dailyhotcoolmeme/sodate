@@ -114,6 +114,36 @@ _BIRTH_RANGE_PATTERNS = [
 ]
 
 
+def _highball_terms(options, year):
+    """소울메이트 하이볼파티의 각 티켓에 명시된 정가와 출생연도만 사용한다."""
+    ages = {'male': set(), 'female': set()}
+    prices = {'male': set(), 'female': set()}
+    for option in options:
+        name = option.get('name') or ''
+        match = re.search(r'\[([남여])자\s*얼리버드\]\s*2030 하이볼파티\s*\((\d{2})~(\d{2})년생\)', name)
+        amounts = re.findall(r'(\d{1,3},\d{3})\s*->\s*(\d{1,3},\d{3})', name)
+        if not match or len(amounts)!=1:
+            return None
+        regular, sale = (int(x.replace(',', '')) for x in amounts[0])
+        actual = ((option.get('item') or {}).get('price') or {}).get('sale')
+        if not 0 < sale < regular or str(actual) not in (str(sale), f'{sale}.00'):
+            return None
+        gender = 'male' if match[1]=='남' else 'female'
+        low, high = [year - (2000+y if y<50 else 1900+y) for y in map(int,match.groups()[1:])]
+        if not 18 <= low <= high <= 60:
+            return None
+        ages[gender].update(range(low,high+1))
+        prices[gender].add(regular)
+    # 이 공고는 여성 단일 구간을 남성 2개 가격 구간이 함께 덮는다. 한 구간 누락 시 보류.
+    if not ages['male'] or ages['male'] != ages['female']:
+        return None
+    if len(ages['male']) != max(ages['male'])-min(ages['male'])+1:
+        return None
+    tiers = {k: {'regular':min(v), **({'regular_max':max(v)} if len(v)>1 else {})}
+             for k,v in prices.items()}
+    return ages,tiers
+
+
 def _birth_range(text: str):
     """텍스트에서 년생 범위 → (연도1, 연도2) 두 자리 그대로. 못 찾으면 None."""
     for pat in _BIRTH_RANGE_PATTERNS:
@@ -948,7 +978,8 @@ class FripScraper(BaseScraper):
             # 시즌 홍보 제목에는 인원 비율만 남기도 한다. 운동·강의 등은 비율만으로 허용하지 않는다.
             needs_evidence = not exempt and not any(kw in title for kw in TITLE_KEYWORDS)
             singlerun = '싱글런' in title
-            if needs_evidence and not singlerun and not re.search(r'(?<!\d)([2-9]|[1-9]\d)\s*[:대]\s*\1(?!\d)', title):
+            highball = product_id == '171806'
+            if needs_evidence and not highball and not singlerun and not re.search(r'(?<!\d)([2-9]|[1-9]\d)\s*[:대]\s*\1(?!\d)', title):
                 return []
             area = node.get('areaName') or ''
 
@@ -968,7 +999,14 @@ class FripScraper(BaseScraper):
                 if rec_age and int(rec_age) > 0:
                     recommended_age = int(rec_age)
 
-            if needs_evidence:
+            if highball:
+                # 할인 제목만으로 일반 행사를 포함하지 않는다. 기존 ID 재조회에도 같은 기준 적용.
+                if (not detail or str(detail.get('id')) != product_id or
+                        not all(token in description_text for token in ('소울메이트','커플 탄생','호스트밀착케어'))
+                        or not re.search(r'남자 (\d+)명[^0-9]{0,16}여자 \1명',description_text)):
+                    self._mark_incomplete()
+                    return []
+            elif needs_evidence:
                 if not detail or str(detail.get('id')) != product_id or not description_text:
                     self._mark_incomplete()
                     self.logger.warning(f'프립 상품 {product_id} 소개팅 상세 설명 미확인')
@@ -1094,6 +1132,19 @@ class FripScraper(BaseScraper):
                             return f'{lo}~{hi}' if lo and hi else None
                         male_disp = tier_age('남', '여')
                         female_disp = tier_age('여', '남')
+                    price_detail = None
+                    session_title = title_clean
+                    if highball:
+                        terms = _highball_terms(v_items, kst.year)
+                        if not terms:
+                            self._mark_incomplete()
+                            continue
+                        ages,price_detail = terms
+                        pm,pf = (price_detail[g]['regular'] for g in ('male','female'))
+                        male_disp,female_disp = (f'{min(a)}~{max(a)}' for a in ages.values())
+                        combined = ages['male'] | ages['female']
+                        amin,amax = min(combined),max(combined)
+                        session_title = '[프립] 소울메이트 2030 하이볼파티'
                     if not v and v_items and all('가양점' in (it.get('name') or '') for it in v_items):
                         v = '가양'
                     if v:
@@ -1114,7 +1165,7 @@ class FripScraper(BaseScraper):
                         su += f'-{v}'  # 같은 일정 다지점 → source_url 유니크
                     model = _AgeUnconfirmed if (scoped or product_id == '193596') and not (male_disp or female_disp) else EventModel
                     events.append(model(
-                        title=title_clean, description=desc_clean,
+                        title=session_title, description=desc_clean, price_detail=price_detail,
                         event_date=event_date, location_region=sched_region,
                         location_detail='가양점' if v == '가양' else (area or None),
                         price_male=pm, price_female=pf, gender_ratio=None,

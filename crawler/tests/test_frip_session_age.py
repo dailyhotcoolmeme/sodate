@@ -36,3 +36,37 @@ def test_session_age_is_scoped_and_missing_update_does_not_clear_ages(monkeypatc
         assert not any(k.startswith('age_') for k in unknown.model_dump())
         assert unknown.price_male == 59000
     assert parse(options='남성 30~36세 일반 참석권')[0].age_male == '30~36'
+
+
+def test_highball_promo_requires_body_and_complete_matching_tickets(monkeypatch):
+    import scrapers.frip as frip
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026,12,29,tzinfo=tz)
+    monkeypatch.setattr(frip,'datetime',Now)
+    s=object.__new__(FripScraper)
+    s.logger=MagicMock()
+    node=dict(id='171806',title='12.31 얼리버드 이벤트 (여성 30%)',_category=2352)
+    body={'content':'소울메이트 남자 12명 🙋 여자 12명 커플 탄생 호스트밀착케어'}
+    s._fetch_detail=lambda *a:dict(id=node['id'],contents=[body])
+    s._fetch_schedules_multi=lambda *a:[dict(id='1',startedAt=int(datetime(2027,1,23,19,1,tzinfo=KST).timestamp()*1000),remains=6)]
+    def option(g,years,normal,sale):
+        return dict(name=f'[{g}자  얼리버드] 2030 하이볼파티 ({years}년생) {normal:,} -> {sale:,}',
+                    item={'price':dict(sale=str(sale))},remains=2,quota=2)
+    tickets=[option('남','01~96',47500,43500),option('남','95~89',51500,48500),
+             option('여','01~89',29500,25500)]
+    s._fetch_select_items=lambda *a:tickets
+    e,=s._product_to_events(node,None)
+    assert e.title=='[프립] 소울메이트 2030 하이볼파티'
+    assert e.price_detail==dict(male=dict(regular=47500,regular_max=51500),female=dict(regular=29500))
+    assert (e.price_male,e.price_female,e.age_male,e.age_female)==(47500,29500,'26~38','26~38')
+    assert e.source_url.endswith('202701231901')
+    assert not s._product_to_events(dict(node,id='42'),None)
+    assert not frip._highball_terms(tickets[1:],2027)
+    assert not frip._highball_terms(tickets[:2],2027)
+    tickets[0]['item']['price']['sale']='30000'
+    assert not s._product_to_events(node,None) and s.collection_complete is False
+    tickets[0]['item']['price']['sale']='43500'
+    body['content']='소울메이트 남자 12명 여자 12명'
+    assert not s._product_to_events(node,None) and s.cleanup_skip_reason
