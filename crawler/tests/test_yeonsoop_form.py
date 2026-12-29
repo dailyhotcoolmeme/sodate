@@ -71,3 +71,85 @@ def test_only_skip_matching_past_completed_sessions(monkeypatch, key, label, dis
     items.append(dict(key=key, parts=[label, '행사 완료', '28명 참가'], disabled=disabled))
     assert len(s.parse_schedule(rows, items, [])) == 1
     assert bool(s.partial_reason) == partial
+
+
+def existing_round(monkeypatch):
+    s,rows,items = fixture(monkeypatch)
+    e, = s.parse_schedule(rows,items,[])
+    row = dict(e.model_dump(),event_date=e.event_date.isoformat(),verified=False,
+               is_partner_direct=False,is_active=True)
+    s.existing = [row]
+    save = MagicMock(return_value=1)
+    monkeypatch.setattr(mod,'save_confirmed_patch',save)
+    return s,row,items[0],save
+
+
+def parse_one(s,item):
+    return s.parse_schedule([[item['key'],'\n'.join(item['parts']),item['disabled']]], [item], s.existing)
+
+
+@pytest.mark.parametrize('protected',[None,'verified','is_partner_direct'])
+def test_only_explicit_closed_matching_round_changes(monkeypatch,protected):
+    s,row,item,save = existing_round(monkeypatch)
+    if protected:
+        row[protected] = True
+    item.update(parts=[LABEL,'마감','20대회차'],disabled=True,details={})
+    events = parse_one(s,item)
+    assert len(events)==1 and not s.partial_reason
+    assert s.save_events(events)['deleted']==0
+    if protected:
+        save.assert_not_called()
+    else:
+        save.assert_called_once_with(s.supabase,row,{'is_closed':True})
+        row['is_closed'] = True
+        s.save_events(parse_one(s,item))
+        assert save.call_count==1
+
+
+@pytest.mark.parametrize('bad',['wrong_age','not_disabled','missing_label','changed_time','unknown','duplicate'])
+def test_unproven_close_never_written(monkeypatch,bad):
+    s,row,item,save = existing_round(monkeypatch)
+    item.update(parts=[LABEL,'마감','20대회차'],disabled=True,details={})
+    if bad=='wrong_age': item['parts'][2]='남성 90~95 여성 93~97'
+    if bad=='not_disabled': item['disabled']=False
+    if bad=='missing_label': item['parts'][1]='대기'
+    if bad=='changed_time': row['event_date']='2027-01-02T13:30:00+09:00'
+    if bad=='unknown': s.existing=[]
+    if bad=='duplicate': s.existing.append(row.copy())
+    assert parse_one(s,item)==[]
+    assert s.partial_reason and not s.save_events([])['deleted']
+    save.assert_not_called()
+
+
+@pytest.mark.parametrize('sex,gender',[('여','female'),('남','male')])
+def test_confirm_gender_with_second_button_and_keep_other_sex(monkeypatch,sex,gender):
+    s,row,item,save = existing_round(monkeypatch)
+    item['parts'][item['parts'].index(sex+'성 모집 중')]=sex+'성 마감'
+    removed = item['details'].pop(sex)
+    assert not parse_one(s,item) and s.partial_reason
+    item['confirmed_closed']=sex
+    events = parse_one(s,item)
+    assert len(events)==1 and not events[0].is_closed
+    s.save_events(events)
+    key = 'seats_left_'+gender
+    save.assert_called_once_with(s.supabase,row,{key:0})
+    row[key]=0
+    item['parts']=[LABEL,'20대회차','여성 모집 중','남성 모집 중']
+    item['details'][sex]=removed
+    s.save_events(parse_one(s,item))
+    assert save.call_args.args[2]=={key:None}
+
+
+def test_conflicting_hongdae_is_not_published(monkeypatch):
+    s,rows,items=fixture(monkeypatch)
+    item=items[0]
+    s.existing=[]
+    label=LABEL.replace('언주역 인근','홍대')
+    item['parts'][0]=label
+    for sex,body in item['details'].items():
+        item['details'][sex]=body.replace(LABEL,label).replace('참가비','장소\n언주역 전체 대관\n참가비')
+    assert not parse_one(s,item) and s.partial_reason
+    for sex in item['details']:
+        item['details'][sex]=item['details'][sex].replace('언주역','홍대')
+    event,=parse_one(s,item)
+    assert event.location_region==event.location_detail=='홍대'
