@@ -153,3 +153,9 @@ def test_conflicting_hongdae_is_not_published(monkeypatch):
         item['details'][sex]=item['details'][sex].replace('언주역','홍대')
     event,=parse_one(s,item)
     assert event.location_region==event.location_detail=='홍대'
+
+
+def test_existing_unchanged_checked_without_write(monkeypatch):
+    s,row,item,save = existing_round(monkeypatch)
+    assert s.save_events(parse_one(s,item))['updated']==1
+    save.assert_not_called()

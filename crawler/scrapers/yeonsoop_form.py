@@ -15,6 +15,10 @@ FORM = ('https://script.google.com/macros/s/'
         'AKfycbzcvwMROFVMekPiA7HfiLFgoeNd12M0Mx_J1ImgEXFgHz9N6C2WrOgjKl9IWok_O902XA/exec')
 
 
+class VenueConflict(ValueError):
+    """목록과 상세에서 서로 다른 지점이 명시된 경우."""
+
+
 def session(key, text, *, completed=False):
     if not re.fullmatch(r'\d{6}(?:-[1-9]\d*)?', key):
         raise ValueError('회차 번호 누락')
@@ -36,7 +40,10 @@ def read_fee(body, label, sex, age):
         raise ValueError('성별·연령 기준 불일치')
     place = label.split(' / ')[1].removesuffix(' 인근')
     if '장소' in lines:
-        if not lines[lines.index('장소')+1].startswith((place+' ',place+'역 ')):
+        venue = lines[lines.index('장소')+1]
+        if not venue.startswith((place+' ',place+'역 ')):
+            if place=='홍대' and venue.startswith('언주역 '):
+                raise VenueConflict
             raise ValueError('목록과 신청서 장소 불일치')
     elif place == '홍대':
         raise ValueError('홍대 상세 장소 미확인')
@@ -154,6 +161,7 @@ class YeonsoopFormScraper(YeonsoopScraper):
         counts = Counter(t.splitlines()[0] for _,t,_ in rows if t)
         keys = Counter(k for k,_,_ in rows)
         events, seen = [], set()
+        conflicts = []
         missed = len(rows)-len(details)
         for item in details:
             key,parts = item['key'],item['parts']
@@ -214,11 +222,16 @@ class YeonsoopFormScraper(YeonsoopScraper):
                     thumbnail_urls=[PROFILE_IMAGE],**fields,**ages))
                 self.patches[url] = fields
                 seen.add(url)
+            except VenueConflict:
+                conflicts.append(f'연숲 장소 불일치 보류 {dt:%m/%d %H:%M} 홍대/언주역')
             except (KeyError,ValueError,IndexError,TypeError):
                 missed+=1
         unresolved=sum(r['is_active'] and not r['is_closed'] and r['source_url'] not in seen and
                        is_within_one_month(datetime.fromisoformat(r['event_date'])) for r in existing)
-        if missed or unresolved:
+        if conflicts and not (missed or unresolved):
+            self.partial_reason = '; '.join(conflicts)
+        elif missed or unresolved:
+            missed += len(conflicts)
             self.partial_reason=f'연숲 공식 신청서 {len(events)}건 확인, 판독 보류 {missed}건, 기존 미확인 {unresolved}건'
         return events
 
@@ -233,5 +246,7 @@ class YeonsoopFormScraper(YeonsoopScraper):
             if row['verified'] is False and row.get('is_partner_direct') is False:
                 patch = changed_fields(row, self.patches[event.source_url])
                 if patch:
-                    result['updated'] += save_confirmed_patch(self.supabase, row, patch)
+                    save_confirmed_patch(self.supabase, row, patch)
+                # BaseScraper와 동일하게 기존 회차 대조 완료를 집계한다. 동일 값은 쓰지 않는다.
+                result['updated'] += 1
         return result

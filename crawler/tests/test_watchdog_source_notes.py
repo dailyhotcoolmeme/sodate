@@ -105,3 +105,12 @@ def test_failed_crawl_does_not_claim_no_partial_updates():
     message = check('failed', 'secret', found=0, updated=0)['msg']
     assert '최근 수집 실패' in message and '마지막 전체 수집 성공' in message
     assert '갱신되지 않고' not in message and 'secret' not in message
+
+
+def test_only_matching_yeonsoop_venue_conflict_with_all_other_rows_checked_is_ops():
+    note = '연숲 장소 불일치 보류 01/03 16:00 홍대/언주역'
+    item = check('partial', note, 4, 4)
+    assert item['kind']==watchdog.OPS_KIND and '01/03 16:00 홍대/언주역' in item['msg']
+    assert check('partial', note, 4, 2)['kind']==watchdog.URGENT_KIND
+    assert check('partial', note+'; Timeout', 4, 4)['kind']==watchdog.URGENT_KIND
+    assert check('partial', note, 0, 0)['kind']==watchdog.URGENT_KIND

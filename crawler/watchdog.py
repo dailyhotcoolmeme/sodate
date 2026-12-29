@@ -667,6 +667,10 @@ def check_failing_crawls(sb, comps: dict) -> list[dict]:
         # 네트워크·파싱·저장 오류가 섞이거나 반영 0건이면 기존 긴급 점검을 유지한다.
         if lg.get('status') == 'partial' and processed and processed == lg.get('events_found'):
             reasons = (lg.get('error_message') or '').split('; ')
+            if all(re.fullmatch(r'연숲 장소 불일치 보류 \d{2}/\d{2} \d{2}:\d{2} 홍대/언주역',r) for r in reasons):
+                message = f'기존·신규 {processed}건 확인, 장소 불일치 {len(reasons)}건 보류 ({reasons[0].split("보류 ")[1]})'
+                issues.append(dict(level='ERROR', kind=OPS_KIND, company=comps.get(cid, cid), msg=message))
+                continue
             if all((r.startswith('알앤디 원문 불일치 보류 ') or
                     (r.startswith('디어멜로 공개 정보 확인 필요 (') and '안내문' in r and r.endswith('불일치)')))
                    for r in reasons):
