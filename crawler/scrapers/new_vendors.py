@@ -121,11 +121,20 @@ class WoollimScraper(PublicSchedulesScraper):
         soup = _soup(self._get(self.BASE))
         # 목록에 명시된 실제 연월일로 지난 상품을 제외한다(내년으로 넘기지 않는다).
         urls = set()
+        short_dates = {}
         links = soup.select('a[href*="/party/"]')
         listed = []
         for link in links:
             if not re.fullmatch(r'/party/\d+/', link['href']):
                 self._partial('어울림 신청 링크 형식 미확인')
+                continue
+            url = urljoin(self.BASE, link['href'])
+            # 개편 목록은 연도를 생략한다. 같은 상세의 Event.startDate로만 연도를 확인한다.
+            short = re.match(r'(\d{1,2})월\s*(\d{1,2})일\s*\(([월화수목금토일])\)\s*'
+                             r'(\d{2}):(\d{2})\s*·.*?만\s*(\d+)~(\d+)세\s*싱글', _text(link))
+            if short:
+                short_dates[url] = short.groups()
+                urls.add(url)
                 continue
             date = re.search(r'(\d{4})년\s*(\d+)월\s*(\d+)일.*?(\d{2}):(\d{2})', _text(link))
             if not date:
@@ -134,7 +143,7 @@ class WoollimScraper(PublicSchedulesScraper):
             start = datetime(*map(int, date.groups()), tzinfo=KST)
             listed.append(start)
             if self._upcoming(start):
-                urls.add(urljoin(self.BASE, link['href']))
+                urls.add(url)
         if not links:
             raise ValueError('어울림 공식 목록 없음')
         # 실제 신청 목록 전체가 과거 회차일 때만 모집 공백으로 구분한다.
@@ -149,6 +158,12 @@ class WoollimScraper(PublicSchedulesScraper):
         for url, html in self._details(sorted(urls)):
             try:
                 event = self.parse_detail(html, url)
+                if url in short_dates:
+                    month, day, weekday, hour, minute, low, high = short_dates[url]
+                    expected = _local_date(event.event_date.year, month, day, weekday, hour, minute)
+                    if event.event_date != expected or (int(low), int(high)) != (
+                            event.age_range_min, event.age_range_max):
+                        raise ValueError('목록과 상세 일시·연령 불일치')
                 if self._upcoming(event.event_date):
                     events.append(event)
             except (ValueError, KeyError, TypeError) as error:
@@ -167,7 +182,12 @@ class WoollimScraper(PublicSchedulesScraper):
         content = _text(soup)
         age = re.search(r'대상\s*만\s*(\d+)세\s*[~～]\s*만\s*(\d+)세', content)
         if not age:
-            raise ValueError('참가 연령 없음')
+            age = re.search(r'만\s*(\d+)~(\d+)세\s*싱글', content)
+            original = re.search(r'대상\s*만\s*(\d+)세\s*[~～]\s*만\s*(\d+)세', data.get('description') or '')
+            if not age or not original or age.groups() != original.groups():
+                raise ValueError('참가 연령 누락 또는 불일치')
+            if data.get('url') not in (url, url.replace('https://www.', 'https://')):
+                raise ValueError('상세 주소 불일치')
         amin, amax = map(int, age.groups())
         offers = {('male' if '남성' in x['name'] else 'female'): x for x in data['offers']
                   if '남성' in x.get('name', '') or '여성' in x.get('name', '')}

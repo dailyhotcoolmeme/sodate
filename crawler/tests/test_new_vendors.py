@@ -295,3 +295,25 @@ def test_woollim_requires_complete_past_application_list_for_empty_source():
     assert not obj.scrape() and not obj.empty_source_confirmed
     obj._get = lambda _: listing.format('<a href="/party/78/">2027년 1월 31일 15:00</a>')
     assert not obj.scrape() and not obj.empty_source_confirmed
+
+
+def test_woollim_yearless_list_uses_same_party_structured_year_and_checks_age():
+    obj = scraper(WoollimScraper)
+    obj._reset = lambda: None
+    obj.now = datetime(2026, 12, 30, tzinfo=KST)
+    listing = '<a href="/party/79/">1월 1일(금) 20:00 · 8:8 로테이션 소개팅 · 만 35~40세 싱글</a>'
+    detail = (fixture('woollim.html').replace('2026-12-18', '2027-01-01')
+              .replace('12월 18일', '1월 1일'))
+    data = detail.split('</script>')[0] + '</script> 만 35~40세 싱글'
+    obj._get = lambda url: listing if url == obj.BASE else data
+    event, = obj.scrape()
+    assert event.event_date == datetime(2027, 1, 1, 20, tzinfo=KST)
+    assert event.age_male == event.age_female == '35~40'
+    assert not obj.partial_reason and not obj.collection_complete
+    for bad in (listing.replace('금', '토'), listing.replace('20:00', '19:00'),
+                listing.replace('35~40', '30~40'), listing.replace('79/', '78/')):
+        obj._get = lambda url: bad if url == obj.BASE else data
+        obj.partial_reason = None
+        assert not obj.scrape() and obj.partial_reason and obj.cleanup_skip_reason
+    with pytest.raises(ValueError, match='연령'):
+        obj.parse_detail(data.replace('35~40', '30~40'), obj.BASE + 'party/79/')
