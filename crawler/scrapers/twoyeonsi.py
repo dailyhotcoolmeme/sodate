@@ -2,7 +2,7 @@
 import re
 import time
 import httpx
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 
@@ -98,6 +98,20 @@ class TwoYeonsiScraper(BaseScraper):
         if not promo:
             return male, female
         fix = sheet.select_one('.ys-fee-fix')
+        if re.fullmatch(r'(?:💗\s*)?신년 특별가', promo.get_text(' ', strip=True)):
+            # 기간 미상의 "특별가"를 일반화하지 않는다. 1월 1일 시행과 정가 예외가
+            # 모두 명시된 표에서 1월 회차만 읽고 직전 12월·이후 2월은 보존한다.
+            rule = re.fullmatch(
+                r'미니 육각형·돌싱 특집·80~90년생 사전모집은 정가\s*'
+                r'\(남\s*([\d만천]+원)\s*·\s*여\s*([\d만천]+원)\)\s*1월 1일 소개팅부터 적용',
+                fix.get_text(' ', strip=True) if fix else '')
+            if (not rule or event_date.month != 1 or now.month not in (12, 1)
+                    or not now <= event_date <= now + timedelta(days=31)
+                    or not male or not female or not regular_female or female >= regular_female
+                    or (male, regular_female) != (money(rule[1]), money(rule[2]))):
+                return None, None
+            special = re.search(r'미니\s*육각형|돌싱|80\s*[-~]\s*90년생', label)
+            return male, regular_female if special else female
         if fix and re.search(r'미니\s*육각형|돌싱|80\s*[-~]\s*90년생', label):
             # 예외 문구와 현재 카드의 정가가 실제로 일치할 때만 적용한다.
             text = fix.get_text(' ', strip=True)

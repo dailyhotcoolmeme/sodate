@@ -49,3 +49,28 @@ def test_year_change_does_not_extend_expired_promotion():
 ])
 def test_only_confirmed_dating_sessions_are_collected(label, block, expected):
     assert TwoYeonsiScraper._excluded_session(label,block) is expected
+
+
+NEW_YEAR = HTML.replace('12월 31일까지 여성 특별가', '신년 특별가').replace(
+    '여 4만원)</p>', '여 4만원)<br/>1월 1일 소개팅부터 적용</p>')
+
+
+@pytest.mark.parametrize('label,day,fees', [
+    ('일반', datetime(2026, 12, 31, 20), (None, None)),
+    ('일반', datetime(2027, 1, 1, 15), (70000, 25000)),
+    ('돌싱 특집', datetime(2027, 1, 2, 20), (70000, 40000)),
+    ('80~90년생 사전모집', datetime(2027, 1, 3, 20), (70000, 40000)),
+    ('미니 육각형', datetime(2027, 1, 3, 19), (70000, 40000)),
+    ('일반', datetime(2027, 2, 1, 15), (None, None)),
+])
+def test_january_promo_only_on_announced_sessions(label, day, fees):
+    now = datetime(2026, 12, 30) if day.month != 2 else datetime(2027, 1, 28)
+    assert TwoYeonsiScraper._fee_sheet_prices(BeautifulSoup(NEW_YEAR, 'html.parser'), label, day, now) == fees
+
+
+@pytest.mark.parametrize('old,new', [('1월 1일','1월 5일'), ('4만원)', '5만원)'),
+                                     ('2만5천원', '미정'), ('신년 특별가','특별가')])
+def test_january_promo_unknown_rule_preserves_previous(old, new):
+    sheet = BeautifulSoup(NEW_YEAR.replace(old, new), 'html.parser')
+    assert TwoYeonsiScraper._fee_sheet_prices(
+        sheet, '일반', datetime(2027, 1, 4, 15), datetime(2027, 1, 3)) == (None, None)
