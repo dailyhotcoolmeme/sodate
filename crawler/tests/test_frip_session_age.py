@@ -62,6 +62,11 @@ def test_highball_promo_requires_body_and_complete_matching_tickets(monkeypatch)
     assert e.price_detail==dict(male=dict(regular=47500,regular_max=51500),female=dict(regular=29500))
     assert (e.price_male,e.price_female,e.age_male,e.age_female)==(47500,29500,'26~38','26~38')
     assert e.source_url.endswith('202701231901')
+    body['content'] += ' 1.23 (토) 19:00~ 22:30'
+    assert not s._product_to_events(node,None)
+    assert s.partial_reason and s.cleanup_skip_reason and s.collection_complete is False
+    body['content'] = body['content'].replace('19:00~', '19:01~')
+    assert len(s._product_to_events(node,None)) == 1
     assert not s._product_to_events(dict(node,id='42'),None)
     assert not frip._highball_terms(tickets[1:],2027)
     assert not frip._highball_terms(tickets[:2],2027)
@@ -70,3 +75,22 @@ def test_highball_promo_requires_body_and_complete_matching_tickets(monkeypatch)
     tickets[0]['item']['price']['sale']='43500'
     body['content']='소울메이트 남자 12명 여자 12명'
     assert not s._product_to_events(node,None) and s.cleanup_skip_reason
+
+
+def test_highball_after_earlybird_requires_matching_male_retail_and_female_sale():
+    from scrapers.frip import _highball_terms
+    def option(label, years, price, text=''):
+        return dict(name=f'[{label}] 2030 하이볼파티 ({years}년생) {text}',
+                    item={'price': {'sale':price, 'retail':price}})
+    tickets = [option('남자 할인', '00~94', '47500.00'), option('남자 할인', '93~88', '51500.00'),
+               option('여자  30% 이벤트', '00~88', '19500.00', '29,500 -> 19,500')]
+    ages, tiers = _highball_terms(tickets, 2026)
+    assert ages['male'] == ages['female'] == set(range(26,39))
+    assert tiers == {'male': {'regular':47500, 'regular_max':51500}, 'female': {'regular':29500}}
+    assert not _highball_terms(tickets[1:], 2026)
+    for bad in (None, '51000.00', '무료'):
+        tickets[0]['item']['price']['retail'] = bad
+        assert not _highball_terms(tickets, 2026)
+    tickets[0]['item']['price']['retail'] = '47500.00'
+    tickets[2]['item']['price']['sale'] = '25500.00'
+    assert not _highball_terms(tickets, 2026)

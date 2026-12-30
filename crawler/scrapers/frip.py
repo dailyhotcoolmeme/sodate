@@ -120,16 +120,28 @@ def _highball_terms(options, year):
     prices = {'male': set(), 'female': set()}
     for option in options:
         name = option.get('name') or ''
-        match = re.search(r'\[([남여])자\s*얼리버드\]\s*2030 하이볼파티\s*\((\d{2})~(\d{2})년생\)', name)
+        match = re.search(r'\[([남여])자\s*(얼리버드|할인|30% 이벤트)\]\s*2030 하이볼파티\s*\((\d{2})~(\d{2})년생\)', name)
         amounts = re.findall(r'(\d{1,3},\d{3})\s*->\s*(\d{1,3},\d{3})', name)
-        if not match or len(amounts)!=1:
+        if not match:
             return None
-        regular, sale = (int(x.replace(',', '')) for x in amounts[0])
-        actual = ((option.get('item') or {}).get('price') or {}).get('sale')
-        if not 0 < sale < regular or str(actual) not in (str(sale), f'{sale}.00'):
+        price = (option.get('item') or {}).get('price') or {}
+        # 남성 얼리버드가 끝난 티켓은 본문에 금액이 없다. 원본 정가와 판매가가 같을 때만 사용.
+        if match[1] == '남' and match[2] == '할인':
+            retail = str(price.get('retail'))
+            if (not re.fullmatch(r'[1-9]\d{3,5}(?:\.00)?', retail)
+                    or str(price.get('sale')) != retail or re.search(r'->|→|\d,\d{3}|\d원', name)):
+                return None
+            regular = int(retail.split('.')[0])
+        elif match[2] == '얼리버드' or (match[1] == '여' and match[2] == '30% 이벤트'):
+            if len(amounts) != 1:
+                return None
+            regular, sale = (int(x.replace(',', '')) for x in amounts[0])
+            if not 0 < sale < regular or str(price.get('sale')) not in (str(sale), f'{sale}.00'):
+                return None
+        else:
             return None
         gender = 'male' if match[1]=='남' else 'female'
-        low, high = [year - (2000+y if y<50 else 1900+y) for y in map(int,match.groups()[1:])]
+        low, high = [year - (2000+y if y<50 else 1900+y) for y in map(int,match.groups()[2:])]
         if not 18 <= low <= high <= 60:
             return None
         ages[gender].update(range(low,high+1))
@@ -1055,6 +1067,16 @@ class FripScraper(BaseScraper):
                 sid = sc['id']
                 kst = event_date.astimezone(KST)
                 anchor = kst.strftime("%Y%m%d%H%M")
+                if highball:
+                    # 같은 날짜의 본문 행사 시간과 예약 데이터가 다르면 분 단위로 별개 행이 생긴다.
+                    starts = {(int(h), int(m)) for month, day, h, m in re.findall(
+                        r'(?<!\d)(\d{1,2})\.(\d{1,2})\s*\([월화수목금토일]\)\s*'
+                        r'(\d{1,2}):(\d{2})\s*[~～]\s*\d{1,2}:\d{2}', description_text)
+                              if (int(month), int(day)) == (kst.month, kst.day)}
+                    if starts and starts != {(kst.hour, kst.minute)}:
+                        self._mark_incomplete()
+                        self.logger.warning(f'프립 상품 {product_id} 예약 {kst:%m/%d %H:%M} 본문 시간 {sorted(starts)} 불일치 보류')
+                        continue
                 if target_urls is not None and not any(
                     u == f'{FRIP_BASE}/products/{product_id}#evt={anchor}'
                     or u.startswith(f'{FRIP_BASE}/products/{product_id}#evt={anchor}-')
@@ -1138,6 +1160,7 @@ class FripScraper(BaseScraper):
                         terms = _highball_terms(v_items, kst.year)
                         if not terms:
                             self._mark_incomplete()
+                            self.logger.warning(f'프립 상품 {product_id} {kst:%Y-%m-%d %H:%M} 성별 티켓 가격·연령 불일치')
                             continue
                         ages,price_detail = terms
                         pm,pf = (price_detail[g]['regular'] for g in ('male','female'))
