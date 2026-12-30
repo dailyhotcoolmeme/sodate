@@ -749,6 +749,9 @@ class RnDateScraper(PublicSchedulesScraper):
     def scrape(self):
         self._reset()
         doc = _soup(self._get(self.BASE + self.ORGANIZER))
+        if (not doc.select_one('.event_lists .event_title a')
+                and '잘못된 경로입니다.' in _text(doc.select_one('.nothing_event'))):
+            return self._recheck_known_announcements()
         pages = max([int(x['data-page']) for x in doc.select('[data-page]') if x['data-page'].isdigit()] or [1])
         links = {}
         seen = set()
@@ -778,6 +781,33 @@ class RnDateScraper(PublicSchedulesScraper):
         for url, raw in self._details(links):
             try:
                 event = self.parse_detail(raw, url, links[url])
+                if event:
+                    events.append(event)
+            except (KeyError, ValueError, TypeError, AttributeError) as error:
+                self._partial(f'알앤디 {url} ({error})')
+        return events
+
+    def _recheck_known_announcements(self):
+        """목록 경로 오류 때 기존 공고만 대조한다. 신규 탐색 성공으로 치지 않는다."""
+        self._partial('알앤디 주최자 목록 경로 오류 — 기존 공개 상세만 대조')
+        rows = self._select_all('source_url,event_date', company_id=self.get_company_id(),
+                                is_active=True, verified=False, gte=('event_date', self.now.isoformat()))
+        known = {}
+        for row in rows:
+            url = row['source_url']
+            date = datetime.fromisoformat(row['event_date']).astimezone(KST)
+            if self._upcoming(date) and re.fullmatch(re.escape(self.BASE) + r'/event/[0-9]+', url):
+                known[url] = date
+        events = []
+        for url, raw in self._details(known):
+            try:
+                doc = _soup(raw)
+                if (_text(doc.select_one('.event_host .name')) != '연애연구소 알앤디'
+                        or '로테이션 소개팅' not in _text(doc.title)
+                        or not doc.select_one(f'meta[property="og:url"][content="{url}"]')):
+                    raise ValueError('기존 공고 식별 불가')
+                # 기존 일시와 상세 상단(연도 포함)·본문의 일시, 장소가 전부 일치해야 한다.
+                event = self.parse_detail(raw, url, known[url])
                 if event:
                     events.append(event)
             except (KeyError, ValueError, TypeError, AttributeError) as error:

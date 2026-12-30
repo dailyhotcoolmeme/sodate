@@ -178,3 +178,34 @@ def test_dearmelo_future_announcement_requires_matching_dates_before_skipping():
     item['starts_at'] = '2026-12-26T06:00:00+00:00'
     with pytest.raises(ValueError, match='지점'):
         obj.parse_detail(payload, 'link', '울산 1기 12월 26일 15:00')
+
+
+def test_rndate_bad_organizer_path_rechecks_only_existing_public_details():
+    obj = scraper(RnDateScraper)
+    obj._reset = lambda: None
+    url = obj.BASE + '/event/354219'
+    date = '2026-12-19T10:30:00+00:00'
+    obj.get_company_id = lambda: 'rnd'
+    obj._select_all = MagicMock(return_value=[
+        {'source_url': url, 'event_date': date},
+        {'source_url': 'https://example.org/event/354220', 'event_date': date},
+    ])
+    listing = '<div class="nothing_event">잘못된 경로입니다.</div>'
+    raw = f"""<meta property="og:url" content="{url}">
+    <title>대학원생 로테이션 소개팅</title>
+    <div class="event_host"><p class="name">연애연구소 알앤디</p></div>
+    <meta property="og:image" content="https://static.onoffmix.com/poster.jpg">
+    <div class="time_place_info">이벤트기간 2026.12.19 (토) 19:30 ~ 21:30
+    신청기간 2026.12.2 (수) 14:00 ~ 2026.12.18 (금) 23:59 이벤트장소 신촌역 인근 카페</div>
+    대학원 재학생·졸업자 일시: 12월 19일(토) 저녁 7시 30분 · 신촌역 인근 카페
+    남성은 회차마다 나이대를 나눠 열어요 (이번 회차 94~98년생)
+    <a href="https://www.rndate.kr/apply/R0047">신청하기</a>"""
+    obj._get = lambda u: {obj.BASE + obj.ORGANIZER: listing, url: raw}[u]
+    event, = obj.scrape()
+    assert event.source_url == url and event.age_male == '28~32'
+    assert obj._select_all.call_args.kwargs['verified'] is False
+    assert obj.partial_reason and obj.cleanup_skip_reason and not obj.collection_complete
+    for altered in (raw.replace('19:30','19:00'), raw.replace('알앤디','다른 곳'),
+                    raw.replace('354219','354220'), raw.replace('7시 30분','8시')):
+        obj._get = lambda u: listing if u == obj.BASE + obj.ORGANIZER else altered
+        assert not obj.scrape() and obj.partial_reason and not obj.collection_complete
