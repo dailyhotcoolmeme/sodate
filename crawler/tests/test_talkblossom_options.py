@@ -65,3 +65,37 @@ def test_partial_cannot_delete_or_auto_close():
     db = DB([row(i) for i in range(3)])
     _refresh_via_scraper(db, 'company', lambda: obj)
     assert db.writes == []
+
+
+def test_mvp_only_combines_complete_same_session_tiers(monkeypatch):
+    import scrapers.talkblossom as mod
+    monkeypatch.setattr(mod, 'datetime', MagicMock(now=lambda tz: NOW, side_effect=datetime))
+    monkeypatch.setattr(mod, 'is_within_one_month', lambda dt: True)
+    obj = TalkblossomScraper.__new__(TalkblossomScraper)
+    specs = [('다득표 인증 가능자', 59000), ('재력 전문직 사업가 비쥬얼 인증 가능자', 74900)]
+    items = [dict(option_value_orginal=[sex, f'1월 30일 토|18:30|99-86|MVP모임 ({name})'],
+                  stock_price=str(price-49000), option_price=price, is_display='T', is_selling='T',
+                  use_stock_original='F', stock_number=0)
+             for name, price in specs for sex in ('남자', '여자')]
+
+    def parse(raw):
+        obj.partial_reason = None
+        options = obj._parse_raw_option_stock_data(dict(enumerate(raw)))
+        return obj._parse_content('로테이션 소개팅', '서울역', 'https://talkblossom.co.kr/product/name/17/',
+                                  None, options)
+
+    event, = parse(items[::-1])
+    assert not obj.partial_reason and event.source_url.endswith('#evt=202701301830')
+    assert 'MVP' in event.title and (event.price_male, event.price_female) == (59000, 59000)
+    assert event.age_male == event.age_female == '27~40'
+    assert event.price_detail == {g: {'regular':59000, 'regular_max':74900} for g in ('male','female')}
+    assert event.seats_left_male is event.seats_left_female is None and not event.is_closed
+    assert parse([items[0],dict(items[1],option_price=58000),*items[2:]])[0].price_female == 58000
+    for bad in [items[:2], items[:-1], [*items[:-1],dict(items[-1],is_selling='F')],
+                [*items[:-1],dict(items[-1],use_soldout_original='T')],
+                [*items,dict(items[-1],option_price=75000)]]:
+        assert not parse(bad) and obj.partial_reason
+    for replacement in ('97-88|MVP모임', '99-86|신규모임', '99-86|MVP다른조건'):
+        changed = [dict(v,option_value_orginal=[sex, label.replace('99-86|MVP모임', replacement)])
+                   for v in items[2:] for sex,label in [v['option_value_orginal']]]
+        assert not parse(items[:2] + changed) and obj.partial_reason

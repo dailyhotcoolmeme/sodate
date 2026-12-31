@@ -70,6 +70,18 @@ def test_highball_promo_requires_body_and_complete_matching_tickets(monkeypatch)
     assert not s._product_to_events(dict(node,id='42'),None)
     assert not frip._highball_terms(tickets[1:],2027)
     assert not frip._highball_terms(tickets[:2],2027)
+    # 1월 공고에는 남녀 정원 숫자가 없다. 해당 회차 원문의 시각·출생연도·모집 안내가 모두 필요하다.
+    january = ('~ 27년 1월 모임 ~ 1.23 (토) 19:01~ 22:00 01-89년생 🍸하이볼 & 칵테일 '
+               '💛 남자 절찬 모집중💛 💛 여자 절찬 모집중💛 ---- 소울메이트 커플 탄생 호스트밀착케어')
+    body['content'] = january
+    assert s._product_to_events(node,None)[0].price_detail == e.price_detail
+    for before, after in [('01-89','02-90'), ('1.23','1.30'), ('27년','26년'), ('토','일'),
+                          ('소울메이트', '소울메이트 남자 9명 여자 10명'), ('여자 절찬 모집중',''),
+                          ('하이볼 & 칵테일','시음회'), ('19:01','19:00'),
+                          ('1.23', '1.23 (토) 19:01~ 22:00 02-90년생 1.23')]:
+        body['content'] = january.replace(before, after)
+        assert not s._product_to_events(node,None)
+    body['content'] = january
     tickets[0]['item']['price']['sale']='30000'
     assert not s._product_to_events(node,None) and s.collection_complete is False
     tickets[0]['item']['price']['sale']='43500'

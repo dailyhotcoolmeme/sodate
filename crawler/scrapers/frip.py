@@ -114,6 +114,27 @@ _BIRTH_RANGE_PATTERNS = [
 ]
 
 
+def _highball_announcement_matches(body: str, kst: datetime, ages: dict) -> bool:
+    """정원 표기가 없는 소울메이트 공고는 같은 모집 단락의 일시·연령·성별을 대조한다."""
+    if re.search(r'(?:남자|여자)\s*\d+\s*명', body):
+        return False
+    header = re.match(r'~\s*(\d{2})년\s*(\d{1,2})월\s*모임\s*~', body.strip())
+    if not header or (2000 + int(header[1]), int(header[2])) != (kst.year, kst.month):
+        return False
+    # 후기나 다른 날의 모집 문구를 가져오지 않는다.
+    blocks = re.split(r'(?<!\d)(?=\d{1,2}\.\d{1,2}\s*\()', body.strip()[header.end():].split('----', 1)[0])
+    slots = [b for b in blocks if re.match(rf'0?{kst.month}\.0?{kst.day}\s*\(', b)]
+    if len(slots) != 1:
+        return False
+    m = re.match(r'\d{1,2}\.\d{1,2}\s*\(([월화수목금토일])\)\s*(\d{1,2}):(\d{2})\s*[~～]\s*'
+                 r'\d{1,2}:\d{2}\s*(\d{2})-(\d{2})년생[^0-9]{0,8}하이볼 & 칵테일'
+                 r'[^0-9]{0,10}남자 절찬 모집중[^0-9]{0,10}여자 절찬 모집중', slots[0])
+    if not m or (m[1], int(m[2]), int(m[3])) != ('월화수목금토일'[kst.weekday()], kst.hour, kst.minute):
+        return False
+    low, high = (kst.year - (2000 + y if y < 50 else 1900 + y) for y in map(int, m.groups()[3:]))
+    return set(range(low, high + 1)) == ages['male'] == ages['female']
+
+
 def _highball_terms(options, year):
     """소울메이트 하이볼파티의 각 티켓에 명시된 정가와 출생연도만 사용한다."""
     ages = {'male': set(), 'female': set()}
@@ -1014,10 +1035,10 @@ class FripScraper(BaseScraper):
             if highball:
                 # 할인 제목만으로 일반 행사를 포함하지 않는다. 기존 ID 재조회에도 같은 기준 적용.
                 if (not detail or str(detail.get('id')) != product_id or
-                        not all(token in description_text for token in ('소울메이트','커플 탄생','호스트밀착케어'))
-                        or not re.search(r'남자 (\d+)명[^0-9]{0,16}여자 \1명',description_text)):
+                        not all(token in description_text for token in ('소울메이트','커플 탄생','호스트밀착케어'))):
                     self._mark_incomplete()
                     return []
+                has_equal_counts = bool(re.search(r'남자 (\d+)명[^0-9]{0,16}여자 \1명', description_text))
             elif needs_evidence:
                 if not detail or str(detail.get('id')) != product_id or not description_text:
                     self._mark_incomplete()
@@ -1163,6 +1184,10 @@ class FripScraper(BaseScraper):
                             self.logger.warning(f'프립 상품 {product_id} {kst:%Y-%m-%d %H:%M} 성별 티켓 가격·연령 불일치')
                             continue
                         ages,price_detail = terms
+                        if not has_equal_counts and not _highball_announcement_matches(description_text, kst, ages):
+                            self._mark_incomplete()
+                            self.logger.warning(f'프립 상품 {product_id} {kst:%m/%d} 본문 모집 조건 미확인')
+                            continue
                         pm,pf = (price_detail[g]['regular'] for g in ('male','female'))
                         male_disp,female_disp = (f'{min(a)}~{max(a)}' for a in ages.values())
                         combined = ages['male'] | ages['female']

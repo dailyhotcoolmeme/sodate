@@ -1,6 +1,6 @@
 """토크블라썸 (talkblossom.co.kr) 스크래퍼 — Cafe24 기반"""
 import re
-from collections import Counter
+from collections import defaultdict
 import json
 import time
 from datetime import datetime
@@ -37,6 +37,31 @@ def _option_date(label: str, clock: str, now: datetime) -> Optional[datetime]:
     except ValueError:
         return None
     return date if date >= now and '월화수목금토일'[date.weekday()] == m[4] else None
+
+_MVP_TIERS = {'MVP모임 (다득표 인증 가능자)', 'MVP모임 (재력 전문직 사업가 비쥬얼 인증 가능자)'}
+
+
+def _mvp_option(options: list[dict]) -> Optional[dict]:
+    """같은 회차에서 인증 조건만 다른 두 정가를 성별별 범위로 표시한다."""
+    if len(options) != 2 or {o.get('theme') for o in options} != _MVP_TIERS:
+        return None
+    first, second = options
+    if not all(first.get(k) and first[k] == second.get(k) for k in ('date_str', 'time_str', 'age_range')):
+        return None
+    # 옵션 라벨에 다른 조건이 붙었거나 정원·매진 정보가 있으면 임의 합산하지 않는다.
+    for o in options:
+        if o.get('raw') != '|'.join(o[k] for k in ('date_str', 'time_str', 'age_range', 'theme')):
+            return None
+    result = dict(first, theme='MVP', price_detail={})
+    for gender in ('male', 'female'):
+        prices = [o.get(f'price_{gender}') for o in options]
+        if any(type(p) is not int or p <= 0 for p in prices):
+            return None
+        if any(o.get(f'seats_left_{gender}') is not None for o in options):
+            return None
+        result[f'price_{gender}'] = min(prices)
+        result['price_detail'][gender] = {'regular': min(prices), 'regular_max': max(prices)}
+    return result
 
 
 class TalkblossomScraper(BaseScraper):
@@ -514,24 +539,25 @@ class TalkblossomScraper(BaseScraper):
 
         now = datetime.now(KST)
         if option_list:
-            dated = [(_option_date(o.get('date_str', ''), o.get('time_str', ''), now), o)
-                     for o in option_list]
-            counts = Counter(dt for dt, _ in dated)
-            for event_date, opt in dated:
+            sessions = defaultdict(list)
+            for option in option_list:
+                dt = _option_date(option.get('date_str', ''), option.get('time_str', ''), now)
+                if dt and is_within_one_month(dt):
+                    sessions[dt].append(option)
+            for event_date, options in sessions.items():
+                opt = options[0]
+                if len(options) > 1 or opt.get('theme', '').startswith('MVP'):
+                    opt = _mvp_option(options)
+                    if not opt:
+                        self.partial_reason = '동일 시각 복수 조건 — 가격·연령 확인 필요'
+                        continue
                 date_str = opt.get('date_str', '')
                 age_group_label = opt.get('age_group_label')
                 age_range_min_opt = opt.get('age_range_min')
                 age_range_max_opt = opt.get('age_range_max')
                 theme_name = opt.get('theme', '일반')
 
-                if not event_date or not is_within_one_month(event_date):
-                    continue
-
                 date_key = event_date.strftime('%Y%m%d%H%M')
-                if counts[event_date] != 1:
-                    self.partial_reason = '동일 시각 복수 조건 — 가격·연령 확인 필요'
-                    continue
-
                 # 지역 (제목/스케줄엔 지역이 없음 → 본문 원문에서 장소/역명 스캔)
                 region = resolve_region(
                     title=f'{post_title} {date_str}',
@@ -548,7 +574,8 @@ class TalkblossomScraper(BaseScraper):
                 if '와인' in (theme_name or ''):
                     theme_list = ['와인']
 
-                title = sanitize_text(f'[토크블라썸] {post_title} {date_str}', 80)
+                suffix = ' MVP모임' if theme_name == 'MVP' else ''
+                title = sanitize_text(f'[토크블라썸] {post_title} {date_str}{suffix}', 80)
                 unique_url = f"{source_url}#evt={date_key}"
                 # 잔여석 (option_stock_data에서 파싱된 경우)
                 seats_left_male = opt.get('seats_left_male')
@@ -573,6 +600,7 @@ class TalkblossomScraper(BaseScraper):
                         location_detail=None,
                         price_male=price_male,
                         price_female=price_female,
+                        price_detail=opt.get('price_detail'),
                         gender_ratio=None,
                         source_url=unique_url,
                         thumbnail_urls=[self.DEFAULT_THUMBNAIL],
