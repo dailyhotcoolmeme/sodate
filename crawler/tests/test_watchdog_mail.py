@@ -149,3 +149,21 @@ def test_recovery_rearms_heartbeat_within_same_day_and_distinct_failures(monitor
     clock.current += timedelta(hours=1)
     w.run()
     assert sum(m['subject'].startswith('🚨') for m in sent) == 2
+
+
+@pytest.mark.parametrize('total, extra', [(5, 0), (6, 1), (53, 48)])
+def test_image_type_summary_counts_only_groups_not_already_shown(monkeypatch, total, extra):
+    sb = MagicMock()
+    query = sb.table.return_value.select.return_value
+    query.execute.return_value.data = [{'id': 'company', 'name': '업체'}]
+    query.eq.return_value.execute.return_value.data = []
+    events = query.eq.return_value.eq.return_value.gte.return_value.limit.return_value
+    events.execute.return_value.data = [{'title': '행사', 'source_url': 'test'}]
+    groups = [dict(keyword=f'그룹{i}', rep='행사', rows=[{}] * w.MISSING_TYPE_MIN_EVENTS)
+              for i in range(total)]
+    monkeypatch.setattr(w, 'suggest_groups', lambda rows: groups)
+    issues = w.check_missing_image_types(sb)
+    assert len(issues) == 5 + bool(extra)
+    assert all(i.get('company') == '업체' for i in issues[:5])
+    if extra:
+        assert f'세트가 {extra}개 더' in issues[-1]['msg']

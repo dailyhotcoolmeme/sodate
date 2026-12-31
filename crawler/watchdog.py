@@ -945,7 +945,7 @@ def check_missing_image_types(sb) -> list[dict]:
     if len(found) > MISSING_TYPE_MAX_LINES:
         issues.append({
             'level': 'ERROR', 'action': 'owner',
-            'msg': f'상세 이미지 유형이 없는 세트가 {len(found)}개 더 있습니다'
+            'msg': f'상세 이미지 유형이 없는 세트가 {len(found) - MISSING_TYPE_MAX_LINES}개 더 있습니다'
                    f'(위 {MISSING_TYPE_MAX_LINES}개 외).',
         })
     return issues
