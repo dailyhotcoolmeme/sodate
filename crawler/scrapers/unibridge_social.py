@@ -24,6 +24,7 @@ from .base_scraper import BaseScraper
 from models.event import EventModel
 from utils.security import sanitize_text
 from utils.region import resolve_region
+from utils.date_filter import KST
 
 PROFILE_URL = 'https://www.instagram.com/unibridge_social/'   # 아웃링크 전용(수집엔 안 씀)
 # 신청폼 링크가 모여 있는 곳. 업체가 여기 구조를 또 바꾸면 수집이 0건이 되는데,
@@ -46,6 +47,7 @@ _PARTIAL_CLOSE_RE = re.compile(r'(남자|여자|남성|여성)\s*(일시적?)?\s
 _FORM_DEADLINE_RE = re.compile(r'(폼|접수|신청|모집서|링크)\s*마감')
 # 반대로 이게 있으면 아직 사람을 받고 있다는 뜻이라 마감으로 보지 않는다.
 _RECRUITING_RE = re.compile(r'모집\s*중|모집중')
+_PREVIEW_RE = re.compile(r'👀\s*\d{1,2}/\d{1,2}\s*공개')
 
 
 def _parse_kor_hour(phrase: str) -> Optional[int]:
@@ -99,7 +101,8 @@ class UnibridgeSocialScraper(BaseScraper):
             return []
 
         events: list[EventModel] = []
-        now = datetime.now()
+        # 서버가 한국의 새해 첫날에도 UTC 기준 전년일 수 있다.
+        now = datetime.now(KST).replace(tzinfo=None)
 
         for form_url in form_urls:
             try:
@@ -145,6 +148,10 @@ class UnibridgeSocialScraper(BaseScraper):
                     if re.search(r'\d{1,2}/\d{1,2}', text):
                         self._incomplete()
                     continue  # 구분선("--------") 등은 매칭 안 되어 자동으로 걸러짐
+                if _PREVIEW_RE.search(text):
+                    # 공개 예정인 회차는 새로 노출하지 않고 기존 회차도 보존한다.
+                    self.DELETE_STALE = False
+                    continue
                 month, day = int(sm.group(1)), int(sm.group(2))
                 region_raw = sm.group(3).strip()
                 hour = _parse_kor_hour(sm.group(4))

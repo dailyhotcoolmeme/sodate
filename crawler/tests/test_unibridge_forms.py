@@ -78,6 +78,35 @@ def test_schedule_values_and_explicit_closure(scraper, monkeypatch):
     assert all(e.event_date.year == 2026 for e in events)
 
 
+def test_new_year_uses_korea_date_and_preserves_preview_rows(scraper, monkeypatch):
+    from datetime import timezone
+    from tests.test_refresh_scraper_safety import DB, row
+    from refresh_soldout import _refresh_via_scraper
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            instant = datetime(2026, 12, 31, 23, 15, tzinfo=timezone.utc)
+            return instant.astimezone(tz) if tz else instant.replace(tzinfo=None)
+
+    monkeypatch.setattr(module, 'datetime', Clock)
+    monkeypatch.setattr(scraper, '_active_form_urls', lambda: [FORM])
+    html = form(['1/3(일) 합정 [저녁 7시] 99~07 모집중',
+                 '1/12(화) 신촌 [저녁 7시] 03~07 👀1/2 공개'])
+    monkeypatch.setattr(module.httpx, 'get', lambda *a, **kw: response(FORM, html))
+    events = scraper.scrape()
+    assert [e.event_date.isoformat() for e in events] == ['2027-01-03T19:00:00']
+    assert not scraper.DELETE_STALE
+
+    # Match the former option to an existing future row, including a protected row.
+    protected = row(1)
+    protected['verified'] = True
+    db = DB([protected, row(2)])
+    _refresh_via_scraper(db, 'company', lambda: scraper)
+    assert not db.writes
+    assert all(not r['is_closed'] for r in db.rows)
+
+
 @pytest.mark.parametrize('text,expected', [
     ('💰 참가비\n남 39,000원 / 여 29,000원\n👫 친구동반·추천인 할인\n남 35,000원 / 여 25,000원', (39000, 29000)),
     ('참가비와 환불 규정을 확인해 주세요\n💰 참가비\n· 정가: 남 49,000원 / 여 35,000원\n· 얼리버드: 남 45,000원 / 여 32,000원', (49000, 35000)),
