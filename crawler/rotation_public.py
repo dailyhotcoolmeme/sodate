@@ -59,12 +59,31 @@ def same_venue(before, after):
     return bool(old and new and old[2] == new[2])
 
 
-def matches(row,event):
-    return (row['is_active'] and row['verified'] is False and row['event_type']=='dating'
+_AGE_FIELDS = ('age_male', 'age_female', 'age_range_min', 'age_range_max')
+
+
+def confirmed_patch(row, event, now):
+    if not (row['is_active'] and row['verified'] is False and row['event_type']=='dating'
             and datetime.fromisoformat(row['event_date'])==event.event_date
             and same_venue(row['location_detail'], event.location_detail)
-            and all(row[k]==getattr(event,k) for k in
-                    ('source_url','title','location_region','age_male','age_female')))
+            and all(row[k]==getattr(event,k) for k in ('source_url','title','location_region'))):
+        return None
+
+    # 같은 출생연도 조건을 작년 숫자 나이로 저장한 회차만 연초에 보완한다.
+    if row['age_male'] == event.age_male and row['age_female'] == event.age_female and all(
+            row.get(k) == getattr(event, k) for k in _AGE_FIELDS):
+        age_patch = {}
+    else:
+        lo, hi = event.age_range_min - 1, event.age_range_max - 1
+        if now.month != 1 or (
+            row.get('age_male'), row.get('age_female'),
+            row.get('age_range_min'), row.get('age_range_max'),
+        ) != (f'{lo}~{hi}', f'{lo}~{hi}', lo, hi):
+            return None
+        age_patch = {k: getattr(event, k) for k in _AGE_FIELDS}
+
+    return {**age_patch, **{k: getattr(event, k) for k in ('is_closed', 'location_detail')
+                           if row[k] != getattr(event, k)}}
 
 
 class PublicSupplement(RotationMeetingScraper):
@@ -78,7 +97,7 @@ class PublicSupplement(RotationMeetingScraper):
             raise RuntimeError('비활성 업체')
         return {r['source_url']:r for r in self._select_all(
             'id,company_id,source_url,title,location_region,location_detail,age_male,age_female,'
-            'event_date,event_type,is_active,verified,updated_at,is_closed',company_id=cid)}
+            'event_date,event_type,is_active,verified,updated_at,is_closed,age_range_min,age_range_max',company_id=cid)}
 
     def reconcile(self, rows, document, apply=False):
         if document['kst_date'] != self.now.date().isoformat():
@@ -104,12 +123,12 @@ class PublicSupplement(RotationMeetingScraper):
             if not row:
                 if not event.is_closed:
                     fresh.append(event)
-            elif matches(row,event):
-                matched.add(url)
-                patch = {k: getattr(event, k) for k in ('is_closed', 'location_detail')
-                         if row[k] != getattr(event, k)}
-                if patch:
-                    patches.append((row, patch))
+            else:
+                patch = confirmed_patch(row, event, self.now)
+                if patch is not None:
+                    matched.add(url)
+                    if patch:
+                        patches.append((row, patch))
         changes = added = 0
         if apply:
             for row,patch in patches:

@@ -138,11 +138,17 @@ def save_confirmed_patch(sb, row, patch):
         return 0
     if row['verified'] is not False or not row['is_active'] or not row.get('updated_at'):
         raise ValueError('보호 대상 또는 변경 시각 미확인')
+    age_fields = {'age_male', 'age_female', 'age_range_min', 'age_range_max'}
+    rotation_fields = {'location_detail'} | age_fields
     if not patch.keys() <= {'price_male','price_female','price_detail','is_closed',
-                            'seats_left_male','seats_left_female','location_detail'}:
+                            'seats_left_male','seats_left_female'} | rotation_fields:
         raise ValueError('보완 갱신 범위 초과')
-    if 'location_detail' in patch and not re.fullmatch(r'https://rotationmeeting\.com/schedule/[0-9]+',row['source_url']):
-        raise ValueError('너만길 공식 일정 외 장소 수정 금지')
+    if patch.keys() & rotation_fields and not re.fullmatch(
+        r'https://rotationmeeting\.com/schedule/[0-9]+', row['source_url']
+    ):
+        raise ValueError('너만길 공식 일정 외 장소·나이 수정 금지')
+    if patch.keys() & age_fields and not age_fields <= patch.keys():
+        raise ValueError('너만길 나이 표기를 함께 갱신해야 함')
     query = sb.table('events').update(patch)
     for key in ('id', 'company_id', 'source_url', 'event_date', 'event_type',
                 'updated_at', 'is_active', 'verified'):

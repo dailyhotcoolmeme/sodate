@@ -104,3 +104,26 @@ def test_official_program_and_camera_notice(suffix):
     page[1] += ' 취소'
     with pytest.raises(ValueError):
         parse_page(page, NOW)
+
+
+def test_year_rollover_only_updates_exact_previous_age_for_unverified_official_event():
+    s, r, d = prepare()
+    s.now = datetime(2027, 1, 1, 11, tzinfo=KST)
+    page = [line.replace('12.25(금)', '1.3(일)').replace('2026-12-25', '2027-01-03')
+            for line in PAGE]
+    d = dict(kst_date='2027-01-01', pages=[page])
+    event = parse_page(page, s.now)
+    r['event_date'] = event.event_date.isoformat()
+    rows = {r['source_url']:r}
+    ages = dict(age_male='30~40', age_female='30~40', age_range_min=30, age_range_max=40)
+    assert s.reconcile(rows,d)['changes'] == [r['source_url']]
+    query = s.supabase.table.return_value.update.return_value
+    query.eq.return_value = query
+    query.execute.return_value.data = [dict(r, **ages)]
+    assert s.reconcile(rows,d,True)['updated'] == 1
+    s.supabase.table.return_value.update.assert_called_once_with(ages)
+    query.eq.assert_any_call('verified', False)
+    query.eq.assert_any_call('updated_at', 'v1')
+    for edited in [dict(r, verified=True), dict(r, age_range_max=41), dict(r, age_male='28~39')]:
+        assert s.reconcile({r['source_url']:edited},d,True)['matched'] == 0
+    assert s.supabase.table.return_value.update.call_count == 1
