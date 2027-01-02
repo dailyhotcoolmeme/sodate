@@ -35,7 +35,7 @@ def parse_page(lines, now):
     date = datetime.strptime(full,'%Y-%m-%d').replace(hour=int(m[4]),minute=int(m[5]),tzinfo=KST)
     if (date.month, date.day, '월화수목금토일'[date.weekday()]) != (int(m[1]),int(m[2]),m[3]):
         raise ValueError('달력 불일치')
-    if not region.endswith(' '+m[6]) or not re.fullmatch(r'\d+대\d+ '+re.escape(region)+' 로테이션 소개팅',place):
+    if not (region == m[6] or region.endswith(' '+m[6])) or not re.fullmatch(r'\d+대\d+ '+re.escape(region)+' 로테이션 소개팅',place):
         raise ValueError('장소 불일치')
     amin, amax, _ = _birth_ages(tag[2],now.year)
     if not 19 <= amin <= amax <= 90:
@@ -52,6 +52,10 @@ def parse_page(lines, now):
 def same_venue(before, after):
     if before == after:
         return True
+    # 옛 수집에서 같은 지역명이 연달아 붙은 경우만 공식 장소 표기로 대조한다.
+    duplicate = re.fullmatch(r'([1-9][0-9]?)대\1 (\S+) \2 (.+ 로테이션 소개팅)', before or '')
+    if duplicate:
+        before = f'{duplicate[1]}대{duplicate[1]} {duplicate[2]} {duplicate[3]}'
     # 지점이 그대로이고 양쪽의 명시적 동수 인원만 달라진 경우.
     pattern = re.compile(r'([1-9][0-9]?)대\1 (.+ 로테이션 소개팅)')
     old = pattern.fullmatch(before or '')

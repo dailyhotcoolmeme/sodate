@@ -127,3 +127,33 @@ def test_year_rollover_only_updates_exact_previous_age_for_unverified_official_e
     for edited in [dict(r, verified=True), dict(r, age_range_max=41), dict(r, age_male='28~39')]:
         assert s.reconcile({r['source_url']:edited},d,True)['matched'] == 0
     assert s.supabase.table.return_value.update.call_count == 1
+
+
+def test_official_jeju_region_and_legacy_repeated_region_keep_update_guards():
+    s, r, _ = prepare()
+    s.now = datetime(2027, 1, 2, 9, tzinfo=KST)
+    page = [
+        '1.2(토)14:00 제주 연동·노형동 | 로테이션 소개팅 (https://rotationmeeting.com/schedule/11056)',
+        '[미혼] [88~99년생] HOBBY 현장 스케치 촬영', '# 🥠 2027 첫 운세 뽑으러 가는 길',
+        '8대8 제주 연동·노형동 로테이션 소개팅', '1.2(토)14:00 제주 연동·노형동',
+        '2027-01-02 제주 연동·노형동', '### 참여하기', '마감',
+    ]
+    event = parse_page(page, s.now)
+    r.update(event.model_dump(), event_date=event.event_date.isoformat())
+    r.update(location_detail='8대8 제주 제주 연동·노형동 로테이션 소개팅', is_closed=False)
+    missing = dict(r, source_url='https://rotationmeeting.com/schedule/other')
+    document = dict(kst_date='2027-01-02', pages=[page])
+    rows = {r['source_url']: r, missing['source_url']: missing}
+    assert s.reconcile(rows, document)['changes'] == [r['source_url']]
+    query = s.supabase.table.return_value.update.return_value
+    query.eq.return_value = query
+    query.execute.return_value.data = [dict(r, location_detail=page[3], is_closed=True)]
+    result = s.reconcile(rows, document, True)
+    assert result['updated'] == 1 and result['unresolved'] == [missing['source_url']]
+    s.supabase.table.return_value.update.assert_called_once_with(dict(location_detail=page[3], is_closed=True))
+    query.eq.assert_any_call('verified', False)
+    query.eq.assert_any_call('updated_at', 'v1')
+    for change in [dict(verified=True), dict(location_detail='8대8 제주 제주시청 로테이션 소개팅'),
+                   dict(location_detail='8대6 제주 제주 연동·노형동 로테이션 소개팅')]:
+        assert s.reconcile({r['source_url']: dict(r, **change)}, document, True)['matched'] == 0
+    assert s.supabase.table.return_value.update.call_count == 1
